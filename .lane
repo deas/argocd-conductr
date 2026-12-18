@@ -1,0 +1,4 @@
+# Read by the lane command: Lanes are cut from wip and merged back into it.
+# wip is the long-lived working branch; main trails it. git-config syntax.
+[lane]
+	base = wip
