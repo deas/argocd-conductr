@@ -310,7 +310,7 @@ Argo CD sync") still holds for anything durable.
 
 ## TODO
 
-Tracked work items live in [`docs/TODO.md`](./docs/TODO.md).
+Tracked work items live in [`docs/plans/`](./docs/plans/), one folder per area.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

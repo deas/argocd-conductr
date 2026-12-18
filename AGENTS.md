@@ -157,11 +157,13 @@ When writing code, you MUST follow these principles:
 
 ### Issue tracker
 
-Issues and specs live as markdown files under `.scratch/<feature-slug>/` in this repo — no external tracker. See `docs/agents/issue-tracker.md`.
+Plans and their Tickets live in `docs/plans/<slug>/` (spec + `issues/NN-*.md`);
+there is no Backlog (`docs/TODO.md`) yet. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-The five canonical triage roles, using default label strings, recorded on a `Status:` line in each issue file. See `docs/agents/triage-labels.md`.
+The five default roles, written as the ticket's `Status:` line. See
+`docs/agents/triage-labels.md`.
 
 ### Domain docs
 
