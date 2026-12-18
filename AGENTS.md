@@ -168,3 +168,30 @@ The five default roles, written as the ticket's `Status:` line. See
 ### Domain docs
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Lanes
+
+Several agents can work on this repo at once, each in its own Lane: a git
+worktree under `~/projects/.agents/worktrees/argocd-conductr/<lane>` on
+branch `feature-<lane>`, made and removed with the `lane` command. The
+process is in [deas/dotfiles, `docs/lanes.md`](https://github.com/deas/dotfiles/blob/master/docs/lanes.md).
+The human keeps the Main checkout; a Lane hands its work back as a branch
+and never merges it. This repo's deltas:
+
+- **Base `wip`.** `.lane` names it: Lanes are cut from `wip`, the
+  long-lived working branch, and count as merged once in `wip`. `main`
+  trails it.
+- **Single-runtime.** The clusters belong to the Main checkout. Their
+  OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the tfvars are
+  gitignored and stay there, and the kind cluster name is fixed
+  (`argocd-conductr` by default). A Lane has no state, so its
+  `make cluster-up` would build a second cluster under the same name.
+- **What a Lane runs:** the static checks, `make fmt`, `make lint`,
+  `make gator-verify`, `make test-prom-rules` and `tools/validate.sh`. Never
+  from a Lane, unless a human says so: `make cluster-up`,
+  `cluster-workload-up`, `cluster-down`, `kargo-connect`, anything under
+  `make -C tf`, the `argocd-*` targets and `make test`, which acts on the
+  Main checkout's running cluster.
+- **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
+  state and the tfvars stay there on purpose, so there is no
+  `.worktreeinclude`, `lane-setup` or `lane-teardown`.
