@@ -182,8 +182,9 @@ and never merges it. This repo's deltas:
   long-lived working branch, and count as merged once in `wip`. `main`
   trails it.
 - **Single-runtime.** The clusters belong to the Main checkout. Their
-  OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the tfvars are
-  gitignored and stay there, and the kind cluster name is fixed
+  OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the local
+  `tf/terraform.tfvars` are gitignored and stay there, and the kind cluster
+  name is fixed
   (`argocd-conductr` by default). A Lane has no state, so its
   `make cluster-up` would build a second cluster under the same name.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
@@ -193,5 +194,5 @@ and never merges it. This repo's deltas:
   `make -C tf`, the `argocd-*` targets and `make test`, which acts on the
   Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
-  state and the tfvars stay there on purpose, so there is no
+  state and `tf/terraform.tfvars` stay there on purpose, so there is no
   `.worktreeinclude`, `lane-setup` or `lane-teardown`.

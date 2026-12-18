@@ -6,7 +6,7 @@ without restructuring `apps/` or `envs/`
 **Verdict:** The layout plays — this repo *was* a Flux repo. Introduce it as a
 new `envs/kind-flux` flavor, not a fork. One decision (Helm values overlays)
 gates the whole port; settle it with a single-component spike first
-(`.scratch/experiments/issues/05-flux-spike.md`).
+(`docs/plans/experiments/issues/05-flux-spike.md`).
 
 ## Prior art: this repo has Flux ancestry
 
@@ -143,7 +143,7 @@ Kargo integration is the only place a capability is genuinely lost.
 - **Spike `ingress-nginx` end-to-end in a throwaway `kind-flux` env** to settle
   the values-overlay question (ArtifactGenerator vs. configMapGenerator) before
   committing to any of the above. Tracked at
-  `.scratch/experiments/issues/05-flux-spike.md`.
+  `docs/plans/experiments/issues/05-flux-spike.md`.
 - Decide repo topology: two-flavor repo, or a sibling `flux-conductr` again (the
   historical split).
 
