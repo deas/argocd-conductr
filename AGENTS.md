@@ -171,12 +171,10 @@ Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/do
 
 ## Lanes
 
-Several agents can work on this repo at once, each in its own Lane: a git
-worktree under `~/projects/.agents/worktrees/argocd-conductr/<lane>` on
-branch `feature-<lane>`, made and removed with the `lane` command. The
-process is in [deas/dotfiles, `docs/lanes.md`](https://github.com/deas/dotfiles/blob/master/docs/lanes.md).
-The human keeps the Main checkout; a Lane hands its work back as a branch
-and never merges it. This repo's deltas:
+A Lane is one agent's own git worktree and branch of this repo; the human
+keeps the main checkout and merges what a Lane hands back. Several agents
+can work here at once, each in its own Lane on branch `feature-<lane>`.
+This repo's specifics:
 
 - **Base `wip`.** `.lane` names it: Lanes are cut from `wip`, the
   long-lived working branch, and count as merged once in `wip`. `main`
