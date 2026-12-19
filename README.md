@@ -273,18 +273,21 @@ act as an in-cluster git remote for quick Argo CD sync experiments — edit,
 push, sync without leaving the cluster or waiting on GitHub.
 
 Admin credentials are the chart defaults — `gitea_admin` / `r8sA8CPHD9!bt6d` —
-a local throwaway, fine for `kind`. Reach the UI/API from the host via
+a local throwaway, fine for `kind`. Reach the UI/API from the host through a
+port-forward on a free local port (other copies of this repo, in other
+accounts too, may run on the same machine, so none is fixed):
 
 ```sh
-kubectl -n gitea port-forward svc/gitea-http 3000:3000
+port=$(tools/host-port --free)
+kubectl -n gitea port-forward svc/gitea-http "$port:3000"
 ```
 
 Create a repo (make it public and Argo CD needs no repo credentials) and push:
 
 ```sh
-curl -su 'gitea_admin:r8sA8CPHD9!bt6d' -X POST localhost:3000/api/v1/user/repos \
+curl -su 'gitea_admin:r8sA8CPHD9!bt6d' -X POST "localhost:$port/api/v1/user/repos" \
   -H 'Content-Type: application/json' -d '{"name": "sync-lab", "auto_init": true}'
-git clone 'http://gitea_admin:r8sA8CPHD9%21bt6d@localhost:3000/gitea_admin/sync-lab.git'
+git clone "http://gitea_admin:r8sA8CPHD9%21bt6d@localhost:$port/gitea_admin/sync-lab.git"
 ```
 
 From inside the cluster — i.e. as an `Application` `repoURL` — the same repo is

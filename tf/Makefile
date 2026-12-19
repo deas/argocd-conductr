@@ -85,12 +85,20 @@ generate_docs: docker-generate-docs
 # mode where kind_cluster is count=0), then reconcile everything in one command.
 .PHONY: apply
 apply: ## Reconcile everything (creates the kind cluster first if needed)
-	tofu apply -target=kind_cluster.default -var-file=$(TFVARS) -auto-approve
-	tofu apply -var-file=$(TFVARS) -auto-approve
+	@port=$$(../tools/argocd-port terraform.tfvars $(TFVARS)) && \
+	tofu apply -target=kind_cluster.default -var-file=$(TFVARS) -var argocd_host_port=$$port -auto-approve && \
+	tofu apply -var-file=$(TFVARS) -var argocd_host_port=$$port -auto-approve && \
+	if [ "$$port" != 0 ]; then echo "Argo CD: http://localhost:$$port"; fi
+
+.PHONY: repick-argocd-port
+repick-argocd-port: ## Pick another Argo CD host port for this workspace; the next apply recreates the cluster on it
+	@../tools/host-port .argocd-port-$$(tofu workspace show) --new >/dev/null && \
+	echo "Argo CD port for workspace $$(tofu workspace show): $$(cat .argocd-port-$$(tofu workspace show)); make apply recreates the cluster on it"
 
 .PHONY: apply-raw
 apply-raw: ## Plain single-pass apply (assumes cluster/kubeconfig already exists)
-	tofu apply -var-file=$(TFVARS) -auto-approve
+	@port=$$(../tools/argocd-port terraform.tfvars $(TFVARS)) && \
+	tofu apply -var-file=$(TFVARS) -var argocd_host_port=$$port -auto-approve
 
 .PHONY: quick-destroy
 quick-destroy: ## Quick destruction
@@ -121,9 +129,10 @@ run-registry-proxy: ## Run pull through registry proxy/-ies
     	-e REGISTRY_PROXY_REMOTEURL=https://ghcr.io registry:2
 
 .PHONY: run-push-registry
-run-registry: ## Run docker registry
+run-registry: ## Run docker registry (host port kept in tf/.registry-port; push to localhost:<it>/<image>)
 	docker run -d --name registry --restart=always --net=kind \
-    	-p 5000:5000 registry:2
+    	-p 127.0.0.1:$$(../tools/host-port .registry-port):5000 registry:2
+	@echo "registry: push to localhost:$$(cat .registry-port)/<image>; the nodes pull it as localhost:5000/<image>"
 
 .PHONY: show-connections
 show-connections: ## Show submariner/ocm connections

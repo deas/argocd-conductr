@@ -2,7 +2,7 @@
 # git remote for quick Argo CD sync experiments.
 #
 # Argo CD repo URL: http://gitea-http.gitea.svc.cluster.local:3000/<owner>/<repo>.git
-# Host access:      kubectl -n gitea port-forward svc/gitea-http 3000:3000
+# Host access:      kubectl -n gitea port-forward svc/gitea-http "$(tools/host-port --free):3000"
 # Admin login:      gitea_admin / r8sA8CPHD9!bt6d (chart default - local throwaway)
 
 postgresql-ha:

@@ -15,7 +15,7 @@ set -euo pipefail
 gitea_ns=gitea
 gitea_user=gitea_admin
 gitea_pass='r8sA8CPHD9!bt6d' # chart default - local throwaway
-port=${GITEA_DEMO_PORT:-3000}
+port=${GITEA_DEMO_PORT:-$("$(dirname "$0")/host-port" --free)} # local end of the port-forward
 repo=sync-lab
 app=sync-lab
 app_ns=sync-lab

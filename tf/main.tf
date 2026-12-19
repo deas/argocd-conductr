@@ -32,10 +32,25 @@ EOT
   bootstrap_path       = concat(var.bootstrap_path != null ? var.bootstrap_path : [], local.argo_bootstrap_files)
 }
 
+# The Argo CD server's NodePort, published on the host port `make apply` kept
+# for this checkout and workspace (tools/argocd-port), never a fixed one.
+locals {
+  port_mappings = concat(var.extra_port_mappings, var.publish_argocd ? [{
+    container_port = "31080"
+    host_port      = tostring(var.argocd_host_port)
+  }] : [])
+}
+
 resource "kind_cluster" "default" {
   name           = local.kind_cluster_name
   count          = var.kubeconfig_path == null ? 1 : 0
   wait_for_ready = !local.cilium_enabled
+  lifecycle {
+    precondition {
+      condition     = !var.publish_argocd || var.argocd_host_port > 0
+      error_message = "publish_argocd needs argocd_host_port; run `make apply`, which passes this checkout's kept port."
+    }
+  }
   kind_config {
     kind                      = "Cluster"
     api_version               = "kind.x-k8s.io/v1alpha4"
@@ -54,7 +69,7 @@ resource "kind_cluster" "default" {
         }
       }
       dynamic "extra_port_mappings" {
-        for_each = var.extra_port_mappings
+        for_each = local.port_mappings
         content {
           container_port = extra_port_mappings.value["container_port"]
           host_port      = extra_port_mappings.value["host_port"]

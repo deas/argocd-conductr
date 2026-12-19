@@ -10,10 +10,8 @@ bootstrap_olm      = false
 cilium_appset_path = "../envs/kind-helm/appset-infra-helm.yaml"
 kind_cluster_name  = "argocd-conductr-helm"
 
-# Host port shifted - 11080 is taken by the default-workspace cluster
-extra_port_mappings = [
-  {
-    container_port = 31080
-    host_port      = 11081 # ArgoCD Server
-  }
-]
+# The Argo CD server goes on a host port `make apply` picks once per checkout
+# and workspace (tf/.argocd-port-<workspace>). The empty list drops any fixed
+# mapping a local terraform.tfvars may still carry.
+publish_argocd      = true
+extra_port_mappings = []

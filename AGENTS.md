@@ -185,6 +185,15 @@ This repo's specifics:
   name is fixed
   (`argocd-conductr` by default). A Lane has no state, so its
   `make cluster-up` would build a second cluster under the same name.
+- **Per machine.** Other copies run on the same machine, in other accounts
+  too, so no host port or `/tmp` path is fixed. `make cluster-up` publishes
+  the Argo CD server on a host port picked once per checkout and workspace
+  (`tools/host-port`, kept in the gitignored `tf/.argocd-port-<workspace>`)
+  and prints its URL; when something else holds that port, the apply
+  refuses, and `make -C tf repick-argocd-port` picks another (the next apply
+  recreates the cluster on it). Port-forwards and `run-registry` take a free
+  or kept port the same way; `tools/validate.sh` works in a fresh temp
+  directory.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
   `make gator-verify`, `make test-prom-rules` and `tools/validate.sh`. Never
   from a Lane, unless a human says so: `make cluster-up`,

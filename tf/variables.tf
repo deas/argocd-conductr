@@ -148,3 +148,13 @@ variable "extra_port_mappings" {
   type    = list(map(string))
   default = []
 }
+variable "publish_argocd" {
+  type        = bool
+  default     = false
+  description = "Publish the Argo CD server (NodePort 31080) on a host port."
+}
+variable "argocd_host_port" {
+  type        = number
+  default     = 0
+  description = "Host port for the Argo CD server. `make apply` passes the one kept for this checkout and workspace; never a fixed number in tfvars."
+}

@@ -30,9 +30,14 @@
 
 set -o errexit
 
+# A fresh directory per run: a fixed path under /tmp belongs to whichever
+# account created it first, and other runs on the machine would share it.
+schemas=$(mktemp -d)
+trap 'rm -rf "$schemas"' EXIT
+
 echo "INFO - Downloading Flux OpenAPI schemas"
-mkdir -p /tmp/flux-crd-schemas/master-standalone-strict
-curl -sL https://github.com/fluxcd/flux2/releases/latest/download/crd-schemas.tar.gz | tar zxf - -C /tmp/flux-crd-schemas/master-standalone-strict
+mkdir -p "$schemas/master-standalone-strict"
+curl -sL https://github.com/fluxcd/flux2/releases/latest/download/crd-schemas.tar.gz | tar zxf - -C "$schemas/master-standalone-strict"
 
 find . -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
   do
@@ -40,7 +45,7 @@ find . -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
     yq e 'true' "$file" > /dev/null
 done
 
-kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "/tmp/flux-crd-schemas" "-verbose")
+kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "$schemas" "-verbose")
 
 echo "INFO - Validating clusters"
 find ./clusters -maxdepth 2 -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;

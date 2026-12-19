@@ -76,7 +76,8 @@ port-forward against the exported kubeconfig:
 
 ```bash
 export KUBECONFIG=$PWD/tf/argocd-conductr-vind-config
-kubectl -n argocd port-forward svc/argo-cd-argocd-server 8080:443
+port=$(tools/host-port --free)   # none is fixed: other copies may share the machine
+kubectl -n argocd port-forward svc/argo-cd-argocd-server "$port:443"
 # initial admin password:
 kubectl -n argocd get secret argocd-initial-admin-secret \
   -o jsonpath='{.data.password}' | base64 -d; echo
