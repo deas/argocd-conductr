@@ -1,6 +1,6 @@
 # 08 — A stale `orders-kargo` app runs on the Hub
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** the Hub runs only the Rendered Configs of real Kargo
