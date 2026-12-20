@@ -1,0 +1,50 @@
+# Argo CD Conductr
+
+A self-managed GitOps platform: Argo CD deploys a Kubernetes platform and its
+workloads from this repo, on local clusters first.
+
+## Language
+
+### Clusters
+
+**Hub**:
+The default cluster: runs the full platform, the Kargo control plane and the
+`cluster-test` stage.
+_Avoid_: management cluster, control cluster
+
+**Workload Cluster**:
+The second cluster that pulls its own config from git and is the
+`cluster-prod` stage.
+_Avoid_: spoke, managed cluster
+
+**Env**:
+A cluster class plus a bootstrap flavor (e.g. `kind-helm`); names the set of
+Argo CD bootstrap manifests a cluster starts from.
+_Avoid_: environment (when you mean a stage)
+
+**Cluster Class**:
+The kind of cluster a component overlay targets (e.g. `kind`), shared by all
+flavors of that class.
+
+**Bootstrap Flavor**:
+How the platform's operators get installed on a cluster class: `olm` or `helm`.
+
+**Target Platform**:
+A kind of cluster the repo supports. kind has a Baseline; OpenShift (`crc`)
+is supported without one.
+
+**Stage**:
+A promotion step a change moves through (`test` → `prod`); never an env.
+
+**Core Component**:
+A component the Hub always runs because the platform or the promotion path
+needs it. Any other component stays on the Hub only while a triaged Ticket
+backs it.
+_Avoid_: default component, standard stack
+
+### Health
+
+**Baseline**:
+The state a fresh clone plus only the documented out-of-git inputs reaches by
+itself: every Argo CD app Synced and Healthy, with no accepted stragglers.
+_Avoid_: known stragglers, mostly green
