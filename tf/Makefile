@@ -21,8 +21,13 @@ SHELL := /usr/bin/env bash
 DOCKER_TAG_VERSION_DEVELOPER_TOOLS := 1.22
 DOCKER_IMAGE_DEVELOPER_TOOLS := cft/developer-tools
 REGISTRY_URL := gcr.io/cloud-foundation-cicd
-CLUSTER_NAME = argocd-conductr-control-plane
 DOCKER_RESTART = no
+
+# Node containers of the kind cluster in this workspace's state. Read from the
+# state, not a fixed name: each workspace's tfvars name their own cluster. Prints
+# nothing in external-cluster mode (vind) or without state.
+KIND_NODES = name=$$(tofu output -json cluster 2>/dev/null | yq -p json '.[0].name // ""') && \
+	if [ -n "$$name" ]; then docker ps -aq --filter "label=io.x-k8s.kind.cluster=$$name"; fi
 
 # Var-file fed to every `tofu apply`. Defaults to the helm (olm-less) flavor.
 # Override for the olm cluster, e.g. `make apply TFVARS=terraform-batman.tfvars`.
@@ -101,15 +106,13 @@ apply-raw: ## Plain single-pass apply (assumes cluster/kubeconfig already exists
 	tofu apply -var-file=$(TFVARS) -var argocd_host_port=$$port -auto-approve
 
 .PHONY: quick-destroy
-quick-destroy: ## Quick destruction
-	docker stop argocd-conductr-control-plane || true
-	docker rm argocd-conductr-control-plane || true
-#	rm -rf terraform.tfstate*
-	tofu state list | cut -f 1 -d '[' | sort | uniq | xargs tofu state rm
+quick-destroy: ## Quick destruction: remove this workspace's kind nodes, then forget its state
+	{ $(KIND_NODES); } | xargs -r docker rm -f
+	tofu state list | cut -f 1 -d '[' | sort | uniq | xargs -r tofu state rm
 
 .PHONY: docker-update-restart
-docker-update-restart: ## Update Docker Restart Policy
-	docker update --restart=$(DOCKER_RESTART) $(CLUSTER_NAME)
+docker-update-restart: ## Update Docker Restart Policy of this workspace's kind nodes
+	{ $(KIND_NODES); } | xargs -r docker update --restart=$(DOCKER_RESTART)
 
 .PHONY: argocd-update-nodeport
 argocd-update-nodeport: ## Update ArgoCD Nodeport (TODO: : ArgoCD CRD does not allow setting a known port)
