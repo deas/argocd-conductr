@@ -44,3 +44,10 @@ Found on the way: Gitea needs `HTTP_PORT` (else an empty Service targetPort),
 strategy (a rolling update crashloops on the RWO volume's locks).
 Not checked live: kind-olm and vind (no cluster up); the hook looks the Argo
 CD server Service up by name, which differs on kind-olm.
+
+2026-12-20 — The choice moved to cluster creation on the human's request:
+`make cluster-up GIT_SERVER=github|gitea|<repo URL>` (`make gitea-hub` for a
+running Hub). Checked with a fresh Hub: `make cluster-down` then
+`make cluster-up GIT_SERVER=gitea` booted from GitHub, waited for Gitea,
+pushed `wip`, switched; all 22 apps read Gitea, Synced/Healthy, the push hook
+exists, and `make test` passed (180s).
