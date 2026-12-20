@@ -198,7 +198,7 @@ Some opinions first:
 - `docker` (if using `kind`)
 - `opentofu` (required to bring up a cluster)
 - `vcluster` (only for the experimental `make vind-up`)
-- `helm` (only for the deprecated no-opentofu install path)
+- `helm` (for `tools/validate.sh` and `make test-prom-rules`)
 
 ### Usage
 
@@ -240,19 +240,6 @@ port, `make -C tf repick-argocd-port` picks another. The OLM-preferring
 (see [`tf/`](./tf) for the underlying `apply`/`quick-destroy` engine, and
 [`docs/kargo-promotion.md`](./docs/kargo-promotion.md) for the two-cluster
 promotion flow).
-
-<details>
-<summary>Deprecated: install Argo CD into a pre-existing cluster (no OpenTofu)</summary>
-
-Before OpenTofu was required, the root Makefile could install Argo CD into a
-cluster you had already created (it did not create the `kind` cluster). Those
-targets still exist but are **deprecated** — prefer `make cluster-up`:
-`make argocd-helm-install-basic argocd-apply-root` boots the olm-less
-`kind-helm` flavor (bringing in cert-manager and grafana-operator as helm
-charts), while
-`make argocd-olm-install-basic argocd-apply-root ENV=kind-olm` boots the
-OLM-preferring `kind-olm` flavor.
-</details>
 
 Our preferred approach to secrets is sealed-secrets (have a look at [`gen-keys.sh`](./tools/gen-keys.sh) in case you'd like to use `sops` instead).
 

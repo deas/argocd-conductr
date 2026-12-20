@@ -41,10 +41,8 @@ Bootstrap a full `kind` environment from scratch with `make cluster-up`
 (default helm hub) or `make cluster-workload-up` (second cluster); both wrap the
 OpenTofu module in `tf/`. In a Lane (an agent's own worktree, see `AGENTS.md`)
 run only the static checks below — never the cluster, `tf`, `argocd-*`,
-`kargo-*` targets or `make test`. The root Makefile's
-`argocd-helm-install-basic`/`argocd-olm-install-basic` + `argocd-apply-root`
-path (install into an existing cluster) is `[DEPRECATED]`. Run `make` for the
-full list.
+`kargo-*` targets or `make test` (the Hub's Baseline check). Run `make` for
+the full list.
 CI (`pr.yml`) runs `make fmt`, `make lint`,
 `make gator-verify`, `make test-prom-rules`; the test workflow runs
 `tools/validate.sh` (`kubeconform`). Tools are pinned in `.tool-versions` and

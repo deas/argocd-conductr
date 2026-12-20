@@ -7,25 +7,13 @@ CA_SUBJ=/C=DE/ST=Hamburg/L=Hamburg/O=My Company/CN=My Root CA
 CA_CNF=$(CA_FILES_ROOT)/ca-tls.cnf
 
 SSH_PUB_KEY=keys/id_rsa-argocd-conductr.pub
-GPG_KEY=argocd-conductr
 ARGOCD_NS=argocd
 MONITORING_NS=openshift-user-workload-monitoring
-OPERATORS_NS=openshift-operators
-# OLM_NS=olm
-# OLM_NS=openshift-operator-lifecycle-manager
-# Root app env dir (envs/$(ENV)) - kind-helm (default) or kind-olm
-ENV=kind-helm
-# argo-cd flavor overlay for the OLM install (ArgoCD CR kustomization)
-ARGO_ENV=kind-olm
 # Shared per-component class overlay (envs/kind)
 ARGO_CLASS=kind
-# argo-cd itself only carries helm values for the olm-less envs (kind-olm uses
-# the ArgoCD CR via the operator) - used by argocd-helm-install-basic
+# The helm flavor's (the Hub's) argo-cd values
 ARGO_HELM_ENV=kind-helm
 AMTOOL_OUTPUT=simple
-# # Use the bootstrap manifest for secrets which are not in git
-BOOTSTRAP_MANIFEST=keys/bootstrap.yaml
-BOOTSTRAP_SEALED_SECRET=apps/infra/private/base/sealedsecret-argocd-repo.yaml
 
 .DEFAULT_GOAL := help
 
@@ -36,8 +24,7 @@ BOOTSTRAP_SEALED_SECRET=apps/infra/private/base/sealedsecret-argocd-repo.yaml
 .PHONY: help
 help:  ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  \033[36m%-33s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
-	@printf "\nKey variables (override like \033[36mmake argocd-apply-root ENV=kind-olm\033[0m):\n"
-	@printf "  ENV=%s (root app dir envs/<ENV>)  ARGO_ENV=%s (OLM flavor overlay)\n" "$(ENV)" "$(ARGO_ENV)"
+	@printf "\nKey variables (override like \033[36mmake gator-verify ARGO_CLASS=kind\033[0m):\n"
 	@printf "  ARGO_HELM_ENV=%s (helm flavor values)  ARGO_CLASS=%s (shared class overlay)\n" "$(ARGO_HELM_ENV)" "$(ARGO_CLASS)"
 
 .PHONY: install-tools
@@ -78,65 +65,6 @@ vind-down: ## Tear down the vind cluster (tofu state + vcluster + exported kubec
 kargo-connect: ## Wire the workload cluster's Kargo shard to the hub control plane (see docs/kargo-promotion.md)
 	./tools/kargo-shard-kubeconfig.sh
 	$(KUBECTL) --context kind-argocd-conductr-workload -n kargo rollout restart deploy -l app.kubernetes.io/component=controller
-
-##@ Bootstrap - manual/legacy (prefer 'make cluster-up'; needs terraform-provisioned cluster otherwise)
-
-# OBSOLETE: the tofu module (make cluster-up) installs Argo CD from scratch.
-# Kept only for bootstrapping Argo CD into a pre-existing, non-tofu cluster.
-.PHONY: argocd-install-basic-common
-argocd-install-basic-common: ## [DEPRECATED] Install ArgoCD common (Helm/OLM) bits
-	$(KUBECTL) create ns $(ARGOCD_NS) || true
-	if [ -e "keys/$(GPG_KEY)-priv.asc" ] ; then $(KUBECTL) -n $(ARGOCD_NS) create secret generic sops-gpg --namespace=argocd --from-file=sops.asc=keys/$(GPG_KEY)-priv.asc ; fi
-	if [ -e "$(BOOTSTRAP_MANIFEST)" ] ; then $(KUBECTL) apply -f $(BOOTSTRAP_MANIFEST) ; fi
-	# TODO: Unsure whether we want env-config for AppSets in repo
-	#$(KUBECTL) -n $(ARGOCD_NS) create secret generic env-rev \
-	#	--from-literal env=$(ARGO_ENV) \
-	#	--from-literal repo=https://github.com/deas/argocd-conductr.git \
-	#	--from-literal server=https://kubernetes.default.svc \
-	#	--dry-run=client -o yaml | $(KUBECTL) apply -f -
-	# $(KUBECTL) -n $(ARGOCD_NS) create secret generic $(ARGO_ENV) --from-literal config="{'tlsClientConfig':{'insecure':false}}" --from-literal name=$(ARGO_ENV) --from-literal server=https://kubernetes.default.svc --dry-run=client -o yaml | $(KUBECTL) apply -f -
-	# $(KUBECTL) -n $(ARGOCD_NS) label secret env-rev argocd.argoproj.io/secret-type=cluster || true
-	$(KUBECTL) -n $(ARGOCD_NS) create secret generic sops-age --namespace=argocd --from-file=keys.txt=./sample-key.txt || true
-	# TODO: DRY: Could pull sealed secrets bits from ArgoCD appset
-	# helm upgrade -i --repo https://bitnami-labs.github.io/sealed-secrets sealed-secrets sealed-secrets -n kube-system --version 2.16.1 -f apps/infra/sealed-secrets/values.yaml \
-	#	--set metrics.serviceMonitor.enabled=false
-	# if [ -e "$(BOOTSTRAP_SEALED_SECRET)" ] ; then $(KUBECTL) apply -f $(BOOTSTRAP_SEALED_SECRET) ; fi
-
-.PHONY: argocd-helm-install-basic
-# OBSOLETE: overlaps the tofu module - prefer 'make cluster-up'.
-argocd-helm-install-basic: argocd-install-basic-common  ## [DEPRECATED] Install ArgoCD with Helm
-#	$(KUBECTL) apply -f assets/scc-argocd.yaml
-#   kustomize build --enable-helm apps/local/argo-cd | $(KUBECTL) apply -f -
-	helm upgrade --install --namespace $(ARGOCD_NS) -f apps/infra/argo-cd/values.yaml -f apps/infra/argo-cd/envs/$(ARGO_HELM_ENV)/values.yaml -f apps/infra/argo-cd/bootstrap-override-values.yaml argocd --repo https://argoproj.github.io/argo-helm argo-cd --version 10.1.3
-
-.PHONY: argocd-olm-install-basic
-# OBSOLETE: prefer 'make cluster-up' (tofu, olm flavor via its own workspace).
-argocd-olm-install-basic: argocd-install-basic-common  ## [DEPRECATED] Install ArgoCD with OLM
-	helm upgrade -i --namespace $(OPERATORS_NS) operators apps/infra/operators -f apps/infra/operators/bootstrap-override-operatorhub-values.yaml
-	$(KUBECTL) -n $(OPERATORS_NS) wait --timeout=180s --for=jsonpath='{.status.state}'=AtLatestKnown subscription/argocd-operator
-	./tools/wait-for-k8s.sh crd/argocds.argoproj.io banane 60 # TODO : There should be a better way
-	kustomize build apps/infra/argo-cd/envs/$(ARGO_ENV) | $(KUBECTL) apply -f -
-	$(KUBECTL) -n $(ARGOCD_NS) apply -f apps/infra/argo-cd/envs/$(ARGO_ENV)/configmap-cluster-env.yaml
-	$(KUBECTL) -n $(ARGOCD_NS) wait --timeout=180s --for=jsonpath='{.status.phase}'=Available argocd/argocd
-
-.PHONY: argocd-apply-root
-argocd-apply-root: ## Apply argocd root application
-	$(KUBECTL) apply -f envs/$(ENV)/app-root.yaml
-
-#.PHONY: update-olm-manifests
-#update-olm-manifests: ## Update olm manifests
-#	wget -q https://raw.githubusercontent.com/operator-framework/operator-lifecycle-manager/master/deploy/upstream/quickstart/crds.yaml -O components/olm/crd/crds.yaml
-#	wget -q https://raw.githubusercontent.com/operator-framework/operator-lifecycle-manager/master/deploy/upstream/quickstart/olm.yaml -O components/olm/non-crd/olm.yaml
-
-.PHONY: olmv0-install
-olmv0-install: ## [DEPRECATED] Ad hoc install olmv0 (tofu handles OLM for the olm flavor)
-	helm upgrade -i olm oci://ghcr.io/cloudtooling/helm-charts/olm --version 0.30.0 -f tf/values-olm.yaml
-	# Shell based install not in harmony with openshift
-	# curl -sL https://github.com/operator-framework/operator-lifecycle-manager/releases/download/v0.30.0/install.sh | bash -s v0.30.0
-
-.PHONY: olmv1-install
-olmv1-install: ## [DEPRECATED] Ad hoc install olmv1
-	curl -L -s https://github.com/operator-framework/operator-controller/releases/latest/download/install.sh | bash -s
 
 ##@ Argo CD operations
 
@@ -207,9 +135,8 @@ kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workloa
 ##@ Test & lint (CI entrypoints)
 
 .PHONY: test
-test: ## Execute go tests
+test: ## The Hub's Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
 	go test ./... -count=1 -timeout 1h -coverprofile cover.out
-# -v
 
 .PHONY: test-watch
 test-watch: ## Watch tests
@@ -240,9 +167,10 @@ gator-verify: target ## Gator verify templates and constraints
 ##@ GitOps repo settings
 
 .PHONY: set-gitops-rev
-set-gitops-rev: ## Set gitops REV - defaults to current
+set-gitops-rev: ## Move every env off the tracked branch to REV (default: current branch); other pins stay
 	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \
-	find envs -iname "*.yaml" | while read f ; do sed -i "s/evision: \"*[a-z].*/evision: $${rev}/g" "$${f}"; done
+	old=$$(yq '.spec.source.targetRevision' envs/kind-helm/app-root.yaml) ; \
+	find envs -iname "*.yaml" -exec sed -i "s#\(evision: \)\"\?$${old}\"\?\$$#\1$${rev}#" {} +
 
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL
@@ -265,11 +193,6 @@ argocd-sealed-secret-create: ## Create sealed secret for argo cd repo
 
 age-create-key: ## Generate age key (./key.txt)
 	age-keygen -o ./key.txt
-
-#create_gpg_secret:
-## --dry-run -o yaml
-#	gpg --export-secret-keys --armor "$(GPG_ID)" | \
-#		kubectl create secret generic sops-gpg --namespace=argocd --from-file=sops.asc=/dev/stdin
 
 create-age-secret: ## Create sops-age secret from ./key.txt
 	cat ./key.txt | $(KUBECTL) create secret generic sops-age --namespace=argocd \
@@ -334,15 +257,4 @@ patch-openshift-htpass: ## Patch OpenShift OAuth (Beware: Nukes default auth on 
 
 .PHONY: show-alerts
 show-alerts: ## Show firing alerts
-	@$(KUBECTL) -n $(MONITORING_NS) exec -it alertmanager-kube-prometheus-stack-alertmanager-0 -- amtool alert -o $(AMTOOL_OUTPUT) --alertmanager.url=http://alertmanager-operated:9093
-
-.PHONY: get-mon-webhook-logs
-get-mon-webhook-logs: ## Get monitoring webhook logs
-	$(KUBECTL) -n $(MONITORING_NS) logs -l app.kubernetes.io/instance=monitoring-webhook
-
-#.PHONY: create-dashboard-configmaps
-#create-dashboard-configmaps: ## Create dashboard ConfigMaps
-#	$(KUBECTL) -n $(MONITORING_NS) create configmap dashboards-misc --from-file=./apps/infra/openshift-user-workload-monitoring/envs/kind/assets/dashboards -o yaml --dry-run=client > ./apps/infra/monitoring/envs/kind/configmap-dashboards.yaml
-#	@echo
-#	@echo "Make sure to add label for grafana sidecar"
-#	@echo
+	@$(KUBECTL) -n $(MONITORING_NS) exec alertmanager-kube-prometheus-stack-alertmanager-0 -- amtool alert -o $(AMTOOL_OUTPUT) --alertmanager.url=http://alertmanager-operated:9093

@@ -71,10 +71,11 @@ The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
 appsets — tracks a branch directly (currently `wip`; update across `envs`
 with `make set-gitops-rev`). Kargo is an experiment: it no longer gates the
 hub's infra appsets (they read `wip`, not `stage/cluster-test`) until it
-settles; `rendered-apps` reads the `rendered` branch. Makefile variables: `ENV` (default
-`kind-helm`) selects the root-app dir; `ARGO_ENV` (default `kind-olm`) the OLM
-flavor overlay; `ARGO_HELM_ENV` (default `kind-helm`) the helm flavor values;
-`ARGO_CLASS` (default `kind`) the shared class overlay.
+settles; `rendered-apps` reads the `rendered` branch. `make set-gitops-rev`
+moves only the tracked branch: `rendered`, chart pins and the Workload
+Cluster's `stage/cluster-prod` stay. Makefile variables: `ARGO_HELM_ENV`
+(default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)
+the shared class overlay.
 
 Promotion uses **Kargo** (docs/kargo-promotion.md): per-app Rendered Configs
 on the `rendered` branch (stages `test` → `prod`), and whole-env promotion
@@ -98,10 +99,8 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
   flavor has no front-door target: its own workspace with
   `make -C tf apply TFVARS=terraform-batman.tfvars` → `argocd-conductr`.
   `tf/terraform.tfvars` is optional, local and auto-loaded under them.
-- Bringing Argo CD up **without** OpenTofu (into a pre-existing cluster) via
-  `argocd-helm-install-basic`/`argocd-olm-install-basic` + `argocd-apply-root`
-  is **deprecated** — OpenTofu is now required to create a cluster. Those
-  targets remain, marked `[DEPRECATED]`, only for the existing-cluster case.
+- There is no path without OpenTofu: the old install-into-an-existing-cluster
+  targets are gone.
 
 ## Common commands
 
@@ -116,8 +115,6 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make kargo-setup` | Apply the Kargo project + git credentials (`GITHUB_USERNAME`/`GITHUB_PAT`) |
 | `make kargo-demo` / `make kargo-cluster-demo` | End-to-end promotion demos (commit and push to `wip`) |
 | `make install-tools` | Install pinned tools via `mise` |
-| `make argocd-helm-install-basic argocd-apply-root` | `[DEPRECATED]` Install Argo CD (Helm) into an existing cluster |
-| `make argocd-olm-install-basic` | `[DEPRECATED]` Install Argo CD via OLM into an existing cluster |
 | `make test` | The Hub's Baseline check (`CONTEXT.md`): waits up to `BASELINE_SETTLE_TIMEOUT` (20m) for every Application Synced/Healthy and only `Watchdog` firing; needs the Main checkout's live Hub |
 | `make test-watch` | `ginkgo watch ./...` |
 | `make lint` | `go vet` + `tflint --recursive` |
@@ -147,9 +144,8 @@ Prefer **Sealed Secrets** (`kubeseal`, cert at `assets/kubeseal.pem`); **SOPS**
 with `age`/GPG is also supported (`tools/gen-keys.sh`). The hub's one
 out-of-git input is the sealed-secrets key, `secret-sealed-secrets.yaml` at
 the repo root (gitignored), applied at bootstrap via `bootstrap_path` in
-`tf/sample-helm.tfvars`; `make cluster-up` refuses to start without it. The
-deprecated install targets read `keys/bootstrap.yaml` instead. Never commit
-plaintext secrets or private keys.
+`tf/sample-helm.tfvars`; `make cluster-up` refuses to start without it.
+Never commit plaintext secrets or private keys.
 
 ## Coding principles
 
