@@ -50,7 +50,8 @@ _Avoid_: optional, beta
 
 **Gate**:
 A branch only promotions write, which a cluster reads instead of `wip`.
-Suspended on the Hub while Kargo is an Experiment.
+Narrowed on the Hub while Kargo is an Experiment: only `reflector` reads
+`stage/cluster-test`.
 
 ### Health
 

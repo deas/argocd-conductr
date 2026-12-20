@@ -5,8 +5,9 @@
 # rewrite is committed in a temporary clone and force pushed, so it exists
 # only on that server: the checkout and GitHub keep their URLs.
 #
-# Also seeds the `rendered` branch there from origin when it is missing; an
-# existing one belongs to that server (Kargo writes it) and is left alone.
+# Also seeds Kargo's branches (`rendered`, `stage/*`) there from origin when
+# missing; existing ones belong to that server (Kargo writes them) and are
+# left alone.
 #
 # Usage: tools/gitops-push PUSH_URL REPO_URL
 
@@ -41,13 +42,18 @@ push_branch() {
   git_quiet -C "$workdir/repo" push -q --force "$push_url" "HEAD:refs/heads/$tracked"
 }
 
-remote_has_rendered() {
-  git_quiet ls-remote --exit-code --heads "$push_url" rendered >/dev/null
+kargo_branches() {
+  git -C "$repo_root" ls-remote --heads origin rendered 'stage/*' | sed 's#.*refs/heads/##'
 }
 
-seed_rendered() {
-  git -C "$repo_root" fetch -q origin rendered
-  git_quiet -C "$repo_root" push -q "$push_url" "refs/remotes/origin/rendered:refs/heads/rendered"
+remote_has() { # <branch>
+  git_quiet ls-remote --exit-code --heads "$push_url" "$1" >/dev/null
+}
+
+seed() { # <branch>
+  log "Seeding $1 from origin"
+  git -C "$repo_root" fetch -q origin "$1"
+  git_quiet -C "$repo_root" push -q "$push_url" "refs/remotes/origin/$1:refs/heads/$1"
 }
 
 main() {
@@ -55,7 +61,7 @@ main() {
   clone_head
   rewrite_repo_urls
   push_branch
-  remote_has_rendered || { log "Seeding rendered from origin"; seed_rendered; }
+  for b in $(kargo_branches); do remote_has "$b" || seed "$b"; done
   log "Done"
 }
 

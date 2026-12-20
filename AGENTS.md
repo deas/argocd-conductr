@@ -71,9 +71,8 @@ The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
 appsets — tracks a branch directly (currently `wip`; update across `envs`
 with `make set-gitops-rev`), by default on the hub's in-cluster Gitea: a push
 to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
-Hub's git server"). Kargo is an experiment: it no longer gates the
-hub's infra appsets (they read `wip`, not `stage/cluster-test`) until it
-settles; `rendered-apps` reads the `rendered` branch. `make set-gitops-rev`
+Hub's git server"). Kargo is an experiment, so it gates one hub app
+only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. `make set-gitops-rev`
 moves only the tracked branch: `rendered`, chart pins and the Workload
 Cluster's `stage/cluster-prod` stay. Makefile variables: `ARGO_HELM_ENV`
 (default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)

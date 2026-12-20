@@ -120,8 +120,8 @@ kind clusters on the same host: the hub (`argocd-conductr-helm`, stage
 stage `cluster-prod`) — Cluster API vocabulary: it has no cluster-management
 control plane of its own. The two stages use the two multi-cluster models:
 
-- `cluster-test` is **local**: the hub's own Argo CD would sync its infra
-  appsets from `stage/cluster-test` — but see *Gate suspended* below.
+- `cluster-test` is **local**: the hub's own Argo CD syncs one app,
+  `reflector`, from `stage/cluster-test` — see *Gate narrowed* below.
 - `cluster-prod` is **pull**: the workload cluster runs its *own* slim Argo
   CD (root app → `envs/workload`) that pulls `stage/cluster-prod`, plus a
   **Kargo controller shard** ([sharded topology](https://docs.kargo.io/operator-guide/architecture))
@@ -151,9 +151,8 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
 ### Who reads what
 
 - **Hub infra appsets** (`infra-helm`, `infra-misc`, `infra-helm-local`)
-  are **not gated** while Kargo is an experiment (*Gate suspended* below):
-  they read `wip`, so `stage/cluster-test` is written by promotions but
-  read by nothing.
+  read `wip`, except `reflector`, which reads `stage/cluster-test`
+  (*Gate narrowed* below).
 - **Workload-cluster apps** (`envs/workload/`, plain Applications — a
   deliberately slim subset: `orders`) are synced by the
   workload cluster's own Argo CD from `stage/cluster-prod`. Plain names are
@@ -166,14 +165,16 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
   inline in `envs/workload/app-kargo-shard.yaml`) so a broken promotion can
   never take down the thing that would promote the fix.
 
-### Gate suspended
+### Gate narrowed
 
 Kargo is still an experiment, and the hub has to come up clean without it
-(no PAT, no `make kargo-setup`). So the hub's infra appsets track `wip`, and
-the `cluster-test` stage gates nothing. Its `argocd-update` step still
-targets hub apps (`gateway-api`, `reflector`) that now follow `wip`, so it
-cannot verify. Re-gating is a decision for when Kargo settles: point the
-infra appsets back at `stage/cluster-test` in all flavors.
+(no PAT, no `make kargo-setup`). So only one small hub app is gated:
+`reflector` reads `stage/cluster-test` (kind-helm and kind-olm; vind reads
+`wip`), every other hub app tracks `wip`, and the `cluster-test` stage's
+`argocd-update` step waits for `reflector` alone. A broken promotion can
+only hurt `reflector`. The branch exists before any promotion: GitHub keeps
+it, and a hub on Gitea gets it copied from GitHub on its first push.
+Gating more is a decision for when Kargo settles.
 
 ### Workload cluster lifecycle
 
@@ -207,9 +208,10 @@ drift.
 
 ### Running it
 
-Kargo still works against GitHub only (`git-server` Ticket 02 moves it), so
-run it on a Hub that reads GitHub: `make cluster-up GIT_SERVER=github`, or
-`make gitops-switch TO=github` on a running one.
+The workload cluster cannot reach the hub's in-cluster Gitea yet
+(`git-server` Ticket 03), so run this pipeline on a Hub that reads GitHub:
+`make cluster-up GIT_SERVER=github`, or `make gitops-switch TO=github` on a
+running one.
 
 ```sh
 make kargo-cluster-demo
@@ -218,20 +220,17 @@ make kargo-cluster-demo
 `tools/kargo-cluster-demo.sh` bumps `APP_VERSION` in the orders base (the
 same knob as pipeline 1 — both warehouses watch `wip`, so the bump feeds both
 pipelines; they are independent), waits for `cluster` Freight, auto-promotion
-into `cluster-test`, verification (hub gate apps `gateway-api` and
-`reflector` healthy at the new revision), then creates the `cluster-prod`
+into `cluster-test`, verification (the hub's gated app, `reflector`, healthy
+at the new revision), then creates the `cluster-prod`
 Promotion and waits until the workload cluster's `orders` deployment serves
 the new version.
 
 Notes:
 
-- The hub gate's `argocd-update` checks a representative subset — every hub
-  workload app reads the branch, but promotion health does not hinge on the
-  heavyweight monitoring stack.
 - `cluster-prod` Promotions execute on the workload cluster's shard
   controller, including their git steps — the shard reads the repo
-  credentials from the Project namespace on the hub and pushes to GitHub
-  itself. kubectl-created Promotions work unchanged: the hub's mutating
+  credentials from the Project namespace on the hub and pushes to the
+  hub's git server itself. kubectl-created Promotions work unchanged: the hub's mutating
   webhook stamps the Stage's shard label onto them.
 - A no-op promotion (apps/ tree unchanged on the branch) makes `git-commit`
   return `Skipped` — same caveat as pipeline 1.
