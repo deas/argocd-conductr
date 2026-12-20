@@ -12,6 +12,13 @@ spec:
           # - cluster: {}
           - list:
               elements:
+                # The Gateway API controller (and the Gateway API CRDs): the
+                # Hub's Gateway lives in the gateway-api app
+                - appName: envoy-gateway
+                  chart: gateway-helm
+                  repoURL: docker.io/envoyproxy
+                  namespace: envoy-gateway-system
+                  targetRevision: "v1.10.0"
                 - appName: metrics-server
                   repoURL: https://kubernetes-sigs.github.io/metrics-server
                   namespace: openshift-user-workload-monitoring
@@ -97,7 +104,8 @@ spec:
       sources:
         - repoURL: "{{ .repoURL }}"
           path: '{{ index . "chartPath" | default "" }}'
-          chart: '{{ if hasKey . "chartPath" }}{{ else }}{{ .appName }}{{ end }}'
+          # `chart` when the chart is not named like the app
+          chart: '{{ if hasKey . "chartPath" }}{{ else }}{{ index . "chart" | default .appName }}{{ end }}'
           targetRevision: "{{ .targetRevision }}"
           helm:
             # Helm values files for overriding values in the helm chart

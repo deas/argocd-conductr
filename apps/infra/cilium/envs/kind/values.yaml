@@ -80,8 +80,7 @@ ipam:
 
 # kind runs without kube-proxy (tf/main.tf): cilium serves Services itself and
 # reaches the API server directly, at the node name OpenTofu writes into the
-# cilium-k8s-service ConfigMap (it differs per cluster). Gateway API needs the
-# replacement; its CRDs must exist before cilium starts.
+# cilium-k8s-service ConfigMap (it differs per cluster).
 kubeProxyReplacement: true
 k8sServiceHostRef:
   name: cilium-k8s-service
@@ -89,9 +88,3 @@ k8sServiceHostRef:
 k8sServicePort: 6443
 # kube-proxy's healthz port: cloud-provider-kind's load balancers probe it
 kubeProxyReplacementHealthzBindAddr: "0.0.0.0:10256"
-# Gateway traffic back to Envoy without the iptables TPROXY path, which drops
-# it inside the kind node (connect timeouts from Envoy to the backends)
-bpf:
-  tproxy: true
-gatewayAPI:
-  enabled: true

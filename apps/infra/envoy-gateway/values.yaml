@@ -1,0 +1,3 @@
+# Chart defaults: the controller, its CRDs and the Gateway API CRDs (with the
+# safe-upgrades admission policy). The GatewayClass and the Hub's Gateway are
+# in apps/infra/gateway-api.

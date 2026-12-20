@@ -99,7 +99,8 @@ spec:
       sources:
         - repoURL: "{{ .repoURL }}"
           path: '{{ index . "chartPath" | default "" }}'
-          chart: '{{ if hasKey . "chartPath" }}{{ else }}{{ .appName }}{{ end }}'
+          # `chart` when the chart is not named like the app
+          chart: '{{ if hasKey . "chartPath" }}{{ else }}{{ index . "chart" | default .appName }}{{ end }}'
           targetRevision: "{{ .targetRevision }}"
           helm:
             # Helm values files for overriding values in the helm chart

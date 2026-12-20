@@ -206,17 +206,10 @@ module "coredns" {
   #}
 }
 
-# cilium's Gateway API controller needs the CRDs at start; Argo CD's gateway-api
-# app owns them afterwards.
-data "kubectl_file_documents" "gateway_api_crds" {
-  content = file("${path.module}/../apps/infra/gateway-api/base/standard-install.yaml")
-}
-
-resource "kubectl_manifest" "gateway_api_crds" {
-  for_each          = local.cilium_enabled ? data.kubectl_file_documents.gateway_api_crds.manifests : {}
-  yaml_body         = each.value
-  server_side_apply = true
-  force_conflicts   = true
+# Gateway API CRDs once bootstrapped here, for cilium; Argo CD's envoy-gateway
+# app owns them now, so forget them without deleting them.
+removed {
+  from = kubectl_manifest.gateway_api_crds
 }
 
 # Without kube-proxy, cilium reaches the API server at the control-plane node,
@@ -241,7 +234,7 @@ resource "helm_release" "cilium" {
   version    = local.cilium_app.targetRevision
   namespace  = "kube-system"
   values     = local.cilium_values
-  depends_on = [kubectl_manifest.gateway_api_crds, kubernetes_config_map_v1.cilium_k8s_service]
+  depends_on = [kubernetes_config_map_v1.cilium_k8s_service]
   lifecycle {
     precondition {
       condition     = local.cilium_app != null
@@ -250,6 +243,6 @@ resource "helm_release" "cilium" {
   }
 }
 
-# LoadBalancer Services (the Hub's Gateway) get their IP from cloud-provider-kind,
+# LoadBalancer Services (Envoy Gateway's proxy) get their IP from cloud-provider-kind,
 # a host-side container shared by every kind cluster on the Docker daemon; the
 # root Makefile's cluster-* targets start it (tools/cloud-provider-kind).

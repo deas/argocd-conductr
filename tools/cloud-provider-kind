@@ -2,8 +2,8 @@
 # Ensures cloud-provider-kind runs: the host-side helper that gives
 # type=LoadBalancer Services (the Hub's Gateway) an IP on the kind network.
 # One instance serves every kind cluster on this Docker daemon, so a running
-# one, started by anybody, is reused. Only the load balancers: cilium is the
-# Gateway API controller, so its own Gateway and Ingress controllers stay off.
+# one, started by anybody, is reused. Only the load balancers: Envoy Gateway is
+# the Gateway API controller, so its own Gateway and Ingress controllers stay off.
 set -euo pipefail
 
 name=cloud-provider-kind

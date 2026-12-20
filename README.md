@@ -131,8 +131,9 @@ The hub's **Core Components** (see [`CONTEXT.md`](./CONTEXT.md)) — everything 
 fresh `make cluster-up` brings up Synced and Healthy:
 
 - Argo CD (self managed) with Notifications
-- Cilium, also the Gateway API controller: the `hub` Gateway, with an
-  HTTPRoute to Argo CD (LoadBalancer IP from
+- Cilium (without kube-proxy)
+- Envoy Gateway: the `hub` Gateway, with an HTTPRoute to Argo CD
+  (LoadBalancer IP from
   [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind),
   which `make cluster-up` starts on the host)
 - cert-manager

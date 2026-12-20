@@ -1,15 +1,15 @@
-# The cluster's one entry point. Cilium programs it; cloud-provider-kind, on
-# the host, gives its LoadBalancer Service an IP on the kind network.
+# The cluster's one entry point. Envoy Gateway runs its proxy; cloud-provider-kind,
+# on the host, gives the proxy's LoadBalancer Service an IP on the kind network.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: hub
   namespace: gateway
   annotations:
-    # Argo CD applies the CRDs in the same sync
+    # The CRDs arrive with the envoy-gateway app, possibly after this one
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
-  gatewayClassName: cilium
+  gatewayClassName: envoy-gateway
   listeners:
     - name: http
       protocol: HTTP

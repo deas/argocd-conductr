@@ -58,12 +58,13 @@ chart_source() { # remote element -> chart reference flags
 }
 
 render_remote_chart() { # infra-helm element
-  local name repo version
+  local name chart repo version
   name=$(field "$1" appName)
+  chart=$(field "$1" chart)
   repo=$(field "$1" repoURL)
   version=$(field "$1" targetRevision)
   log "Rendering remote chart $name $version"
-  mapfile -t source < <(chart_source "$repo" "$name")
+  mapfile -t source < <(chart_source "$repo" "${chart:-$name}")
   mapfile -t values < <(values_args "apps/infra/$name")
   helm_template "$name" "${source[@]}" --version "$version" "${values[@]}" \
     -n "$(field "$1" namespace)" >"$out_dir/$name.yaml"
