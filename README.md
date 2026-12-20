@@ -318,31 +318,38 @@ Argo CD sync") still holds for anything durable.
 ### Choosing the Hub's git server
 
 The Hub reads its own config (root app, infra ApplicationSets,
-`rendered-apps`) from GitHub by default. It can read from the in-cluster Gitea
-instead, for the fast loop: commit, push, and the Hub syncs within seconds,
-without a GitHub round trip.
+`rendered-apps`) from the git server you pick when you create it:
 
 ```sh
-make gitea-push                 # push the current branch to the Hub's Gitea
-make gitops-switch TO=gitea     # point the Hub at it (once)
-# ... edit, commit, make gitea-push, repeat ...
-make gitops-switch TO=github    # back to GitHub
+make cluster-up                          # GitHub (the default)
+make cluster-up GIT_SERVER=gitea         # the Hub's in-cluster Gitea: the fast loop
+make cluster-up GIT_SERVER=<repo URL>    # another server (push to it first, see below)
 ```
 
-`make gitea-push` replaces `git push` while the Hub is on Gitea. It pushes
-the current branch through a temporary clone in which every repo URL under
-`envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
+With Gitea, a commit reaches the Hub within seconds of `make gitea-push`,
+without a GitHub round trip. Argo CD deploys Gitea itself, so the Hub still
+boots from GitHub; `cluster-up` then waits for Gitea, pushes the current
+branch to it and points the root app at it (`make gitea-hub` does the same for
+a running Hub). After that:
+
+```sh
+# edit, commit, then instead of git push:
+make gitea-push
+make gitops-switch TO=github    # back to GitHub (TO=gitea to return)
+```
+
+`make gitea-push` pushes the current branch as the branch the Hub tracks
+(`wip`, named in `envs/`), through a temporary clone in which every repo URL
+under `envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
 checkout and GitHub keep the GitHub URL. On first use it creates the repo, a
 push hook that tells Argo CD about each push, and Gitea's `rendered` branch
-(seeded from GitHub). The Hub reads the branch named in `envs/` (`wip`), so
-push from that branch.
+(seeded from GitHub). Gitea's repos live on the cluster, so a rebuild starts
+it empty.
 
-Another server works the same way: `make gitops-push PUSH_URL=… REPO_URL=…`
-pushes with the URLs rewritten to `REPO_URL` (what Argo CD reads), and
-`make gitops-switch TO=<REPO_URL>` points the Hub at it. To start a new Hub
-from such a server, set `gitops_repo_url` in `tf/terraform.tfvars`. The Hub
-starts from GitHub (or that server) on every `make cluster-up`, so the switch
-to Gitea is redone after a rebuild.
+For another server, push first with `make gitops-push PUSH_URL=… REPO_URL=…`
+(the URLs rewritten to `REPO_URL`, what Argo CD reads), then
+`make cluster-up GIT_SERVER=<REPO_URL>`, or `make gitops-switch TO=<REPO_URL>`
+for a running Hub.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

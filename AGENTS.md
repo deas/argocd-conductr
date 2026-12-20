@@ -112,7 +112,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
 | `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |
-| `make gitea-push` / `make gitops-switch TO=gitea\|github\|<url>` | Push the current branch to the Hub's in-cluster Gitea (envs rewritten to read it, only there); point the Hub's root app at a git server (README) |
+| `make cluster-up GIT_SERVER=gitea` / `make gitea-push` / `make gitops-switch TO=…` | The Hub on its in-cluster Gitea (or `GIT_SERVER=<repo URL>`); push the current branch there (envs rewritten to read it, only there); switch a running Hub (README) |
 | `make kargo-setup` | Apply the Kargo project + git credentials (`GITHUB_USERNAME`/`GITHUB_PAT`) |
 | `make kargo-demo` / `make kargo-cluster-demo` | End-to-end promotion demos (commit and push to `wip`) |
 | `make install-tools` | Install pinned tools via `mise` |
@@ -226,7 +226,7 @@ This repo's specifics:
   from a Lane, unless a human says so: `make cluster-up`,
   `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
   `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
-  demos also push to `wip`), `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
+  demos also push to `wip`), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
   state and `tf/terraform.tfvars` stay there on purpose, so there is no

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Push the current branch to another git server the Hub reads from, with the
-# repo URLs in envs/* rewritten to REPO_URL (the URL Argo CD uses). The
+# Push the current branch to another git server the Hub reads from, as the
+# branch the Hub tracks (named in envs/, e.g. wip), with the repo URLs in
+# envs/* rewritten to REPO_URL (the URL Argo CD uses). The
 # rewrite is committed in a temporary clone and force pushed, so it exists
 # only on that server: the checkout and GitHub keep their URLs.
 #
@@ -15,6 +16,8 @@ push_url=${1:?PUSH_URL (where to push) is required}
 repo_url=${2:?REPO_URL (what Argo CD reads) is required}
 repo_root=$(git rev-parse --show-toplevel)
 branch=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+# The branch the hub reads, named in envs/: the current branch lands there.
+tracked=$(yq '.spec.source.targetRevision' "$repo_root/envs/kind-helm/app-root.yaml")
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
@@ -35,7 +38,7 @@ rewrite_repo_urls() {
 }
 
 push_branch() {
-  git_quiet -C "$workdir/repo" push -q --force "$push_url" "HEAD:refs/heads/$branch"
+  git_quiet -C "$workdir/repo" push -q --force "$push_url" "HEAD:refs/heads/$tracked"
 }
 
 remote_has_rendered() {
@@ -48,7 +51,7 @@ seed_rendered() {
 }
 
 main() {
-  log "Pushing $branch with envs reading $repo_url"
+  log "Pushing $branch as $tracked with envs reading $repo_url"
   clone_head
   rewrite_repo_urls
   push_branch

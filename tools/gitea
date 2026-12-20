@@ -5,6 +5,7 @@
 #                      creating the public repo and its Argo CD push hook
 #                      on first use
 #   tools/gitea url    print the in-cluster repo URL Argo CD reads
+#   tools/gitea wait   wait until Argo CD has Gitea up (after a bootstrap)
 #
 # Pushes go through a port-forward on a free local port.
 
@@ -67,6 +68,19 @@ ensure_push_hook() {
     "{\"type\": \"gitea\", \"active\": true, \"events\": [\"push\"], \"config\": {\"url\": \"$argocd_webhook_url\", \"content_type\": \"json\"}}" >/dev/null
 }
 
+gitea_healthy() {
+  [ "$(kubectl -n argocd get application gitea -o jsonpath='{.status.health.status}' 2>/dev/null)" = Healthy ]
+}
+
+wait_for_gitea() {
+  for _ in $(seq 120); do
+    gitea_healthy && return 0
+    sleep 5
+  done
+  echo "Gitea did not become Healthy within 10 minutes" >&2
+  return 1
+}
+
 push() {
   start_port_forward
   ensure_repo
@@ -77,5 +91,6 @@ push() {
 case "${1:-}" in
   push) push ;;
   url) echo "$repo_url" ;;
-  *) echo "Usage: $0 push|url" >&2; exit 2 ;;
+  wait) wait_for_gitea ;;
+  *) echo "Usage: $0 push|url|wait" >&2; exit 2 ;;
 esac

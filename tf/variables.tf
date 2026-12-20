@@ -6,7 +6,7 @@ variable "env" {
 
 variable "gitops_repo_url" {
   type        = string
-  description = "The git repo the root app starts from. Its envs/* must name the same URL (make gitops-push); the in-cluster Gitea is switched to after bootstrap instead (make gitops-switch)."
+  description = "The git repo the root app starts from; set by `make cluster-up GIT_SERVER=<url>`. Its envs/* must name the same URL (make gitops-push). The in-cluster Gitea is switched to after bootstrap instead (make gitea-hub)."
   default     = "https://github.com/deas/argocd-conductr.git"
   nullable    = false
 }
