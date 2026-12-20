@@ -127,7 +127,7 @@ resource "helm_release" "olm" {
   name       = "olm"
   repository = "oci://ghcr.io/cloudtooling/helm-charts"
   chart      = "olm"
-  version    = "0.30.0"
+  version    = "0.46.0"
   # namespace  = "olm"
   values = [file("${path.module}/values-olm.yaml")]
 }
