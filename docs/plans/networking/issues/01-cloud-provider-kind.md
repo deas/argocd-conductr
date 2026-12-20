@@ -1,6 +1,6 @@
 # 01 — Replace the retired ingress-nginx with Gateway API
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 
 ingress-nginx was retired upstream (March 2026) and gets no more fixes. Move
@@ -36,3 +36,14 @@ same node), the pod's SYN-ACK is handed to the host stack, but never reaches
 Envoy's socket. `bpf.tproxy` did not change it. Matches the same-node case
 of cilium/cilium#43236 (closed wontfix). kind clusters stay single-node, so
 moving backends off Envoy's node is not an option.
+
+2026-12-20 — Done with Envoy Gateway (the cilium path above is abandoned).
+`envoy-gateway` (chart `gateway-helm` v1.10.0) brings the controller and the
+Gateway API CRDs; `gateway-api` holds the `envoy-gateway` GatewayClass and
+the `hub` Gateway, whose proxy Service gets its IP from cloud-provider-kind.
+Argo CD answers through it (API and UI, HTTP 200). cilium keeps running
+without kube-proxy, with its Gateway API and eBPF TPROXY off again, and
+kube-prometheus-stack no longer scrapes or alerts on kube-proxy on kind.
+OpenTofu forgets (does not delete) the CRDs it had bootstrapped. Also fixed:
+the published Argo CD host port pointed at NodePort 31080 while the chart
+used 30080. vind has no Gateway (no LoadBalancer there).
