@@ -43,7 +43,8 @@ bootstrap.
   entirely by `tf/main.tf`; teardown is `make -C tf quick-destroy`. The root
   `Makefile`'s `cluster-*` targets are the human front door that wrap these.
 - `.github/workflows/` — CI.
-- `test/` — Go/Ginkgo tests against a live cluster.
+- `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
+  cluster, plus unit tests (label `unit`) that need none.
 - `rendered/` on `wip` is a stale seed; the live Rendered Configs are on the
   machine-owned `rendered` branch.
 
@@ -117,7 +118,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make install-tools` | Install pinned tools via `mise` |
 | `make argocd-helm-install-basic argocd-apply-root` | `[DEPRECATED]` Install Argo CD (Helm) into an existing cluster |
 | `make argocd-olm-install-basic` | `[DEPRECATED]` Install Argo CD via OLM into an existing cluster |
-| `make test` | Go/Ginkgo tests (needs a live cluster) |
+| `make test` | The Hub's Baseline check (`CONTEXT.md`): waits up to `BASELINE_SETTLE_TIMEOUT` (20m) for every Application Synced/Healthy and only `Watchdog` firing; needs the Main checkout's live Hub |
 | `make test-watch` | `ginkgo watch ./...` |
 | `make lint` | `go vet` + `tflint --recursive` |
 | `make fmt` | `tofu fmt --check --recursive` |
@@ -219,7 +220,8 @@ This repo's specifics:
   or kept port the same way; `tools/validate.sh` works in a fresh temp
   directory.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
-  `make gator-verify`, `make test-prom-rules` and `tools/validate.sh`. Never
+  `make gator-verify`, `make test-prom-rules`, `tools/validate.sh` and the
+  cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a Lane, unless a human says so: `make cluster-up`,
   `cluster-workload-up`, `cluster-down`, `vind-up`, `vind-down`,
   `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the

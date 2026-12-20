@@ -216,6 +216,15 @@ make kargo-connect         # wire the workload Kargo shard back to the hub
 make cluster-down          # tear the current cluster back down
 ```
 
+`make test` is the Hub's **Baseline** check (see [`CONTEXT.md`](./CONTEXT.md)):
+run it right after `make cluster-up`, against whatever cluster your kubeconfig
+points at. It waits up to 20 minutes (`BASELINE_SETTLE_TIMEOUT=30m make test`
+to change that) for every Argo CD Application to be Synced and Healthy with no
+alert firing except `Watchdog`, and passes as soon as that holds. A failure
+names each offending Application and alert, plus stuck pods as evidence. It
+only reads the cluster. Its pure parts run without one:
+`go test ./test -ginkgo.label-filter=unit`.
+
 Experimental: `make vind-up` brings up the same helm-flavor cluster on
 [vind](https://github.com/loft-sh/vind) (vCluster in Docker) instead of `kind` —
 the `vcluster` CLI creates the cluster and the OpenTofu module consumes it in

@@ -1,6 +1,6 @@
 # 02 — Improve unit / integration test coverage
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 
 Improve unit / integration test coverage — first: an executable Baseline check.
@@ -16,3 +16,6 @@ live cluster, so not a Lane task.
 2026-12-20 — Specced as the `baseline-check` Plan
 ([spec](../../baseline-check/spec.md), ready-for-agent). This Ticket is resolved
 when that ships.
+
+2026-12-20 — Done: the [baseline-check](../../baseline-check/spec.md) Plan
+shipped; `make test` is the Hub's Baseline check.
