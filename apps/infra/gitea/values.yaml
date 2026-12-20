@@ -10,6 +10,11 @@ postgresql-ha:
 valkey-cluster:
   enabled: false
 
+# One pod on one RWO volume: a rolling update would start the new pod while
+# the old one still holds sqlite's and the queues' locks, and crashloop.
+strategy:
+  type: Recreate
+
 # Without valkey the chart falls back to in-memory session/cache and a
 # level queue - nothing else to configure for a single pod.
 gitea:
