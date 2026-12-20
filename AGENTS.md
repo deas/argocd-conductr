@@ -16,10 +16,12 @@ bootstrap.
 - `envs/<env>/` — Argo CD bootstrap manifests only (root `Application` +
   `ApplicationSet`s). No component config lives here. An env names a
   **cluster class + bootstrap flavor**: `kind-olm` (kind, OLM-bootstrapped)
-  and `kind-helm` (kind, helm-only — the hub). Stages are NOT envs (see
-  docs/kargo-promotion.md). `workload` is the one cluster env: the workload
-  cluster's own slim Argo CD control plane (pull model — plain Applications
-  tracking the promoted stage branch, plus a Kargo controller shard).
+  and `kind-helm` (kind, helm-only — the hub). `vind-helm` is the
+  experimental `kind-helm` minus cilium for the vind substrate
+  (docs/vind.md). Stages are NOT envs (see docs/kargo-promotion.md).
+  `workload` is the one cluster env: the workload cluster's own slim Argo CD
+  control plane (pull model — plain Applications tracking the promoted stage
+  branch, plus a Kargo controller shard).
 - `apps/infra/<component>/` — platform components. Two shapes:
   - **Remote Helm chart**: `values.yaml` (shared) + `envs/kind/values.yaml`
     (the shared **class** overlay both flavors reuse). The chart version is
@@ -33,19 +35,24 @@ bootstrap.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `validate.sh`, `wait-for-k8s.sh`, …).
+  `validate.sh`, `host-port`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+- `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
+  stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
   apply` creates the `kind` cluster → cilium → Argo CD → root app, driven
   entirely by `tf/main.tf`; teardown is `make -C tf quick-destroy`. The root
   `Makefile`'s `cluster-*` targets are the human front door that wrap these.
 - `.github/workflows/` — CI.
-- `main.go`, `test/` — small Go helper + Ginkgo cluster tests.
+- `test/` — Go/Ginkgo tests against a live cluster.
+- `rendered/` on `wip` is a stale seed; the live Rendered Configs are on the
+  machine-owned `rendered` branch.
 
 ## App-of-Apps chain
 
 `root` (`envs/<env>/app-root.yaml`, points at `envs/<env>`)
-→ ApplicationSets (`infra-helm`, `infra-helm-local`, `infra-misc`, …)
-→ individual components under `apps/infra`.
+→ ApplicationSets (`infra-helm`, `infra-helm-local`, `infra-misc`) and the
+`argo-cd` Application → individual components under `apps/infra`; plus
+`rendered-apps` → one `<app>-<stage>` Application per Rendered Config.
 The `workload` env has no checked-in `app-root.yaml`; its root app is
 templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 
@@ -58,7 +65,8 @@ cluster-manager operator). Both flavors' ApplicationSets reuse the shared
 The control plane (`envs/**`, root, argo-cd) tracks a branch directly
 (currently `wip`; update across `envs` with `make set-gitops-rev`). Workload
 appsets are **gated**: they read the machine-owned `stage/cluster-test`
-branch, written only by Kargo promotions. Makefile variables: `ENV` (default
+branch, written only by Kargo promotions; `rendered-apps` reads the
+`rendered` branch. Makefile variables: `ENV` (default
 `kind-helm`) selects the root-app dir; `ARGO_ENV` (default `kind-olm`) the OLM
 flavor overlay; `ARGO_HELM_ENV` (default `kind-helm`) the helm flavor values;
 `ARGO_CLASS` (default `kind`) the shared class overlay.
@@ -78,7 +86,13 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 
 - `tf/` is the **engine** (the actual `apply`/`quick-destroy`), co-located with
   the `.tf` it must run beside. `make -C tf apply` still works for tofu-savvy
-  use; the root targets wrap it.
+  use; the root targets wrap it. Workspace → tfvars → kind cluster:
+  `default` → `sample-helm.tfvars` → `argocd-conductr-helm` (the hub);
+  `workload` → `workload.tfvars` → `argocd-conductr-workload`; `vind` →
+  `vind-helm.tfvars` (external cluster, via `make vind-up`). The `kind-olm`
+  flavor has no front-door target: its own workspace with
+  `make -C tf apply TFVARS=terraform-batman.tfvars` → `argocd-conductr`.
+  `tf/terraform.tfvars` is optional, local and auto-loaded under them.
 - Bringing Argo CD up **without** OpenTofu (into a pre-existing cluster) via
   `argocd-helm-install-basic`/`argocd-olm-install-basic` + `argocd-apply-root`
   is **deprecated** — OpenTofu is now required to create a cluster. Those
@@ -93,6 +107,9 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make cluster-workload-up` | Bring up the second "workload" cluster (pull model) |
 | `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
+| `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |
+| `make kargo-setup` | Apply the Kargo project + git credentials (`GITHUB_USERNAME`/`GITHUB_PAT`) |
+| `make kargo-demo` / `make kargo-cluster-demo` | End-to-end promotion demos (commit and push to `wip`) |
 | `make install-tools` | Install pinned tools via `mise` |
 | `make argocd-helm-install-basic argocd-apply-root` | `[DEPRECATED]` Install Argo CD (Helm) into an existing cluster |
 | `make argocd-olm-install-basic` | `[DEPRECATED]` Install Argo CD via OLM into an existing cluster |
@@ -116,7 +133,7 @@ are provisioned with `jdx/mise-action`.
   (`sops`, `tflint`, `opentofu`, `gator`, `kubeconform`, `kustomize`, `yq`,
   `promtool`, `helm`). A `nix`/`devenv` flake (`flake.nix` + `direnv`) provides
   `argocd`, `argocd-autopilot`, and `kustomize-sops`.
-- Languages present: Go (`main.go`, `test/`), Clojure
+- Languages present: Go (`test/`), Clojure
   (`apps/infra/monitoring-webhook/src/server.clj`, `apps/infra/olmv1`), and Bash.
 
 ## Secrets
@@ -182,8 +199,8 @@ This repo's specifics:
 - **Single-runtime.** The clusters belong to the Main checkout. Their
   OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the local
   `tf/terraform.tfvars` are gitignored and stay there, and the kind cluster
-  name is fixed
-  (`argocd-conductr` by default). A Lane has no state, so its
+  names are fixed (`argocd-conductr-helm` for the hub,
+  `argocd-conductr-workload`). A Lane has no state, so its
   `make cluster-up` would build a second cluster under the same name.
 - **Per machine.** Other copies run on the same machine, in other accounts
   too, so no host port or `/tmp` path is fixed. `make cluster-up` publishes
@@ -197,9 +214,10 @@ This repo's specifics:
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
   `make gator-verify`, `make test-prom-rules` and `tools/validate.sh`. Never
   from a Lane, unless a human says so: `make cluster-up`,
-  `cluster-workload-up`, `cluster-down`, `kargo-connect`, anything under
-  `make -C tf`, the `argocd-*` targets and `make test`, which acts on the
-  Main checkout's running cluster.
+  `cluster-workload-up`, `cluster-down`, `vind-up`, `vind-down`,
+  `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
+  demos also push to `wip`), anything under `make -C tf`, the `argocd-*` targets
+  and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
   state and `tf/terraform.tfvars` stay there on purpose, so there is no
   `.worktreeinclude`, `lane-setup` or `lane-teardown`.

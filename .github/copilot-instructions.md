@@ -10,22 +10,26 @@ State is **declarative**: edit manifests, commit, let Argo CD sync. Do not
 `kubectl apply` to mutate cluster state except during bootstrap.
 
 App-of-Apps chain: `root` (`envs/<env>/app-root.yaml`) → ApplicationSets
-(`infra-helm`, `infra-helm-local`, `infra-misc`, …) → components under
-`apps/infra`. Control-plane `targetRevision` tracks a branch (currently
+(`infra-helm`, `infra-helm-local`, `infra-misc`) → components under
+`apps/infra`, plus `rendered-apps` → per-stage apps from the `rendered`
+branch. Control-plane `targetRevision` tracks a branch (currently
 `wip`; update with `make set-gitops-rev`); workload appsets read the
 Kargo-promoted `stage/cluster-test` branch (docs/kargo-promotion.md).
 
 ## Layout
 
 - `envs/<env>/` — Argo CD bootstrap manifests only (root app + ApplicationSets).
-  Envs name cluster class + bootstrap flavor: `kind-olm`, `kind-helm`.
+  Envs name cluster class + bootstrap flavor: `kind-olm`, `kind-helm` (the
+  default hub), experimental `vind-helm`; `workload` is the second cluster's
+  own slim Argo CD.
 - `apps/infra/<component>/` — platform components. Remote Helm charts use
   `values.yaml` + `envs/kind/values.yaml` (shared class overlay), with the
   version pinned in `envs/*/appset-*.yaml`. Local charts/Kustomize use
   `Chart.yaml`+`templates/` or `base/`+`envs/kind/`.
 - `apps/apps/<app>/` — workload apps as Kustomize `base/` + `envs/kind/` +
   `stages/<stage>/`. **Keep Argo CD resources out of `apps/`.**
-- `docs/` — `TODO.md`, `kargo-promotion.md`.
+- `docs/` — `kargo-promotion.md`, `vind.md`, `finding-*.md`; Plans and
+  Tickets in `docs/plans/<slug>/` (`docs/agents/issue-tracker.md`).
 - `tools/` — Bash helpers. `tf/` — OpenTofu module that brings up everything
   from scratch (`kind` cluster → cilium → Argo CD → root app). The root
   `Makefile` is the front door and drives it: `make cluster-up` wraps
@@ -35,7 +39,9 @@ Kargo-promoted `stage/cluster-test` branch (docs/kargo-promotion.md).
 
 Bootstrap a full `kind` environment from scratch with `make cluster-up`
 (default helm hub) or `make cluster-workload-up` (second cluster); both wrap the
-OpenTofu module in `tf/`. The root Makefile's
+OpenTofu module in `tf/`. In a Lane (an agent's own worktree, see `AGENTS.md`)
+run only the static checks below — never the cluster, `tf`, `argocd-*`,
+`kargo-*` targets or `make test`. The root Makefile's
 `argocd-helm-install-basic`/`argocd-olm-install-basic` + `argocd-apply-root`
 path (install into an existing cluster) is `[DEPRECATED]`. Run `make` for the
 full list.

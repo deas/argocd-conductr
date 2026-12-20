@@ -23,8 +23,8 @@ promote versions of the app's config sources, not images.
 
 ## Branches and folders — env vs stage
 
-**Envs** (`envs/kind-olm`, `apps/*/envs/<env>`) describe *what a target looks
-like* — a cluster footprint (OLM vs helm, kind vs remote). Nothing promotes
+**Envs** (`envs/kind-helm`, `envs/kind-olm`, with the shared class overlays
+`apps/*/envs/kind`) describe *what a target looks like* — a cluster footprint (OLM vs helm, kind vs remote). Nothing promotes
 between envs. **Stages** (`apps/apps/orders/stages/<stage>`) describe *which
 version is deployed where* — positions in a promotion pipeline. Folders
 express variance on both axes; human-edited branches never encode deployment
@@ -53,7 +53,7 @@ what hits the cluster.
   matching Stage's `argocd-update` step may act on it.
 - `apps/apps/orders/stages/test|prod` — per-stage overlays (namespace
   `orders-<stage>`, `STAGE` env var, prod runs 2 replicas). The app's
-  `envs/kind-olm` overlay is the non-Kargo path and stays under `envs/`.
+  `envs/kind` class overlay is the non-Kargo path and stays under `envs/`.
 
 A promotion runs `promo-process`: clone the Freight's commit (`./src`) and
 `rendered` (`./out`), `kustomize build` the stage overlay into
@@ -163,14 +163,12 @@ legitimate manual override; the next promotion overwrites it).
 ### Workload cluster lifecycle
 
 ```sh
-cd tf
-tofu workspace select -or-create workload
-tofu apply -var-file=workload.tfvars -target='kind_cluster.default[0]'  # first time
-tofu apply -var-file=workload.tfvars
+make cluster-workload-up
 ```
 
-(kind + cilium + Argo CD — no OLM. The two-phase apply works around the
-kubectl provider needing a reachable endpoint at plan time. opentofu
+(kind + cilium + Argo CD — no OLM. It selects the `workload` tofu workspace
+and runs `make -C tf apply TFVARS=workload.tfvars`, whose two-phase apply
+works around the kubectl provider needing a reachable endpoint at plan time. opentofu
 bootstraps Argo CD and the root app pointing at `envs/workload`; from there
 the cluster manages itself, including the `argo-cd` app taking over the helm
 release and the `kargo-shard` app installing the controller-only kargo
@@ -179,10 +177,11 @@ chart.)
 Wire the shard to the hub's Kargo control plane:
 
 ```sh
-tools/kargo-shard-kubeconfig.sh
+make kargo-connect
 ```
 
-The script mints a long-lived token for the hub's `kargo-controller`
+It runs `tools/kargo-shard-kubeconfig.sh` and restarts the shard controller
+so it picks the kubeconfig up. The script mints a long-lived token for the hub's `kargo-controller`
 ServiceAccount — reusing that SA means the per-Project secret RoleBindings
 Kargo maintains (git credentials!) apply to the shard as well — and stores
 it as kubeconfig secret `kargo-control-plane-kubeconfig` on the workload

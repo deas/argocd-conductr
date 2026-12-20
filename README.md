@@ -121,9 +121,9 @@ We prefer Pull over Push.
 
 We focus on one "Platform Team" managing many clusters using a single repo. It should enable ArgoCD embedding for Application verticals.
 
-Following the App of Apps pattern, our `kind-olm` root `Application` is at (`envs/kind-olm`). The root app kicks off various `ApplicationSets` covering similarly shaped (e.g. `helm`/`kustomize`) apps hosted in [`apps`](./apps). Within that folder, we do not want Argo CD resources. This helps with separation and quick testing cycles.
+Following the App of Apps pattern, each env has a root `Application` (`envs/<env>/app-root.yaml`; the default hub uses [`envs/kind-helm`](./envs/kind-helm), the OLM flavor [`envs/kind-olm`](./envs/kind-olm)). The root app kicks off various `ApplicationSets` covering similarly shaped (e.g. `helm`/`kustomize`) apps hosted in [`apps`](./apps). Within that folder, we do not want Argo CD resources. This helps with separation and quick testing cycles.
 
-OLM footprint has a bigger footprint than helm and it comes with its own set of issues as well. It is higher level and way more user friendly. With some components (e.g. Argo CD, Loki, LVM) `helm` is the second class citizen. With others (e.g. Rook), it's the opposite. We prefer first class citizens. Hence, we default to bring in OLM when it is not there initially (such as on `kind`).
+OLM footprint has a bigger footprint than helm and it comes with its own set of issues as well. It is higher level and way more user friendly. With some components (e.g. Argo CD, Loki, LVM) `helm` is the second class citizen. With others (e.g. Rook), it's the opposite. We prefer first class citizens. Hence, the `kind-olm` flavor brings in OLM when it is not there initially (such as on `kind`). The default hub cluster (`make cluster-up`) runs the olm-less `kind-helm` flavor, which replaces the OLM-provided operators with helm charts.
 
 ### Features
 
@@ -187,8 +187,6 @@ Some opinions first:
 - Rebuilding whole things automatically from scratch matters a lot. Drift kicks in fast and it helps with Recovery.
 - Bootstrapping OLM is painful - thanks god, there is a [helm chart](https://github.com/CloudTooling/k8s-olm) these days.
 - Using Kubernetes bits in Terraform (e.g. `helm`, `kustomize`, `kubectl`, `kubernetes` providers), only use the bare minimum (because deps are painful)
-  This is an example of how you may give instructions on setting up your project locally.
-  To get a local copy up and running follow these simple example steps.
 
 ### Prerequisites
 
@@ -197,6 +195,7 @@ Some opinions first:
 - `mise` (highly recommended)
 - `docker` (if using `kind`)
 - `opentofu` (required to bring up a cluster)
+- `vcluster` (only for the experimental `make vind-up`)
 - `helm` (only for the deprecated no-opentofu install path)
 
 ### Usage
@@ -221,8 +220,12 @@ the `vcluster` CLI creates the cluster and the OpenTofu module consumes it in
 external-cluster mode. See [`docs/vind.md`](./docs/vind.md).
 
 `cluster-up` picks the right `tofu` workspace and tfvars per cluster, so you
-never touch `tofu workspace` directly. The OLM-preferring `kind-olm` flavor is
-built the same way but in its own workspace with `tf/terraform-batman.tfvars`
+never touch `tofu workspace` directly. It publishes the Argo CD server on a
+host port picked once per checkout (other copies of this repo may share the
+machine, so none is fixed) and prints its URL; if something else holds that
+port, `make -C tf repick-argocd-port` picks another. The OLM-preferring
+`kind-olm` flavor has no front-door target: it is built with
+`make -C tf apply TFVARS=terraform-batman.tfvars` in its own workspace
 (see [`tf/`](./tf) for the underlying `apply`/`quick-destroy` engine, and
 [`docs/kargo-promotion.md`](./docs/kargo-promotion.md) for the two-cluster
 promotion flow).
@@ -377,7 +380,7 @@ Don't forget to give the project a star! Thanks again!
 
 ## License
 
-Distributed under the MIT License. See `LICENSE.txt` for more information.
+Distributed under the MIT License. See [`LICENSE`](./LICENSE) for more information.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
