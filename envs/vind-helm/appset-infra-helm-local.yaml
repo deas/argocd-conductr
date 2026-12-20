@@ -16,19 +16,7 @@ spec:
                 # olm-less: no `operators` app here - that local chart only
                 # renders OLM Subscriptions (see apps/infra/operators). Their
                 # helm counterparts live in appset-infra-helm.yaml
-                # (cert-manager, grafana-operator) and below
-                # (registration-operator-hub covers the cluster-manager
-                # operator).
-                - appName: registration-operator-hub
-                  namespace: open-cluster-management
-                  repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
-                  chartPath: "apps/infra/registration-operator-hub"
-                - appName: submariner-operator
-                  namespace: submariner-operator
-                  repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
-                  chartPath: "apps/infra/submariner-operator"
+                # (cert-manager, grafana-operator).
                 - appName: openshift-user-workload-monitoring
                   namespace: openshift-user-workload-monitoring
                   repoURL: https://github.com/deas/argocd-conductr.git

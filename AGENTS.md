@@ -58,8 +58,7 @@ templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 
 The olm-less `kind-helm` env replaces the OLM-provided operators of
 `kind-olm` with helm charts (argo-cd chart instead of the ArgoCD CR,
-cert-manager, grafana-operator; `registration-operator-hub` covers the OCM
-cluster-manager operator). Both flavors' ApplicationSets reuse the shared
+cert-manager, grafana-operator). Both flavors' ApplicationSets reuse the shared
 `envs/kind` per-component class overlays.
 
 The whole hub — control plane (`envs/**`, root, argo-cd) and the infra

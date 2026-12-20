@@ -237,8 +237,8 @@ Before OpenTofu was required, the root Makefile could install Argo CD into a
 cluster you had already created (it did not create the `kind` cluster). Those
 targets still exist but are **deprecated** — prefer `make cluster-up`:
 `make argocd-helm-install-basic argocd-apply-root` boots the olm-less
-`kind-helm` flavor (bringing in cert-manager, grafana-operator and the OCM
-cluster-manager as helm charts), while
+`kind-helm` flavor (bringing in cert-manager and grafana-operator as helm
+charts), while
 `make argocd-olm-install-basic argocd-apply-root ENV=kind-olm` boots the
 OLM-preferring `kind-olm` flavor.
 </details>

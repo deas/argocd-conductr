@@ -18,16 +18,6 @@ spec:
                   repoURL: https://github.com/deas/argocd-conductr.git
                   targetRevision: wip
                   chartPath: "apps/infra/operators"
-                - appName: registration-operator-hub
-                  namespace: open-cluster-management
-                  repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
-                  chartPath: "apps/infra/registration-operator-hub"
-                - appName: submariner-operator
-                  namespace: submariner-operator
-                  repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
-                  chartPath: "apps/infra/submariner-operator"
                 - appName: openshift-user-workload-monitoring
                   namespace: openshift-user-workload-monitoring
                   repoURL: https://github.com/deas/argocd-conductr.git
