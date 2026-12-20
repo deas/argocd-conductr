@@ -15,12 +15,15 @@ cert-manager webhook cert (OpenShift's service CA would issue it).
 To decide first:
 
 - kind-olm runs two cluster-manager operators, as before the parking: the
-  OLM Subscription (v1.3.1, 3 replicas in `openshift-operators`) and the
-  local `registration-operator-hub` chart (v0.15.1, in
-  `open-cluster-management`). Idle that is harmless; with a `ClusterManager`
+  OLM Subscription (v1.3.1, the catalog's newest, 3 replicas in
+  `openshift-operators`) and the local `registration-operator-hub` chart
+  (v1.4.0 since 06, in `open-cluster-management`). Idle that is harmless; with a `ClusterManager`
   both would reconcile it. Keep one (olm-operators 02 asked why OLM needed
   the chart).
-- The local chart and the `ClusterManager` in `apps/infra/cluster-manager`
-  pin OCM v0.15.1; the OCM helm repo has a `cluster-manager` chart at v1.4.0.
+- The chart can create the `ClusterManager` itself (`clusterManager.create`,
+  off for the empty state); `apps/infra/cluster-manager` holds another one,
+  still pinned to OCM v0.15.1. Keep one.
+- The chart's copy leaves out its `crds/` (the ClusterManager CRD): kind-olm's
+  Subscription owns it, the Hub has none yet.
 - The old appset note says cluster-manager "does not play nice with single
   cluster kind" - unverified.
