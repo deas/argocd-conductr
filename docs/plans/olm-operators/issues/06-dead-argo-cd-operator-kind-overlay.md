@@ -1,6 +1,6 @@
 # 06 — The argo-cd-operator `kind` overlay names a file that does not exist
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** `apps/infra/argo-cd-operator` has no overlay that fails to
