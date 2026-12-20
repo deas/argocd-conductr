@@ -7,7 +7,7 @@
 # namespace) is ephemeral demo state, removed on exit. The platform itself
 # stays declarative.
 #
-# Assumes: a running local/local-helm cluster with the gitea app synced,
+# Assumes: a running hub cluster (any flavor) with the gitea app synced,
 # kubectl pointing at it, and git + curl on the PATH.
 
 set -euo pipefail
