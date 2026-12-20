@@ -38,11 +38,11 @@ A promotion step a change moves through (`test` → `prod`); never an env.
 
 **Core Component**:
 A component the Hub always runs because the platform needs it. Any other
-component stays on the Hub only while a triaged Ticket backs it.
+component is on the Hub only while a claimed Ticket backs it.
 _Avoid_: default component, standard stack
 
 **Experiment**:
-A component or flow on the Hub that a triaged Ticket backs but the Baseline
+A component or flow on the Hub that a claimed Ticket backs but the Baseline
 does not depend on (e.g. Kargo promotion).
 _Avoid_: optional, beta
 

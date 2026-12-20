@@ -1,6 +1,6 @@
 # 05 — Try Flux as an alternative GitOps engine
 
-Status: needs-triage
+Status: ready-for-human
 Blocked by: none
 
 Spike [Flux](https://fluxcd.io) alongside Argo CD. Research and full mapping in
@@ -26,3 +26,7 @@ Candidates to compare in the spike:
 The answer decides whether the `values.yaml` + `envs/<class>/values.yaml`
 overlay model survives the port or `apps/infra/` has to be restructured.
 Everything else is mechanical.
+
+## Comments
+
+2026-12-20 — Triaged; needs a running cluster, so a human runs it (not a Lane).

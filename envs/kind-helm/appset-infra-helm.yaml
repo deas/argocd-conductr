@@ -33,14 +33,6 @@ spec:
                   namespace: argocd
                   targetRevision: "2.37.7"
                 #  TODO: Bootstrap using quay.io/submariner/subctl:0.18.1
-                - appName: crossplane
-                  repoURL: https://charts.crossplane.io/stable
-                  namespace: crossplane-system
-                  targetRevision: "1.17.*"
-                - appName: kro
-                  repoURL: ghcr.io/kro-run/kro
-                  namespace: kro
-                  targetRevision: "0.2.3"
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
