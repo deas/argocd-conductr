@@ -44,6 +44,8 @@ spec:
               value: "true"
             - name: NAT_ENABLED
               value: "false"
+            - name: SUBMARINER_VERSION
+              value: "{{ default .Chart.AppVersion .Values.submariner.images.tag }}"
           volumeMounts:
             - name: assets
               mountPath: /assets

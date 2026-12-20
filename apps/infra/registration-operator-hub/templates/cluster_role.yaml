@@ -8,6 +8,13 @@ rules:
   resources: ["configmaps", "namespaces", "serviceaccounts", "services"]
   verbs: ["create", "get", "list", "update", "watch", "patch", "delete", "deletecollection"]
 - apiGroups: [""]
+  resources: ["serviceaccounts/token"]
+  verbs: ["create"]
+# Allow gRPC client to connect to the gRPC server on hub
+- apiGroups: [""]
+  resources: ["serviceaccounts/token"]
+  verbs: ["subscribe"]
+- apiGroups: [""]
   resources: ["pods"]
   verbs: ["get"]
 - apiGroups: [""]
@@ -17,15 +24,20 @@ rules:
     - "signer-secret"
     - "registration-webhook-serving-cert"
     - "work-webhook-serving-cert"
+    - "addon-webhook-serving-cert"
     - "registration-controller-sa-kubeconfig"
     - "registration-webhook-sa-kubeconfig"
     - "work-webhook-sa-kubeconfig"
     - "placement-controller-sa-kubeconfig"
     - "work-controller-sa-kubeconfig"
     - "addon-manager-controller-sa-kubeconfig"
+    - "addon-webhook-sa-kubeconfig"
     - "external-hub-kubeconfig"
     - "work-driver-config"
-    - "open-cluster-management-image-pull-credentials"
+    - {{ include "clusterManager.imagePullSecretName" . | quote }}
+    - "grpc-server-serving-cert"
+    - "placement-debug-serving-cert"
+    - "cluster-import-config"
 - apiGroups: [""]
   resources: ["secrets"]
   verbs: ["create"]
@@ -69,6 +81,10 @@ rules:
 - apiGroups: ["admissionregistration.k8s.io"]
   resources: ["validatingwebhookconfigurations", "mutatingwebhookconfigurations"]
   verbs: ["create", "get", "list", "update", "watch", "patch", "delete"]
+# Allow the registration-operator to manage NetworkPolicies
+- apiGroups: ["networking.k8s.io"]
+  resources: ["networkpolicies"]
+  verbs: ["create", "get", "list", "update", "watch", "patch", "delete"]
 # Allow the nuclues to manage clustermanager apis.
 - apiGroups: ["operator.open-cluster-management.io"]
   resources: ["clustermanagers"]
@@ -105,9 +121,10 @@ rules:
 - apiGroups: ["certificates.k8s.io"]
   resources: ["signers"]
   verbs: ["approve", "sign"]
+# the grpc-sever requires the create permission for bootstrapping a managed cluster
 - apiGroups: ["cluster.open-cluster-management.io"]
   resources: ["managedclusters"]
-  verbs: ["get", "list", "watch", "update", "patch"]
+  verbs: ["get", "list", "watch", "create", "update", "patch"]
 - apiGroups: ["cluster.open-cluster-management.io"]
   resources: ["managedclustersetbindings", "placements", "addonplacementscores"]
   verbs: ["get", "list", "watch"]
@@ -150,3 +167,13 @@ rules:
 - apiGroups: ["multicluster.x-k8s.io"]
   resources: ["clusterprofiles/status"]
   verbs: ["update", "patch"]
+- apiGroups: ["multicluster.x-k8s.io"]
+  resources: ["placementdecisions"]
+  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+- apiGroups: [ "cluster.x-k8s.io" ]
+  resources: [ "clusters" ]
+  verbs: ["get", "list", "watch"]
+# for grpc-sever, the grpc-server need join permission for bootstrapping a managed cluster
+- apiGroups: ["cluster.open-cluster-management.io"]
+  resources: ["managedclustersets/join"]
+  verbs: ["create"]

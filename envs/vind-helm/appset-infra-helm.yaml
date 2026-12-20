@@ -65,7 +65,7 @@ spec:
                 - appName: submariner-k8s-broker
                   repoURL: https://submariner-io.github.io/submariner-charts/charts
                   namespace: submariner-k8s-broker
-                  targetRevision: "0.18.1"
+                  targetRevision: "0.25.0"
                 - appName: csr-approver
                   namespace: kube-system
                   repoURL: https://github.com/deas/csr-approver.git
