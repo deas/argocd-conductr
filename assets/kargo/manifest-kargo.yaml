@@ -90,6 +90,9 @@ spec:
             sources:
               - repoURL: ${{ vars.gitopsRepo }}
                 desiredRevision: ${{ task.outputs.commit.commit }}
+                # Pin the app to this render: renders for other stages land on
+                # the same branch and must not move it (promotion-gitops 05)
+                updateTargetRevision: true
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
