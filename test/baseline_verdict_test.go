@@ -19,6 +19,8 @@ func alertsOnly(alerts ...Alert) HubState {
 	return HubState{Apps: []AppState{healthyApp("root")}, Alerts: alerts}
 }
 
+var stuckPod = PodState{Namespace: "loki", Name: "loki-0", Reason: "ImagePullBackOff"}
+
 var _ = Describe("Baseline verdict", Label("unit"), func() {
 	DescribeTable("evaluates the Hub",
 		func(hub HubState, met bool, reasons []string) {
@@ -46,5 +48,12 @@ var _ = Describe("Baseline verdict", Label("unit"), func() {
 			alertsOnly(watchdog, Alert{Name: "TargetDown", State: "pending"}), true, []string(nil)),
 		Entry("a missing Watchdog is not met",
 			alertsOnly(), false, []string{"alert Watchdog is not firing: the alerting pipeline is broken"}),
+		Entry("a stuck pod alone does not fail a met Baseline",
+			HubState{Apps: []AppState{healthyApp("root")}, Alerts: []Alert{watchdog}, StuckPods: []PodState{stuckPod}},
+			true, []string(nil)),
+		Entry("stuck pods are listed as evidence when not met",
+			HubState{Apps: []AppState{{Namespace: "argocd", Name: "loki", Sync: "Synced", Health: "Progressing"}},
+				Alerts: []Alert{watchdog}, StuckPods: []PodState{stuckPod}},
+			false, []string{"Application argocd/loki is Synced/Progressing", "evidence: pod loki/loki-0 is stuck: ImagePullBackOff"}),
 	)
 })

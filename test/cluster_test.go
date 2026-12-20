@@ -71,7 +71,49 @@ func readHubState(ctx context.Context, clients hubClients) (HubState, error) {
 	if err != nil {
 		return HubState{}, fmt.Errorf("reading Prometheus alerts: %w", err)
 	}
-	return HubState{Apps: apps, Alerts: alerts}, nil
+	pods, err := readStuckPods(ctx, clients.kube)
+	if err != nil {
+		return HubState{}, fmt.Errorf("listing pods: %w", err)
+	}
+	return HubState{Apps: apps, Alerts: alerts, StuckPods: pods}, nil
+}
+
+func readStuckPods(ctx context.Context, kube kubernetes.Interface) ([]PodState, error) {
+	pods, err := kube.CoreV1().Pods(metav1.NamespaceAll).List(ctx, metav1.ListOptions{})
+	if err != nil {
+		return nil, err
+	}
+	var stuck []PodState
+	for _, pod := range pods.Items {
+		if reason, isStuck := stuckReason(pod); isStuck {
+			stuck = append(stuck, PodState{Namespace: pod.Namespace, Name: pod.Name, Reason: reason})
+		}
+	}
+	return stuck, nil
+}
+
+// stuckReason says why a pod is neither Running nor Completed, if it is.
+func stuckReason(pod corev1.Pod) (string, bool) {
+	if waiting := firstWaitingReason(pod); waiting != "" {
+		return waiting, true
+	}
+	switch pod.Status.Phase {
+	case corev1.PodRunning, corev1.PodSucceeded:
+		return "", false
+	}
+	if pod.Status.Reason != "" {
+		return pod.Status.Reason, true
+	}
+	return string(pod.Status.Phase), true
+}
+
+func firstWaitingReason(pod corev1.Pod) string {
+	for _, status := range pod.Status.ContainerStatuses {
+		if status.State.Waiting != nil {
+			return status.State.Waiting.Reason
+		}
+	}
+	return ""
 }
 
 func findPrometheus(ctx context.Context, kube kubernetes.Interface) (corev1.Service, error) {

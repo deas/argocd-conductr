@@ -17,10 +17,17 @@ type Alert struct {
 	Labels      map[string]string
 }
 
-// HubState is the plain data the Baseline is evaluated from.
+// PodState is a pod that is neither Running nor Completed, and why.
+type PodState struct {
+	Namespace, Name, Reason string
+}
+
+// HubState is the plain data the Baseline is evaluated from. StuckPods only
+// explain a failure; the Baseline is Applications plus alerts.
 type HubState struct {
-	Apps   []AppState
-	Alerts []Alert
+	Apps      []AppState
+	Alerts    []Alert
+	StuckPods []PodState
 }
 
 const allowedAlert = "Watchdog"
@@ -37,7 +44,10 @@ type Verdict struct {
 // EvaluateBaseline turns a HubState into a Verdict; it never reads the cluster.
 func EvaluateBaseline(hub HubState) Verdict {
 	reasons := append(appReasons(hub.Apps), alertReasons(hub.Alerts)...)
-	return Verdict{Met: len(reasons) == 0, Reasons: reasons}
+	if len(reasons) == 0 {
+		return Verdict{Met: true}
+	}
+	return Verdict{Met: false, Reasons: append(reasons, podEvidence(hub.StuckPods)...)}
 }
 
 func appReasons(apps []AppState) []string {
@@ -102,4 +112,12 @@ func describeAlert(alert Alert) string {
 		return fmt.Sprintf("alert %s is firing", alert.Name)
 	}
 	return fmt.Sprintf("alert %s is firing (%s)", alert.Name, strings.Join(labels, ", "))
+}
+
+func podEvidence(pods []PodState) []string {
+	var evidence []string
+	for _, pod := range pods {
+		evidence = append(evidence, fmt.Sprintf("evidence: pod %s/%s is stuck: %s", pod.Namespace, pod.Name, pod.Reason))
+	}
+	return evidence
 }
