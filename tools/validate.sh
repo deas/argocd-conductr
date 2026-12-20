@@ -24,7 +24,8 @@ readonly API_VERSIONS=(
 readonly CRD_CATALOG='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 
 out_dir=$(mktemp -d)
-trap 'rm -rf "$out_dir"' EXIT
+src_dir=$(mktemp -d) # git-hosted charts, kept out of what is validated
+trap 'rm -rf "$out_dir" "$src_dir"' EXIT
 
 log() { echo "INFO - $*" >&2; }
 
@@ -48,9 +49,18 @@ values_args() { # component dir -> -f flags for the shared + class values
   done
 }
 
+git_chart() { # repo, revision, chart path -> the chart's local checkout
+  local dir
+  dir="$src_dir/$(basename "$1" .git)"
+  [[ -d $dir ]] || git clone --quiet --depth 1 --branch "$2" "$1" "$dir"
+  echo "$dir/$3"
+}
+
 chart_source() { # remote element -> chart reference flags
   local repo=$1 name=$2
-  if [[ $repo == http* ]]; then
+  if [[ $repo == *.git ]]; then
+    git_chart "$repo" "$(field "$3" targetRevision)" "$(field "$3" chartPath)"
+  elif [[ $repo == http* ]]; then
     printf -- '%s\n--repo\n%s\n' "$name" "$repo"
   else
     printf -- 'oci://%s/%s\n' "$repo" "$name"
@@ -64,7 +74,7 @@ render_remote_chart() { # infra-helm element
   repo=$(field "$1" repoURL)
   version=$(field "$1" targetRevision)
   log "Rendering remote chart $name $version"
-  mapfile -t source < <(chart_source "$repo" "${chart:-$name}")
+  mapfile -t source < <(chart_source "$repo" "${chart:-$name}" "$1")
   mapfile -t values < <(values_args "apps/infra/$name")
   helm_template "$name" "${source[@]}" --version "$version" "${values[@]}" \
     -n "$(field "$1" namespace)" >"$out_dir/$name.yaml"

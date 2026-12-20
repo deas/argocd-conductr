@@ -16,6 +16,8 @@ spec:
                   revision: wip
                 - appName: gatekeeper-library
                   revision: wip
+                - appName: ocm-policy-framework
+                  revision: wip
                 # Gated: Kargo's cluster-test stage promotes it (docs/kargo-promotion.md)
                 - appName: reflector
                   revision: stage/cluster-test

@@ -14,6 +14,7 @@ spec:
               elements:
                 - appName: private
                 - appName: gatekeeper-library
+                - appName: ocm-policy-framework
                 - appName: reflector
                 - appName: openshift-config
           - git:
