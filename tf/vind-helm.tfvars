@@ -19,15 +19,6 @@ argo_env = "kind-helm" # reuse the kind-helm class's argo-cd values + bootstrap
 argocd_install = "helm"
 bootstrap_olm  = false # override terraform.tfvars (it defaults the olm flavor on)
 
-# Submariner broker export OFF. It defaults true (variables.tf) and drives a
-# data.external that runs tf/tools/get-secret.sh, which BLOCKS up to 300s polling
-# for the submariner-k8s-broker-client-token secret and then fails the apply.
-# That secret only exists in the multi-cluster hub flow; vind is a single
-# standalone dev cluster, so there is no broker to export and the wait is pure
-# dead weight (it also trips a "v1 Endpoints deprecated" warning on vind's
-# k8s v1.36 that the external provider surfaces as an error).
-export_submariner_broker_secret = false
-
 # External-cluster mode: use the vind kubeconfig instead of creating a kind node.
 # Relative to the tf/ module dir; tools/vind.sh writes it here. Covered by tf/.gitignore (*-config).
 kubeconfig_path   = "argocd-conductr-vind-config"

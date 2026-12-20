@@ -18,12 +18,6 @@ provider "kubernetes" {
 }
 
 provider "kubectl" {
-  alias          = "linked"
-  config_path    = var.kubeconfig_linked != null ? var.kubeconfig_linked.path : null
-  config_context = var.kubeconfig_linked != null ? var.kubeconfig_linked.context : null
-}
-
-provider "kubectl" {
   config_path            = var.kubeconfig_path
   host                   = local.host
   client_certificate     = local.client_certificate
@@ -40,14 +34,6 @@ provider "helm" {
     client_certificate     = local.client_certificate
     client_key             = local.client_key
     cluster_ca_certificate = local.cluster_ca_certificate
-  }
-}
-
-provider "helm" {
-  alias = "linked"
-  kubernetes = {
-    config_path    = var.kubeconfig_linked != null ? var.kubeconfig_linked.path : null
-    config_context = var.kubeconfig_linked != null ? var.kubeconfig_linked.context : null
   }
 }
 

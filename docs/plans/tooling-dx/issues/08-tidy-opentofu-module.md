@@ -59,3 +59,14 @@ Hub: `tofu plan` shows the same Argo CD diff as before the change; cilium
 shows a values-text change only (the overlay and the removed mirror
 decode to the same values). Not applied: Argo CD owns cilium after
 bootstrap.
+
+2026-12-20 — Follow-up: the OCM/submariner code is gone from `tf/` (the
+broker and bootstrap-secret data sources, the linked submariner release and
+its `linked` providers, their variables, the `broker` output and the three
+scripts behind them; `export_submariner_broker_secret` defaulted to `true`,
+so every tfvars had to switch off a 300s wait). The `external` and `http`
+provider requirements went with them. The node's `submariner.io/gateway`
+label stays: changing `kind_config` replaces the cluster. Also gone: the
+Google module-template preamble and `docker-*` targets of `tf/Makefile`, and
+the inputs table they generated (stale; `variables.tf` describes each
+input). Hub plan unchanged.

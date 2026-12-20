@@ -13,9 +13,6 @@ kind_cluster_name  = "argocd-conductr-helm"
 # The sealed-secrets key: the hub's one out-of-git input (gitignored).
 bootstrap_path = ["../secret-sealed-secrets.yaml"]
 
-# OCM/submariner are off the hub: no broker token to wait for and export.
-export_submariner_broker_secret = false
-
 # The Argo CD server goes on a host port `make apply` picks once per checkout
 # and workspace (tf/.argocd-port-<workspace>). The empty list drops any fixed
 # mapping a local terraform.tfvars may still carry.

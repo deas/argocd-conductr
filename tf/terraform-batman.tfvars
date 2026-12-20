@@ -11,12 +11,6 @@ bootstrap_olm      = true
 #  "sops-age" = { "keys.txt" = "../sample-key.txt" }
 #  "sops-gpg" = { "sops.asc" = "../keys/argocd-conductr-priv.asc" }
 #}
-#kubeconfig_linked = {
-#  path    = "~/.kube/config"
-#  context = "kind-argocd-conductr-spoke"
-#}
-
-#export_ocm_bootstrap_secret = true
 
 extra_mounts = [
   {

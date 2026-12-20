@@ -8,10 +8,6 @@
 #  "sops-age" = { "keys.txt" = "../sample-key.txt" }
 #  "sops-gpg" = { "sops.asc" = "../keys/argocd-conductr-priv.asc" }
 #}
-#kubeconfig_linked = {
-#  path    = "~/.kube/config"
-#  context = "kind-argocd-conductr-spoke"
-#}
 
 #extra_mounts = [
 #  {

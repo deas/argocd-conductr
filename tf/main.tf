@@ -21,14 +21,6 @@ locals {
     })
   ]
   argocd_chart_version = try(yamldecode(file("${path.module}/../envs/${var.argo_env}/app-argo-cd.yaml")).spec.sources[0].targetRevision, null)
-  broker_secret_get = length(var.broker_secret_get) > 0 ? var.broker_secret_get : ["sh", "-c", format(<<EOT
-"%s/tools/get-secret.sh"
-EOT
-  , abspath(path.module))]
-  ocm_bootstrap_get = length(var.ocm_bootstrap_get) > 0 ? var.ocm_bootstrap_get : ["sh", "-c", format(<<EOT
-"%s/tools/get-ocm-bs.sh"
-EOT
-  , abspath(path.module))]
   argo_bootstrap_files = [for f in tolist(fileset(path.module, "../apps/infra/argo-cd/envs/${var.argo_env}/configmap-**.yaml")) : format("%s/%s", abspath(path.module), f)]
   # Applied before the root app: the out-of-git inputs plus the flavor's
   # configmaps Argo CD needs at start
@@ -121,122 +113,6 @@ resource "kind_cluster" "default" {
       # "none"  breaks cilium installation these days
     }
   }
-}
-
-data "external" "broker_secret" {
-  count      = var.export_submariner_broker_secret && var.argocd_install == "helm" ? 1 : 0
-  program    = local.broker_secret_get
-  depends_on = [module.argocd_helm]
-  query = {
-    resource  = "secret/submariner-k8s-broker-client-token"
-    namespace = "submariner-k8s-broker"
-    timeout   = "300"
-  }
-}
-
-data "external" "ocm_bootstrap" {
-  count      = var.export_ocm_bootstrap_secret ? 1 : 0
-  program    = local.ocm_bootstrap_get
-  depends_on = [module.argocd_helm]
-  query = {
-    context   = var.kind_cluster_name
-    sa        = "cluster-bootstrap"
-    namespace = "open-cluster-management"
-    timeout   = "300"
-    server    = "https://${var.kind_cluster_name}-control-plane:6443"
-  }
-}
-
-# kubectl more robust then kubernetes resource with regards to "make quick-destroy" leaving the linked resource in place
-resource "kubectl_manifest" "bootstrap_hub_kubeconfig" {
-  count    = var.export_ocm_bootstrap_secret ? 1 : 0
-  provider = kubectl.linked
-  yaml_body = yamlencode({
-    apiVersion = "v1"
-    kind       = "Secret"
-    metadata = {
-      name      = "bootstrap-hub-kubeconfig"
-      namespace = "open-cluster-management-agent"
-    }
-    data = {
-      # https://ocm-hub-control-plane:6443"
-      kubeconfig = base64encode(yamlencode({
-        "clusters" = [
-          {
-            "cluster" = {
-              "certificate-authority-data" = data.external.ocm_bootstrap[0].result["certificate-authority-data"]
-              "server"                     = data.external.ocm_bootstrap[0].result["server"]
-            }
-            "name" = "hub"
-          }
-        ]
-
-        "contexts" = [
-          {
-            "context" = {
-              "cluster"   = "hub"
-              "namespace" = "default"
-              "user"      = "bootstrap"
-            }
-            "name" = "bootstrap"
-          }
-        ]
-        "current-context" = "bootstrap"
-        "preferences"     = {}
-        "users" = [
-          {
-            "name" = "bootstrap"
-            "user" = {
-              "token" = data.external.ocm_bootstrap[0].result["token"]
-            }
-          }
-        ]
-      }))
-    }
-    type = "Opaque"
-    }
-  )
-}
-
-resource "helm_release" "linked_submariner" {
-  count    = var.kubeconfig_linked != null ? 1 : 0
-  provider = helm.linked
-  # atomic           = true
-  create_namespace = true
-  name             = "submariner-operator"
-  repository       = "../apps/infra"
-  chart            = "submariner-operator"
-  namespace        = "submariner-operator"
-  upgrade_install  = true # "make quick-destroy" does not remove linked helm release
-  values = [yamlencode(
-    {
-      "broker" = {
-        "server"    = data.external.broker_secret[0].result["broker_server"]
-        "token"     = data.external.broker_secret[0].result["token"]
-        "namespace" = data.external.broker_secret[0].result["namespace"]
-        "ca"        = data.external.broker_secret[0].result["ca.crt"]
-        # "globalnet" = null
-      }
-      "postInstallJob" = {
-        "enabled" = false
-      }
-      "submariner" = {
-        "clusterId" = "linked"
-        #"clusterCidr" = null
-        #"serviceCidr" = null
-        #"globalCidr" = null
-        "natEnabled" = "false"
-      }
-      "ipsec" = {
-        "psk" = "dummy"
-      }
-    }
-
-  )] #var.values
-  #set_sensitive = {
-  #  name  = ""
-  #  value = ""
-  #}
 }
 
 # External-cluster mode (var.kubeconfig_path set => kind_cluster.default is
