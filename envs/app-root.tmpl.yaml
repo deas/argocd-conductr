@@ -16,7 +16,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/deas/argocd-conductr.git
+    repoURL: ${repo_url}
     targetRevision: wip
     path: envs/${env}
   destination:

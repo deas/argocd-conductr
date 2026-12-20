@@ -4,6 +4,13 @@ variable "env" {
   default     = "kind-olm"
 }
 
+variable "gitops_repo_url" {
+  type        = string
+  description = "The git repo the root app starts from. Its envs/* must name the same URL (make gitops-push); the in-cluster Gitea is switched to after bootstrap instead (make gitops-switch)."
+  default     = "https://github.com/deas/argocd-conductr.git"
+  nullable    = false
+}
+
 variable "argo_env" {
   type        = string
   description = "The bootstrap flavor (kind-helm or kind-olm): picks Argo CD's chart version, values or CR, and bootstrap configmaps. May be shared across clusters."
