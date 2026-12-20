@@ -40,6 +40,14 @@ spec:
                   repoURL: https://dl.gitea.com/charts
                   namespace: gitea
                   targetRevision: "12.7.0"
+                  # This flavor's own node (cluster argocd-conductr): push hooks
+                  # name ROOT_URL, which Argo CD matches against its repo URLs
+                  helmValues: |
+                    gitea:
+                      config:
+                        server:
+                          DOMAIN: argocd-conductr-control-plane
+                          ROOT_URL: http://argocd-conductr-control-plane:30300/
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
@@ -132,6 +140,9 @@ spec:
             valueFiles:
               - "$values/{{ .path.path }}/../../values.yaml"
               - "$values/{{ .path.path }}/values.yaml"
+            # Optional per-element override, e.g. what tells one flavor's
+            # cluster apart (overrides the files above)
+            values: '{{ index . "helmValues" | default "" }}'
         - repoURL: https://github.com/deas/argocd-conductr.git
           targetRevision: wip
           ref: values

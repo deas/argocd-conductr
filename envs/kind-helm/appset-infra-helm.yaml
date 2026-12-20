@@ -122,6 +122,9 @@ spec:
             valueFiles:
               - "$values/{{ .path.path }}/../../values.yaml"
               - "$values/{{ .path.path }}/values.yaml"
+            # Optional per-element override, e.g. what tells one flavor's
+            # cluster apart (overrides the files above)
+            values: '{{ index . "helmValues" | default "" }}'
         - repoURL: https://github.com/deas/argocd-conductr.git
           targetRevision: wip
           ref: values
