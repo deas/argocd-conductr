@@ -16,17 +16,7 @@ spec:
                 # renders OLM Subscriptions (see apps/infra/operators). Their
                 # helm counterparts live in appset-infra-helm.yaml
                 # (cert-manager, grafana-operator).
-                # OCM's empty state (multi-cluster-ocm 04): installed, nothing joined
-                - appName: registration-operator-hub
-                  namespace: open-cluster-management
-                  repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
-                  chartPath: "apps/infra/registration-operator-hub"
-                - appName: submariner-operator
-                  namespace: submariner-operator
-                  repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
-                  chartPath: "apps/infra/submariner-operator"
+                # No OCM on the Hub (multi-cluster-ocm 07): kind-olm keeps its empty state
                 - appName: openshift-user-workload-monitoring
                   namespace: openshift-user-workload-monitoring
                   repoURL: https://github.com/deas/argocd-conductr.git

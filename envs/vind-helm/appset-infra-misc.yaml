@@ -14,8 +14,6 @@ spec:
               elements:
                 - appName: private
                 - appName: gatekeeper-library
-                # No ocm-policy-framework: its propagator needs the OCM hub's APIs
-                # (ManagedCluster, ...), which only a ClusterManager brings (multi-cluster-ocm 04)
                 - appName: reflector
                 - appName: openshift-config
           - git:

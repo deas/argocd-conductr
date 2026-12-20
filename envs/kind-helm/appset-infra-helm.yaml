@@ -48,10 +48,6 @@ spec:
                   repoURL: https://open-policy-agent.github.io/gatekeeper/charts
                   namespace: gatekeeper-system
                   targetRevision: "3.24.0"
-                #  - appName: cluster-manager
-                #  repoURL: https://open-cluster-management.io/helm-charts
-                #  namespace: open-cluster-management
-                #  targetRevision: "0.15.0"
                 # - appName: litmus
                 #   repoURL: https://litmuschaos.github.io/litmus-helm/
                 #   namespace: litmus
@@ -69,15 +65,6 @@ spec:
                   repoURL: ghcr.io/grafana/helm-charts
                   namespace: openshift-operators
                   targetRevision: "5.26.0"
-                - appName: submariner-k8s-broker
-                  repoURL: https://submariner-io.github.io/submariner-charts/charts
-                  namespace: submariner-k8s-broker
-                  targetRevision: "0.25.0"
-                - appName: csr-approver
-                  namespace: kube-system
-                  repoURL: https://github.com/deas/csr-approver.git
-                  targetRevision: wip
-                  chartPath: charts/csr-approver
                 # For velero snapshots on kind
                 #- appName: snapshot-controller
                 #  repoURL: https://piraeus.io/helm-charts
