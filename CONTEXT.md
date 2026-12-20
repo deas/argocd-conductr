@@ -28,6 +28,8 @@ flavors of that class.
 
 **Bootstrap Flavor**:
 How the platform's operators get installed on a cluster class: `olm` or `helm`.
+The `helm` flavor is the Hub's; the `olm` flavor stands in for OpenShift and,
+like it, has no Baseline.
 
 **Target Platform**:
 A kind of cluster the repo supports. kind has a Baseline; OpenShift (`crc`)

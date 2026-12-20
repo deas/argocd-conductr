@@ -28,3 +28,4 @@ tf/argocd-conductr-config
 .aider.tags.cache.v4
 secret-sealed-secrets.yaml
 tf/*-config
+apps/infra/openshift-user-workload-monitoring/prom-test-rules.yaml

@@ -9,7 +9,7 @@ spec:
       rules:
         - alert: ArgoCDAppOutOfSync
           expr: |
-            avg_over_time(argocd_app_info{sync_status!="Synced"}[{{ .Values.rule.argocdAppSyncs.for }}]) > 0
+            argocd_app_info{sync_status!="Synced"} > 0
           for: {{ .Values.rule.argocdAppSyncs.for }}
           labels:
             severity: critical
