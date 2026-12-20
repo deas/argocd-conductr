@@ -60,7 +60,9 @@ templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 `kind-helm` is the Hub and the only flavor with a Baseline. `kind-olm` is the
 local stand-in for OpenShift and shares its status: supported, kept in step
 with `kind-helm` and validated statically (`tools/validate.sh kind-olm` in
-CI), but not verified live.
+CI). It was last verified live on 2026-12-20 (`make cluster-olm-up`, on its
+own Gitea: every app Synced/Healthy); the Baseline is Hub-only (it expects the
+helm release's `argo-cd-argocd-server`, the operator's is `argocd-server`).
 
 The olm-less `kind-helm` env replaces the OLM-provided operators of
 `kind-olm` with helm charts (argo-cd chart instead of the ArgoCD CR,
