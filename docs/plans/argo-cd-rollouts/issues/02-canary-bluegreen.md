@@ -1,6 +1,6 @@
 # 02 — Canary / blue-green deployments via Argo Rollouts
 
-Status: claimed @claude
+Status: ready-for-human — built; only the live check after `make kargo-setup` is left
 Blocked by: none
 
 Add canary / blue-green deployment strategies via Argo Rollouts.
@@ -25,3 +25,7 @@ kubeconform against the Rollout CRD schema, a server-side dry run of the
 stage on the Hub, `make test`. Open: the live rollout in `orders-test` needs
 Kargo on the Hub (`make kargo-setup`, with `GITHUB_USERNAME`/`GITHUB_PAT`) to
 render the stage to the `rendered` branch.
+
+2026-12-20 — kargo-setup postponed at the user's call; claim released. To finish:
+run `make kargo-setup`, watch `simple-rollout` in `orders-test` step 25 → 50 →
+100% to Healthy, then set done.
