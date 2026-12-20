@@ -208,7 +208,7 @@ kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workloa
 
 .PHONY: test
 test: ## Execute go tests
-	go test ./... -timeout 1h -coverprofile cover.out
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out
 # -v
 
 .PHONY: test-watch
