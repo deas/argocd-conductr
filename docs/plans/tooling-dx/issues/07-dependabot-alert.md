@@ -1,6 +1,6 @@
 # 07 — Look into the open Dependabot alert
 
-Status: done
+Status: ready-for-human
 Blocked by: none
 
 GitHub reports one moderate Dependabot alert on the default branch (`main`):
@@ -24,3 +24,5 @@ still applies on `wip`.
   `make test` passes on the live Hub.
 - The alert is on `main`, so it closes only when `wip` reaches `main`
   (promotion-gitops Ticket 04).
+- 2026-12-20 — Left open on purpose: the alert itself still needs a look
+  by someone with access to the repo's Security tab.
