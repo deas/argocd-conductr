@@ -1,6 +1,6 @@
 # 02 — Kargo promotes into the chosen server
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 01
 
 **What to build:** with the Hub on Gitea, Kargo's per-app promotion writes
