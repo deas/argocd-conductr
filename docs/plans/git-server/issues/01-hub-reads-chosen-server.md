@@ -1,6 +1,6 @@
 # 01 — The Hub reads its config from Gitea or another server
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** a user switches a running Hub from GitHub to the
