@@ -122,7 +122,7 @@ spec:
         - resources-finalizer.argocd.argoproj.io
       annotations:
         notifications.argoproj.io/subscribe.on-sync-succeeded.slack: local-ops
-        # Workloads are gated: content flows via Kargo promotion (see assets/kargo)
+        # Lets the Kargo experiment's cluster-test stage update this app (unused while the gate is suspended, docs/kargo-promotion.md)
         kargo.akuity.io/authorized-stage: "kargo-default:cluster-test"
       #  argocd.argoproj.io/sync-options: Prune=false
     spec:

@@ -1,6 +1,14 @@
 # 02 — Improve unit / integration test coverage
 
-Status: needs-triage
+Status: ready-for-human
 Blocked by: none
 
-Improve unit / integration test coverage.
+Improve unit / integration test coverage — first: an executable Baseline check.
+
+## Comments
+
+2026-12-20 — Re-scoped to the Baseline check (see CONTEXT.md): a Ginkgo test in
+`test/` that asserts, against a live Hub, every Argo CD Application is
+Synced + Healthy and no Prometheus alert fires except `Watchdog`; run with
+`make test` after `make cluster-up`. Replaces the manual snapshots. Needs a
+live cluster, so not a Lane task.

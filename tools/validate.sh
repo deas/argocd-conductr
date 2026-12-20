@@ -1,72 +1,135 @@
 #!/usr/bin/env bash
-
-# This script downloads the Flux OpenAPI schemas, then it validates the
-# Flux custom resources and the kustomize overlays using kubeconform.
-# This script is meant to be run locally and in CI before the changes
-# are merged on the main branch that's synced by Flux.
-
-# Copyright 2020 The Flux authors. All rights reserved.
 #
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
+# Render what an env's Argo CD apps deploy - the way their ApplicationSets
+# render it - and validate the result with kubeconform.
 #
-#     http://www.apache.org/licenses/LICENSE-2.0
+# Usage: tools/validate.sh [env]   (default: kind-helm, the hub)
 #
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Needs helm, kustomize, yq, jq and kubeconform (pinned in .tool-versions)
+# and network access for the remote charts and CRD schemas.
 
-# This script is meant to be run locally and in CI to validate the Kubernetes
-# manifests (including Flux custom resources) before changes are merged into
-# the branch synced by Flux in-cluster.
+set -o errexit -o nounset -o pipefail
 
-# Prerequisites
-# - yq v4.6
-# - kustomize v4.1
-# - kubeconform v0.4.12
+readonly ENV_NAME=${1:-kind-helm}
+readonly ENV_DIR="envs/${ENV_NAME}"
+readonly CLASS=kind
+readonly KUBE_VERSION=1.31.0
+# Capabilities a live hub has, so charts render their monitoring objects.
+readonly API_VERSIONS=(
+  monitoring.coreos.com/v1
+  monitoring.coreos.com/v1/ServiceMonitor
+  monitoring.coreos.com/v1/PodMonitor
+  monitoring.coreos.com/v1/PrometheusRule
+)
+readonly CRD_CATALOG='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 
-set -o errexit
+out_dir=$(mktemp -d)
+trap 'rm -rf "$out_dir"' EXIT
 
-# A fresh directory per run: a fixed path under /tmp belongs to whichever
-# account created it first, and other runs on the machine would share it.
-schemas=$(mktemp -d)
-trap 'rm -rf "$schemas"' EXIT
+log() { echo "INFO - $*" >&2; }
 
-echo "INFO - Downloading Flux OpenAPI schemas"
-mkdir -p "$schemas/master-standalone-strict"
-curl -sL https://github.com/fluxcd/flux2/releases/latest/download/crd-schemas.tar.gz | tar zxf - -C "$schemas/master-standalone-strict"
+elements() { # appset file -> one JSON object per list element
+  yq -o=json '.spec.generators[0].matrix.generators[0].list.elements' "$1" | jq -c '.[]'
+}
 
-find . -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
-  do
-    echo "INFO - Validating $file"
-    yq e 'true' "$file" > /dev/null
-done
+field() { jq -r ".$2 // empty" <<<"$1"; }
 
-kubeconform_config=("-strict" "-ignore-missing-schemas" "-schema-location" "default" "-schema-location" "$schemas" "-verbose")
+helm_template() { # release, chart args... (values and chart source)
+  local release=$1
+  shift
+  helm template "$release" "$@" --include-crds --kube-version "$KUBE_VERSION" \
+    "${API_VERSIONS[@]/#/--api-versions=}"
+}
 
-echo "INFO - Validating clusters"
-find ./clusters -maxdepth 2 -type f -name '*.yaml' -print0 | while IFS= read -r -d $'\0' file;
-  do
-    kubeconform "${kubeconform_config[@]}" "${file}"
-    if [[ ${PIPESTATUS[0]} != 0 ]]; then
-      exit 1
-    fi
-done
+values_args() { # component dir -> -f flags for the shared + class values
+  local dir=$1
+  for values in "$dir/values.yaml" "$dir/envs/$CLASS/values.yaml"; do
+    [[ -f $values ]] && printf -- '-f\n%s\n' "$values"
+  done
+}
 
-# mirror kustomize-controller build options
-kustomize_flags=("--load-restrictor=LoadRestrictionsNone")
-kustomize_config="kustomization.yaml"
+chart_source() { # remote element -> chart reference flags
+  local repo=$1 name=$2
+  if [[ $repo == http* ]]; then
+    printf -- '%s\n--repo\n%s\n' "$name" "$repo"
+  else
+    printf -- 'oci://%s/%s\n' "$repo" "$name"
+  fi
+}
 
-echo "INFO - Validating kustomize overlays"
-find . -type f -name $kustomize_config -print0 | while IFS= read -r -d $'\0' file;
-  do
-    echo "INFO - Validating kustomization ${file/%$kustomize_config}"
-    kustomize build "${file/%$kustomize_config}" "${kustomize_flags[@]}" | \
-      kubeconform "${kubeconform_config[@]}"
-    if [[ ${PIPESTATUS[0]} != 0 ]]; then
-      exit 1
-    fi
-done
+render_remote_chart() { # infra-helm element
+  local name repo version
+  name=$(field "$1" appName)
+  repo=$(field "$1" repoURL)
+  version=$(field "$1" targetRevision)
+  log "Rendering remote chart $name $version"
+  mapfile -t source < <(chart_source "$repo" "$name")
+  mapfile -t values < <(values_args "apps/infra/$name")
+  helm_template "$name" "${source[@]}" --version "$version" "${values[@]}" \
+    -n "$(field "$1" namespace)" >"$out_dir/$name.yaml"
+}
+
+render_local_chart() { # infra-helm-local element
+  local name path
+  name=$(field "$1" appName)
+  path=$(field "$1" chartPath)
+  log "Rendering local chart $path"
+  mapfile -t values < <(values_args "$path")
+  helm_template "$name" "$path" "${values[@]}" -n "$(field "$1" namespace)" \
+    >"$out_dir/$name.yaml"
+}
+
+render_kustomization() { # infra-misc element
+  local name
+  name=$(field "$1" appName)
+  log "Building kustomization apps/infra/$name/envs/$CLASS"
+  kustomize build --enable-helm --load-restrictor=LoadRestrictionsNone \
+    "apps/infra/$name/envs/$CLASS" >"$out_dir/$name.yaml"
+}
+
+argo_cd_values_args() { # app file -> -f flags from its $values valueFiles
+  yq '.spec.sources[0].helm.valueFiles[]' "$1" | sed 's#^[$]values/##' |
+    while IFS= read -r values; do printf -- '-f\n%s\n' "$values"; done
+}
+
+render_argo_cd_chart() {
+  local app=$1 version
+  version=$(yq '.spec.sources[0].targetRevision' "$app")
+  log "Rendering argo-cd chart $version"
+  mapfile -t values < <(argo_cd_values_args "$app")
+  helm_template argo-cd argo-cd --repo "$(yq '.spec.sources[0].repoURL' "$app")" \
+    --version "$version" "${values[@]}" -n argocd >"$out_dir/argo-cd.yaml"
+}
+
+render_argo_cd() { # the control plane's own argo-cd Application
+  local app="$ENV_DIR/app-argo-cd.yaml" path
+  path=$(yq '.spec.source.path // ""' "$app")
+  if [[ -n $path ]]; then
+    log "Building kustomization $path"
+    kustomize build --enable-helm "$path" >"$out_dir/argo-cd.yaml"
+  else
+    render_argo_cd_chart "$app"
+  fi
+}
+
+render_each() { # appset file, render function
+  local element
+  [[ -f $1 ]] || return 0
+  while IFS= read -r element; do
+    "$2" "$element"
+  done < <(elements "$1")
+}
+
+validate_rendered() {
+  log "Validating $ENV_DIR and the rendered apps"
+  kubeconform -strict -summary -ignore-missing-schemas \
+    -kubernetes-version "$KUBE_VERSION" \
+    -schema-location default -schema-location "$CRD_CATALOG" \
+    "$ENV_DIR" "$out_dir"
+}
+
+render_each "$ENV_DIR/appset-infra-helm.yaml" render_remote_chart
+render_each "$ENV_DIR/appset-infra-helm-local.yaml" render_local_chart
+render_each "$ENV_DIR/appset-infra-misc.yaml" render_kustomization
+render_argo_cd
+validate_rendered
