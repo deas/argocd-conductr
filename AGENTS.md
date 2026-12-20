@@ -192,7 +192,7 @@ When writing code, you MUST follow these principles:
 ### Issue tracker
 
 Plans and their Tickets live in `docs/plans/<slug>/` (spec + `issues/NN-*.md`);
-there is no Backlog (`docs/TODO.md`) yet. See `docs/agents/issue-tracker.md`.
+the Backlog is `docs/TODO.md`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

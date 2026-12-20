@@ -2,8 +2,10 @@
 
 How this repo records Plans and Tickets, for people and for skills.
 
-- This repo has no Backlog yet: there is no `docs/TODO.md`. Once there is
-  one, a human closes its items.
+- The Backlog is `docs/TODO.md`: loose ends that are not Tickets yet, and an
+  index of the Tickets waiting on a human. A human closes its items; an agent
+  adds what it finds there and keeps the index in step when a Ticket's
+  status changes.
 - A Plan is `docs/plans/<slug>/`: `spec.md` (a PRD, if a skill calls it that)
   plus one Ticket per file at `issues/NN-<slug>.md`, numbered from `01`.
   There is no `.scratch/`.

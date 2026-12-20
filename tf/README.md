@@ -3,13 +3,14 @@
 ## Usage
 
 The root `Makefile` is the front door (`make cluster-up`,
-`make cluster-workload-up`, `make cluster-down`, `make vind-up`); it selects
+`make cluster-workload-up`, `make cluster-olm-up`, `make cluster-down`,
+`make vind-up`); it selects
 the workspace and var-file and runs this directory's `make apply` /
 `make quick-destroy`. Run those directly only for the cases it does not cover:
 
 ```shell
 make apply                                 # TFVARS defaults to sample-helm.tfvars
-make apply TFVARS=terraform-batman.tfvars  # kind-olm flavor, in its own workspace
+make apply TFVARS=terraform-batman.tfvars  # kind-olm flavor, in workspace olm (what make cluster-olm-up runs)
 make quick-destroy
 ```
 
@@ -22,7 +23,7 @@ then reconciles the rest.
 | `default` | `sample-helm.tfvars` | the hub, kind `argocd-conductr-helm` (`envs/kind-helm`) |
 | `workload` | `workload.tfvars` | kind `argocd-conductr-workload` (`envs/workload`) |
 | `vind` | `vind-helm.tfvars` | external vind cluster (`envs/vind-helm`, see `docs/vind.md`) |
-| your choice | `terraform-batman.tfvars` | kind `argocd-conductr` (`envs/kind-olm`) |
+| `olm` | `terraform-batman.tfvars` | kind `argocd-conductr` (`envs/kind-olm`) |
 
 `terraform.tfvars` is optional and gitignored; tofu auto-loads it before the
 var-file, so put local settings there (mirrors, mounts, `bootstrap_path`,
@@ -33,7 +34,9 @@ does), `make apply` publishes the Argo CD server on a host port picked once per
 checkout and workspace (kept in `.argocd-port-<workspace>`) and prints its URL.
 If something else holds that port the apply refuses;
 `make repick-argocd-port` picks another, and the next apply recreates the
-cluster on it.
+cluster on it. `terraform-batman.tfvars` (kind-olm) does not set it yet: it
+maps NodePort 31080 to the fixed host port 11080 (see the Backlog,
+`docs/TODO.md`).
 
 ## LoadBalancer Services on kind
 
@@ -42,8 +45,10 @@ When running on kind, our preference for `type: LoadBalancer` Services is
 rather than MetalLB. It runs as a host-side helper that assigns external IPs to
 LoadBalancer Services across all local kind clusters at once, with no in-cluster
 CRDs or address-pool configuration to maintain. Because it lives on the host
-(not as cluster resources), it is run out-of-band and is not provisioned by this
-Terraform. MetalLB support was removed - it was never enabled.
+(not as cluster resources), this module does not provision it: the root
+`make cluster-*` targets start it after the apply (`make cloud-provider-kind`),
+and restart it when it predates the cluster just created. MetalLB support was
+removed - it was never enabled.
 
 ## Inputs and outputs
 

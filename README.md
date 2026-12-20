@@ -59,7 +59,9 @@
       <ul>
         <li><a href="#prerequisites">Prerequisites</a></li>
         <li><a href="#usage">Installation</a></li>
+        <li><a href="#secrets">Secrets</a></li>
         <li><a href="#quick-sync-experiments-with-the-in-cluster-gitea">In-cluster Gitea</a></li>
+        <li><a href="#choosing-the-hubs-git-server">Choosing the Hub's git server</a></li>
       </ul>
     </li>
     <li><a href="#plans">Plans</a></li>
@@ -113,7 +115,7 @@ The change process starts at localhost. Hence, we consider `kind` experience ver
 
 Stage propagation is hard. Folders, branches, repos, ... you name it. All those come with pros and cons and it ends up being a tradeoff. Apparently, it is so hard that a dedicated project [kargo](https://kargo.io) was born to solve it. Long story short:
 
-We have started using kargo, and we are trying the migration following [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663) while using a single long lived branch (unchanged as we did before) and the "Rendered Config" pattern. Essential bits appear to be working with the `kargo` (environment/stage), and we may even get way without changing the folder structure.
+We have started using kargo, and we are trying the migration following [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663) while using a single long lived branch (unchanged as we did before) and the "Rendered Config" pattern. It runs on the hub as an experiment, without changing the folder structure: per-app Rendered Configs (stages `test` → `prod`) and whole-env promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md)).
 
 We use single level environment staging with one cluster per environment. We do not use names and namespaces in this context, and we don't even dare to do multi-tenancy in a single cluster (OLMv1 drops it). This should help with isolation, loose coupling, support the cattle model and keep things simpler. We want cluster scoped staging. Using another nested level introduces issues ("Matrjoschka Architecture").
 
@@ -204,6 +206,7 @@ Some opinions first:
 - `opentofu` (required to bring up a cluster)
 - `vcluster` (only for the experimental `make vind-up`)
 - `helm` (for `tools/validate.sh` and `make test-prom-rules`)
+- `go` (for `make test` and `make lint`)
 
 ### Usage
 
@@ -217,6 +220,7 @@ list of targets; the **Clusters** section brings everything up from scratch
 ```sh
 make cluster-up            # default hub cluster (helm flavor, reads its in-cluster Gitea) - the usual entrypoint
 make cluster-workload-up   # optional second "workload" cluster (pull model)
+make cluster-olm-up        # optional: the OLM flavor (kind-olm), on its own Gitea
 make kargo-connect         # wire the workload Kargo shard back to the hub
 make cluster-down          # tear the current cluster back down
 ```
@@ -228,7 +232,9 @@ to change that) for every Argo CD Application to be Synced and Healthy with no
 alert firing except `Watchdog`, and passes as soon as that holds. A failure
 names each offending Application and alert, plus stuck pods as evidence. It
 only reads the cluster. Its pure parts run without one:
-`go test ./test -ginkgo.label-filter=unit`.
+`go test ./test -ginkgo.label-filter=unit`. The Baseline is the Hub's: on
+kind-olm it fails only its Argo CD server check, which expects the helm
+release's name.
 
 Experimental: `make vind-up` brings up the same helm-flavor cluster on
 [vind](https://github.com/loft-sh/vind) (vCluster in Docker) instead of `kind` —
@@ -246,8 +252,6 @@ port, `make -C tf repick-argocd-port` picks another. The OLM-preferring
 [`docs/kargo-promotion.md`](./docs/kargo-promotion.md) for the two-cluster
 promotion flow).
 
-Our preferred approach to secrets is sealed-secrets (have a look at [`gen-keys.sh`](./tools/gen-keys.sh) in case you'd like to use `sops` instead).
-
 If using github, you may want to disable github actions and/or add a public deployment key.
 
 ```
@@ -260,18 +264,21 @@ If you want to see what a target will do before running it, dry-run it first:
 make -n cluster-up
 ```
 
-Run it without `-n` once you feel confident to get the ball rolling.
+Beware: `make -n` still runs every recipe line that calls `$(MAKE)`, so the
+`cluster-*` targets still switch (or create) their tofu workspace; the
+nested `make apply` only prints. Run it without `-n` once you feel confident
+to get the ball rolling.
+
+### Secrets
+
+Our preferred approach to secrets is sealed-secrets (have a look at [`gen-keys.sh`](./tools/gen-keys.sh) in case you'd like to use `sops` instead).
 
 The hub needs one out-of-git input: the sealed-secrets key, a `kube-system` Secret at `secret-sealed-secrets.yaml` in the repo root (gitignored). `make cluster-up` refuses to start without it. The [SealedSecrets](./apps/infra/private/) in git are sealed for that key (`assets/kubeseal.pem`), and we won't be sharing it: on a fork, generate your own key pair, replace `assets/kubeseal.pem` and reseal them.
 
 We want lifecycle of things (Create/Destroy) to be as fast as possible, and pulling images is a big part of a cold start: a fresh hub pulls about 40 images from the internet (roughly 2.5 minutes of pulls, Grafana, Cilium and Argo CD being the largest). No cluster uses an image cache by default, because a cache is a property of your machine, not of this repo.
 
-If your machine runs pull-through registry caches (one `registry:2` per upstream registry, attached to the `kind` Docker network), point the kind nodes at them in your local, gitignored `tf/terraform.tfvars` with `containerd_config_patches`. [`tf/sample.tfvars`](./tf/sample.tfvars) has a commented example for `docker.io`, `quay.io`, `registry.k8s.io` and `ghcr.io`; no checked-in var-file sets any. Two caveats: the example uses containerd's legacy `registry.mirrors` syntax, which is not yet verified on the containerd 2.x of current kind node images, and changing the patches recreates the cluster on its next apply.
-
-- [Local Registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
-- [Pull-through Docker registry on Kind clusters](https://maelvls.dev/docker-proxy-registry-kind/) (`registry:2` proxies only one registry per instance)
-- `kind load` may address some use cases
-- Remove everything in `kind` installed by Argo CD (so we can rebuild from cached images).
+If your machine runs pull-through registry caches (one `registry:2` per upstream registry, attached to the `kind` Docker network), point the kind nodes at them in your local, gitignored `tf/terraform.tfvars` with `containerd_config_patches`. [`tf/sample.tfvars`](./tf/sample.tfvars) has a commented example for `docker.io`, `quay.io`, `registry.k8s.io` and `ghcr.io`; no checked-in var-file sets any. Two caveats: the example uses containerd's legacy `registry.mirrors` syntax, which is not yet verified on the containerd 2.x of current kind node images, and changing the patches recreates the cluster on its next apply. Further ideas
+for faster cold starts are in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
 
 ### Quick sync experiments with the in-cluster Gitea
 
@@ -331,7 +338,7 @@ without a GitHub round trip. Argo CD deploys Gitea itself, so the Hub still
 boots from GitHub; `cluster-up` then waits for Gitea, pushes the current
 branch to it and points the root app at it (`make gitea-hub` does the same for
 a running Hub). `make cluster-olm-up` does the same for kind-olm, on its own
-Gitea; point the Gitea targets below at it with
+Gitea; point the Gitea targets and `gitops-switch` below at it with
 `HUB_CLUSTER=argocd-conductr`. After that:
 
 ```sh
@@ -366,6 +373,8 @@ for a running Hub.
 ## Plans
 
 Tracked work items live in [`docs/plans/`](./docs/plans/), one folder per area.
+Loose ends that are not Tickets yet, and the Tickets waiting on a human, are
+in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
