@@ -1,6 +1,6 @@
 # 02 — Firing alerts join the Baseline
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [baseline-check](../spec.md). Needs the Main checkout's live Hub — not a
@@ -19,7 +19,17 @@ job, namespace, Application name where present). Pending alerts are ignored.
 
 ## Acceptance criteria
 
-- [ ] Table-driven cases pass without a cluster: only Watchdog firing → met; another alert firing → not met, naming it with its labels; non-Watchdog alerts only pending → met; Watchdog missing → not met.
-- [ ] No Prometheus Service found, more than one found, or the alerts API unreachable → the check fails with a clear reason (never "no alerts").
-- [ ] `make test` passes against a Hub that meets the Baseline.
-- [ ] Against a Hub with a non-Watchdog alert firing, `make test` fails and names that alert.
+- [x] Table-driven cases pass without a cluster: only Watchdog firing → met; another alert firing → not met, naming it with its labels; non-Watchdog alerts only pending → met; Watchdog missing → not met.
+- [x] No Prometheus Service found, more than one found, or the alerts API unreachable → the check fails with a clear reason (never "no alerts").
+- [x] `make test` passes against a Hub that meets the Baseline.
+- [x] Against a Hub with a non-Watchdog alert firing, `make test` fails and names that alert.
+
+## Comments
+
+- Done in 8581172. Discovery failures (none, two) are unit-tested with
+  client-go's fake clientset; an unreachable alerts API surfaces as the read
+  error in the failure. Proven live: a temporary `vector(1)` rule (0c1ac40,
+  reverted in 8afa10a) failed the check with
+  `alert BaselineProbe is firing (job=baseline-probe)`; after the revert
+  `make test` passed in 270s. The proxy uses the Service's port *name*
+  (`http-web` on the Hub), read from the Service, not hard-coded.
