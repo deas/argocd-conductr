@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Push the current branch to another git server the Hub reads from, with the
+# repo URLs in envs/* rewritten to REPO_URL (the URL Argo CD uses). The
+# rewrite is committed in a temporary clone and force pushed, so it exists
+# only on that server: the checkout and GitHub keep their URLs.
+#
+# Also seeds the `rendered` branch there from origin when it is missing; an
+# existing one belongs to that server (Kargo writes it) and is left alone.
+#
+# Usage: tools/gitops-push PUSH_URL REPO_URL
+
+set -euo pipefail
+
+push_url=${1:?PUSH_URL (where to push) is required}
+repo_url=${2:?REPO_URL (what Argo CD reads) is required}
+repo_root=$(git rev-parse --show-toplevel)
+branch=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+
+log() { echo "==> $*"; }
+
+# No credential helper: the push URL carries what the server needs.
+git_quiet() { git -c credential.helper= "$@"; }
+
+clone_head() {
+  git clone -q --no-local --single-branch --branch "$branch" "$repo_root" "$workdir/repo"
+}
+
+rewrite_repo_urls() {
+  make -s -C "$workdir/repo" set-gitops-repo NEW_URL="$repo_url"
+  git -C "$workdir/repo" diff --quiet && return
+  git -C "$workdir/repo" -c user.name=gitops-push -c user.email=gitops-push@localhost \
+    commit -qam "gitops-push: read envs from $repo_url"
+}
+
+push_branch() {
+  git_quiet -C "$workdir/repo" push -q --force "$push_url" "HEAD:refs/heads/$branch"
+}
+
+remote_has_rendered() {
+  git_quiet ls-remote --exit-code --heads "$push_url" rendered >/dev/null
+}
+
+seed_rendered() {
+  git -C "$repo_root" fetch -q origin rendered
+  git_quiet -C "$repo_root" push -q "$push_url" "refs/remotes/origin/rendered:refs/heads/rendered"
+}
+
+main() {
+  log "Pushing $branch with envs reading $repo_url"
+  clone_head
+  rewrite_repo_urls
+  push_branch
+  remote_has_rendered || { log "Seeding rendered from origin"; seed_rendered; }
+  log "Done"
+}
+
+main

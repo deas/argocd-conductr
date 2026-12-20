@@ -177,6 +177,25 @@ set-gitops-repo: ## Set gitops repo to NEW_URL
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
 	old_url=$$(grep repoURL: envs/kind-helm/app-root.yaml | sed -e s,'.*repoURL: ',,g); find envs -iname "*.yaml" | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
+.PHONY: gitea-push
+gitea-push: ## Push the current branch to the hub's in-cluster Gitea, envs rewritten to read it (the fast loop)
+	tools/gitea push
+
+.PHONY: gitops-push
+gitops-push: ## Push the current branch to PUSH_URL, envs rewritten to read REPO_URL (another git server)
+	tools/gitops-push "$(PUSH_URL)" "$(REPO_URL)"
+
+.PHONY: gitops-switch
+gitops-switch: ## Point the hub's root app at TO: github (the checkout's URL), gitea, or a repo URL
+	case "$(TO)" in \
+	  github) url=$$(yq '.spec.source.repoURL' envs/kind-helm/app-root.yaml) ;; \
+	  gitea) url=$$(tools/gitea url) ;; \
+	  "") echo "TO must be github, gitea or a repo URL"; exit 1 ;; \
+	  *) url="$(TO)" ;; \
+	esac ; \
+	$(KUBECTL) -n argocd patch application root --type merge -p "{\"spec\":{\"source\":{\"repoURL\":\"$${url}\"}}}" ; \
+	$(KUBECTL) -n argocd annotate application root argocd.argoproj.io/refresh=hard --overwrite
+
 ##@ Keys & secrets
 
 .PHONY: gen-keys

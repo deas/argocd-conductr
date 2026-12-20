@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# The Hub's in-cluster Gitea (apps/infra/gitea) as its git server.
+#
+#   tools/gitea push   push the current branch there (tools/gitops-push),
+#                      creating the public repo on first use
+#   tools/gitea url    print the in-cluster repo URL Argo CD reads
+#
+# Pushes go through a port-forward on a free local port.
+
+set -euo pipefail
+
+gitea_ns=gitea
+gitea_user=gitea_admin
+gitea_pass='r8sA8CPHD9!bt6d' # chart default - local throwaway
+repo=argocd-conductr
+repo_url=http://gitea-http.$gitea_ns.svc.cluster.local:3000/$gitea_user/$repo.git
+tools_dir=$(dirname "$0")
+pf_pid=""
+
+stop_port_forward() { [ -z "$pf_pid" ] || kill "$pf_pid" 2>/dev/null || true; }
+trap stop_port_forward EXIT
+
+start_port_forward() {
+  port=$("$tools_dir/host-port" --free)
+  kubectl -n "$gitea_ns" port-forward svc/gitea-http "$port:3000" >/dev/null 2>&1 &
+  pf_pid=$!
+  wait_for_api
+}
+
+wait_for_api() {
+  for _ in $(seq 20); do
+    curl -sf "http://localhost:$port/api/v1/version" >/dev/null && return 0
+    sleep 1
+  done
+  echo "Gitea is not reachable - is the gitea app synced?" >&2
+  return 1
+}
+
+ensure_repo() {
+  curl -sf -o /dev/null -u "$gitea_user:$gitea_pass" "http://localhost:$port/api/v1/repos/$gitea_user/$repo" ||
+    curl -sf -o /dev/null -u "$gitea_user:$gitea_pass" -X POST -H 'Content-Type: application/json' \
+      -d "{\"name\": \"$repo\", \"private\": false}" "http://localhost:$port/api/v1/user/repos"
+}
+
+push() {
+  start_port_forward
+  ensure_repo
+  "$tools_dir/gitops-push" "http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/$gitea_user/$repo.git" "$repo_url"
+}
+
+case "${1:-}" in
+  push) push ;;
+  url) echo "$repo_url" ;;
+  *) echo "Usage: $0 push|url" >&2; exit 2 ;;
+esac
