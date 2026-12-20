@@ -124,10 +124,8 @@ image-summary: ## Show deployed images
 ##@ Kargo promotion (see docs/kargo-promotion.md)
 
 .PHONY: kargo-setup
-kargo-setup: ## Setup kargo
-	if [ -z $${GITHUB_USERNAME} ] || [ -z "$${GITHUB_PAT}" ] ; then false ; fi
-	$(KUBECTL) apply -f assets/kargo/manifest-kargo.yaml
-	envsubst < assets/kargo/secret-kargo-default-repo.yaml | $(KUBECTL) apply -f -
+kargo-setup: ## Apply the Kargo project + git credentials for the repo the hub reads (Gitea, or GitHub with GITHUB_USERNAME/GITHUB_PAT)
+	tools/kargo-setup
 
 .PHONY: kargo-demo
 kargo-demo: ## Run the end-to-end kargo promotion demo (see docs/kargo-promotion.md)

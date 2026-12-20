@@ -3,7 +3,8 @@
 # configs pattern, see assets/kargo/manifest-kargo.yaml and
 # docs/kargo-promotion.md):
 #
-#   1. bump APP_VERSION in apps/apps/orders/base and push to wip
+#   1. bump APP_VERSION in apps/apps/orders/base and push to wip on the
+#      hub's git server (Gitea: the commit stays off GitHub until you push)
 #   2. the Warehouse turns that commit into Freight
 #   3. auto-promotion renders it into test (rendered/apps/orders/test on
 #      the rendered branch) and Argo CD deploys orders-test
@@ -13,9 +14,9 @@
 # Deliberately imperative: the version bump is a real commit on wip (that is
 # what Freight is), everything else only creates Kargo Promotion resources.
 #
-# Assumes: a running local/local-helm cluster with kargo + the rendered-apps
-# ApplicationSet synced, `make kargo-setup` applied (project, stages, git
-# credentials), kubectl pointing at the cluster and push rights on the repo.
+# Assumes: a running hub with kargo + the rendered-apps ApplicationSet
+# synced, `make kargo-setup` applied (project, stages, git credentials),
+# kubectl pointing at the cluster and, on GitHub, push rights on the repo.
 
 set -euo pipefail
 
@@ -42,7 +43,7 @@ require() {
   kubectl get ns "$project" >/dev/null 2>&1 ||
     { echo "project namespace '$project' missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl -n "$project" get secret kargo-default-repo >/dev/null 2>&1 ||
-    { echo "git credentials missing - run 'make kargo-setup' with GITHUB_USERNAME/GITHUB_PAT" >&2; exit 1; }
+    { echo "git credentials missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl -n argocd get appset rendered-apps >/dev/null 2>&1 ||
     { echo "rendered-apps ApplicationSet missing - is the env root app synced?" >&2; exit 1; }
 }
@@ -53,6 +54,7 @@ require() {
 # folders with a render of the current sources so the apps exist first.
 seed_rendered() {
   local tmp seeded=""
+  kubectl -n argocd get app orders-test orders-prod >/dev/null 2>&1 && return
   tmp=$(mktemp -d)
   git clone --quiet --branch "$rendered_branch" --depth 1 \
     "$(git -C "$repo_root" remote get-url origin)" "$tmp"
@@ -78,6 +80,15 @@ seed_rendered() {
   done
 }
 
+# The hub's git server: its in-cluster Gitea (the default) or GitHub
+push_source() {
+  if "$repo_root/tools/gitea" active; then
+    make -s -C "$repo_root" gitea-push
+  else
+    git push --quiet origin "$source_branch"
+  fi
+}
+
 bump_version() {
   cd "$repo_root"
   local current next
@@ -86,7 +97,7 @@ bump_version() {
   sed -i "/name: APP_VERSION/{n;s/value: \"$current\"/value: \"$next\"/}" "$deployment_yml"
   git add "$deployment_yml"
   git commit --quiet -m "chore(orders): bump APP_VERSION to $next for kargo promo demo"
-  git push --quiet origin "$source_branch"
+  push_source
   commit=$(git rev-parse HEAD)
   log "Pushed APP_VERSION=$next as $commit"
 }
@@ -110,7 +121,7 @@ app_env_version() { # <namespace> <expected>
 
 freight_verified_in() { # <freight> <stage>
   kubectl -n "$project" get freight "$1" \
-    -o jsonpath='{.status.verifiedIn}' 2>/dev/null | grep -q "\"$2\""
+    -o jsonpath='{.status.verifiedIn}' 2>/dev/null | grep "\"$2\""
 }
 
 # Time-sortable ULID (Crockford base32, lowercase) - the stage controller

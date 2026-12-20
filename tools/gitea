@@ -6,6 +6,8 @@
 #                      on first use
 #   tools/gitea url    print the in-cluster repo URL Argo CD reads
 #   tools/gitea wait   wait until Argo CD has Gitea up (after a bootstrap)
+#   tools/gitea active succeed when the hub's root app reads Gitea
+#   tools/gitea login  print the admin user and password, one per line
 #
 # Pushes go through a port-forward on a free local port.
 
@@ -81,6 +83,10 @@ wait_for_gitea() {
   return 1
 }
 
+hub_reads_gitea() {
+  [ "$(kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}')" = "$repo_url" ]
+}
+
 push() {
   start_port_forward
   ensure_repo
@@ -92,5 +98,7 @@ case "${1:-}" in
   push) push ;;
   url) echo "$repo_url" ;;
   wait) wait_for_gitea ;;
-  *) echo "Usage: $0 push|url|wait" >&2; exit 2 ;;
+  active) hub_reads_gitea ;;
+  login) printf '%s\n%s\n' "$gitea_user" "$gitea_pass" ;;
+  *) echo "Usage: $0 push|url|wait|active|login" >&2; exit 2 ;;
 esac

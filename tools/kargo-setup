@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Apply the Kargo project (assets/kargo/manifest-kargo.yaml) and its git
+# credentials for the repo the hub's root app reads, so promotions write
+# `rendered` and `stage/*` there: the hub's in-cluster Gitea (its admin
+# login) or GitHub (GITHUB_USERNAME/GITHUB_PAT with push rights).
+
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+assets=$here/../assets/kargo
+github_url=https://github.com/deas/argocd-conductr.git
+
+hub_repo_url() {
+  kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}'
+}
+
+gitea_login() {
+  local login
+  login=$("$here/gitea" login)
+  GIT_USERNAME=$(sed -n 1p <<<"$login")
+  GIT_PASSWORD=$(sed -n 2p <<<"$login")
+}
+
+github_login() {
+  : "${GITHUB_USERNAME:?GITHUB_USERNAME is required for GitHub}"
+  : "${GITHUB_PAT:?GITHUB_PAT is required for GitHub}"
+  GIT_USERNAME=$GITHUB_USERNAME
+  GIT_PASSWORD=$GITHUB_PAT
+}
+
+apply_project() {
+  sed "s#$github_url#$GIT_REPO_URL#g" "$assets/manifest-kargo.yaml" | kubectl apply -f -
+}
+
+apply_credentials() {
+  export GIT_REPO_URL GIT_USERNAME GIT_PASSWORD
+  # shellcheck disable=SC2016 # envsubst's own list of variables to fill in
+  envsubst '$GIT_REPO_URL $GIT_USERNAME $GIT_PASSWORD' <"$assets/secret-kargo-default-repo.yaml" |
+    kubectl apply -f -
+}
+
+main() {
+  GIT_REPO_URL=$(hub_repo_url)
+  if "$here/gitea" active; then gitea_login; else github_login; fi
+  echo "==> Kargo reads and writes $GIT_REPO_URL"
+  apply_project
+  apply_credentials
+}
+
+main
