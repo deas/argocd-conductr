@@ -34,5 +34,5 @@ Open: requests through the Gateway get a 503 after Envoy's 5s connect
 timeout. Envoy reaches the backend from the node IP (the backend is on the
 same node), the pod's SYN-ACK is handed to the host stack, but never reaches
 Envoy's socket. `bpf.tproxy` did not change it. Matches the same-node case
-of cilium/cilium#43236 (closed wontfix). Next to try: a kind worker node, so
-backends are not on Envoy's node.
+of cilium/cilium#43236 (closed wontfix). kind clusters stay single-node, so
+moving backends off Envoy's node is not an option.
