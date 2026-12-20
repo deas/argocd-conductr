@@ -23,7 +23,7 @@ spec:
                 - appName: loki
                   repoURL: https://grafana.github.io/helm-charts
                   namespace: openshift-user-workload-monitoring
-                  targetRevision: "4.8.0" # "5.0.0" is out
+                  targetRevision: "7.7.0"
                 - appName: kube-prometheus-stack
                   repoURL: https://prometheus-community.github.io/helm-charts
                   namespace: openshift-user-workload-monitoring
