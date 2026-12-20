@@ -18,3 +18,21 @@ the Hub's ingress to Gateway API:
 2026-12-20 — Merged from the old Tickets 01 ("Replace MetalLB with
 cloud-provider-kind" — MetalLB was never deployed) and 02 ("Evaluate
 Contour").
+
+2026-12-20 — Implemented, not yet serving traffic. ingress-nginx is gone (it
+routed nothing: no Ingress existed on the Hub or the Workload Cluster).
+cilium runs without kube-proxy (`kubeProxyReplacement`, the API-server host
+in a per-cluster ConfigMap that OpenTofu writes) and with Gateway API on;
+OpenTofu applies the vendored Gateway API v1.6.3 CRDs before cilium, and the
+`gateway-api` app owns them and the `hub` Gateway. `make cluster-up` starts
+cloud-provider-kind (`tools/cloud-provider-kind`, load balancers only), which
+gives the Gateway its IP; cilium serves kube-proxy's healthz port (10256)
+for its health checks. The Hub's Argo CD server has an HTTPRoute on it.
+Rebuilt Hub: Baseline passes, Gateway Programmed, route Accepted.
+
+Open: requests through the Gateway get a 503 after Envoy's 5s connect
+timeout. Envoy reaches the backend from the node IP (the backend is on the
+same node), the pod's SYN-ACK is handed to the host stack, but never reaches
+Envoy's socket. `bpf.tproxy` did not change it. Matches the same-node case
+of cilium/cilium#43236 (closed wontfix). Next to try: a kind worker node, so
+backends are not on Envoy's node.
