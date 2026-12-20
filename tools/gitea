@@ -2,7 +2,8 @@
 # The Hub's in-cluster Gitea (apps/infra/gitea) as its git server.
 #
 #   tools/gitea push   push the current branch there (tools/gitops-push),
-#                      creating the public repo on first use
+#                      creating the public repo and its Argo CD push hook
+#                      on first use
 #   tools/gitea url    print the in-cluster repo URL Argo CD reads
 #
 # Pushes go through a port-forward on a free local port.
@@ -36,15 +37,40 @@ wait_for_api() {
   return 1
 }
 
+gitea_api() {
+  local method=$1 path=$2 data=${3:-}
+  curl -sf -u "$gitea_user:$gitea_pass" -X "$method" -H 'Content-Type: application/json' \
+    ${data:+-d "$data"} "http://localhost:$port/api/v1$path"
+}
+
 ensure_repo() {
-  curl -sf -o /dev/null -u "$gitea_user:$gitea_pass" "http://localhost:$port/api/v1/repos/$gitea_user/$repo" ||
-    curl -sf -o /dev/null -u "$gitea_user:$gitea_pass" -X POST -H 'Content-Type: application/json' \
-      -d "{\"name\": \"$repo\", \"private\": false}" "http://localhost:$port/api/v1/user/repos"
+  gitea_api GET "/repos/$gitea_user/$repo" >/dev/null ||
+    gitea_api POST /user/repos "{\"name\": \"$repo\", \"private\": false}" >/dev/null
+}
+
+# The helm flavors name the Service argo-cd-argocd-server, the operator
+# (kind-olm) argocd-server.
+argocd_webhook_url() {
+  local svc
+  svc=$(grep -m1 -E '/(argo-cd-)?argocd-server$' <<<"$(kubectl -n argocd get svc -o name)")
+  echo "http://${svc#service/}.argocd.svc.cluster.local/api/webhook"
+}
+
+# Tells Argo CD about each push, so the Hub syncs at once instead of on
+# its next poll.
+ensure_push_hook() {
+  local hooks argocd_webhook_url
+  argocd_webhook_url=$(argocd_webhook_url)
+  hooks=$(gitea_api GET "/repos/$gitea_user/$repo/hooks")
+  grep -q "$argocd_webhook_url" <<<"$hooks" && return
+  gitea_api POST "/repos/$gitea_user/$repo/hooks" \
+    "{\"type\": \"gitea\", \"active\": true, \"events\": [\"push\"], \"config\": {\"url\": \"$argocd_webhook_url\", \"content_type\": \"json\"}}" >/dev/null
 }
 
 push() {
   start_port_forward
   ensure_repo
+  ensure_push_hook
   "$tools_dir/gitops-push" "http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/$gitea_user/$repo.git" "$repo_url"
 }
 

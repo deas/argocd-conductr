@@ -22,3 +22,6 @@ gitea:
       ROOT_URL: http://gitea-http.gitea.svc.cluster.local:3000/
       # Also the Service targetPort, which the chart leaves empty without it
       HTTP_PORT: 3000
+    webhook:
+      # Lets the push hook reach Argo CD (tools/gitea) at its cluster IP
+      ALLOWED_HOST_LIST: private
