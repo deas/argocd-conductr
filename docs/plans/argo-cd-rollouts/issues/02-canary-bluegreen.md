@@ -1,6 +1,6 @@
 # 02 — Canary / blue-green deployments via Argo Rollouts
 
-Status: ready-for-human
+Status: claimed @claude
 Blocked by: none
 
 Add canary / blue-green deployment strategies via Argo Rollouts.
