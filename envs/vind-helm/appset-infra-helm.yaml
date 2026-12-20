@@ -141,7 +141,7 @@ spec:
             #    "apps/infra/submariner-operator"
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
-              revision: stage/cluster-test
+              revision: wip
               directories:
                 # both kind flavors share the `kind` class overlays - it is
                 # the same kind cluster class, only bootstrapped without OLM
@@ -198,7 +198,7 @@ spec:
               - "$values/{{ .path.path }}/../../values.yaml"
               - "$values/{{ .path.path }}/values.yaml"
         - repoURL: https://github.com/deas/argocd-conductr.git
-          targetRevision: stage/cluster-test
+          targetRevision: wip
           ref: values
       # Destination cluster and namespace to deploy the application
       destination:

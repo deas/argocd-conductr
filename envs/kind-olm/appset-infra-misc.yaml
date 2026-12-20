@@ -24,7 +24,7 @@ spec:
                 - appName: openshift-config
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
-              revision: stage/cluster-test
+              revision: wip
               directories:
                 - path: "apps/infra/{{ .appName }}/envs/kind"
               # apps/*envs/kind
@@ -49,7 +49,7 @@ spec:
         # targetRevision: wip
         # path: "{{.path.path}}"
         repoURL: https://github.com/deas/argocd-conductr.git
-        targetRevision: stage/cluster-test
+        targetRevision: wip
         path: "{{.path.path}}"
       # Destination cluster and namespace to deploy the application
       destination:

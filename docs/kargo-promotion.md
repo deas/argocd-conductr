@@ -109,8 +109,8 @@ kind clusters on the same host: the hub (`argocd-conductr-helm`, stage
 stage `cluster-prod`) — Cluster API vocabulary: it has no cluster-management
 control plane of its own. The two stages use the two multi-cluster models:
 
-- `cluster-test` is **local**: the hub's own Argo CD syncs its gated appsets
-  from `stage/cluster-test`.
+- `cluster-test` is **local**: the hub's own Argo CD would sync its infra
+  appsets from `stage/cluster-test` — but see *Gate suspended* below.
 - `cluster-prod` is **pull**: the workload cluster runs its *own* slim Argo
   CD (root app → `envs/workload`) that pulls `stage/cluster-prod`, plus a
   **Kargo controller shard** ([sharded topology](https://docs.kargo.io/operator-guide/architecture))
@@ -139,10 +139,10 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
 
 ### Who reads what
 
-- **Hub workload appsets** (`infra-helm`, `infra-misc`, `infra-helm-local`)
-  are gated: their git generators and `$values`/source revisions point at
-  `stage/cluster-test`. A push to `wip` changes *nothing* on the hub until
-  auto-promotion lands it on the branch.
+- **Hub infra appsets** (`infra-helm`, `infra-misc`, `infra-helm-local`)
+  are **not gated** while Kargo is an experiment (*Gate suspended* below):
+  they read `wip`, so `stage/cluster-test` is written by promotions but
+  read by nothing.
 - **Workload-cluster apps** (`envs/workload/`, plain Applications — a
   deliberately slim subset: `ingress-nginx`, `orders`) are synced by the
   workload cluster's own Argo CD from `stage/cluster-prod`. Plain names are
@@ -155,10 +155,14 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
   inline in `envs/workload/app-kargo-shard.yaml`) so a broken promotion can
   never take down the thing that would promote the fix.
 
-Break-glass: kargo's own values are gated like any workload. If a promoted
-change breaks kargo, it cannot promote the fix — push the fix directly to
-`stage/cluster-test` (the branches are machine-owned, but a human commit is a
-legitimate manual override; the next promotion overwrites it).
+### Gate suspended
+
+Kargo is still an experiment, and the hub has to come up clean without it
+(no PAT, no `make kargo-setup`). So the hub's infra appsets track `wip`, and
+the `cluster-test` stage gates nothing. Its `argocd-update` step still
+targets hub apps (`ingress-nginx`, `reflector`) that now follow `wip`, so it
+cannot verify. Re-gating is a decision for when Kargo settles: point the
+infra appsets back at `stage/cluster-test` in all flavors.
 
 ### Workload cluster lifecycle
 

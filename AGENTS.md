@@ -62,11 +62,11 @@ cert-manager, grafana-operator; `registration-operator-hub` covers the OCM
 cluster-manager operator). Both flavors' ApplicationSets reuse the shared
 `envs/kind` per-component class overlays.
 
-The control plane (`envs/**`, root, argo-cd) tracks a branch directly
-(currently `wip`; update across `envs` with `make set-gitops-rev`). Workload
-appsets are **gated**: they read the machine-owned `stage/cluster-test`
-branch, written only by Kargo promotions; `rendered-apps` reads the
-`rendered` branch. Makefile variables: `ENV` (default
+The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
+appsets — tracks a branch directly (currently `wip`; update across `envs`
+with `make set-gitops-rev`). Kargo is an experiment: it no longer gates the
+hub's infra appsets (they read `wip`, not `stage/cluster-test`) until it
+settles; `rendered-apps` reads the `rendered` branch. Makefile variables: `ENV` (default
 `kind-helm`) selects the root-app dir; `ARGO_ENV` (default `kind-olm`) the OLM
 flavor overlay; `ARGO_HELM_ENV` (default `kind-helm`) the helm flavor values;
 `ARGO_CLASS` (default `kind`) the shared class overlay.

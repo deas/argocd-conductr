@@ -12,9 +12,9 @@ State is **declarative**: edit manifests, commit, let Argo CD sync. Do not
 App-of-Apps chain: `root` (`envs/<env>/app-root.yaml`) → ApplicationSets
 (`infra-helm`, `infra-helm-local`, `infra-misc`) → components under
 `apps/infra`, plus `rendered-apps` → per-stage apps from the `rendered`
-branch. Control-plane `targetRevision` tracks a branch (currently
-`wip`; update with `make set-gitops-rev`); workload appsets read the
-Kargo-promoted `stage/cluster-test` branch (docs/kargo-promotion.md).
+branch. The whole hub, control plane and infra appsets, tracks a branch
+(currently `wip`; update with `make set-gitops-rev`). Kargo is an experiment
+and does not gate the hub (docs/kargo-promotion.md).
 
 ## Layout
 
