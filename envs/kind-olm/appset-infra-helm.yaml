@@ -35,6 +35,11 @@ spec:
                   repoURL: https://argoproj.github.io/argo-helm
                   namespace: argocd
                   targetRevision: "2.44.1"
+                # In-cluster git remote for the fast edit-push-sync loop (README)
+                - appName: gitea
+                  repoURL: https://dl.gitea.com/charts
+                  namespace: gitea
+                  targetRevision: "12.7.0"
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo

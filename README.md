@@ -142,6 +142,8 @@ fresh `make cluster-up` brings up Synced and Healthy:
 - kube-prometheus-stack, grafana-operator and metrics-server
 - reflector
 - Argo Rollouts: `orders` runs as a canary Rollout in stage `test`
+- Gitea: an in-cluster git remote for the fast edit-push-sync loop (see
+  [below](#quick-sync-experiments-with-the-in-cluster-gitea))
 
 **Experiments** on the hub:
 
@@ -273,7 +275,7 @@ If your machine runs pull-through registry caches (one `registry:2` per upstream
 
 ### Quick sync experiments with the in-cluster Gitea
 
-The `kind-olm` and `kind-helm` environments deploy a bare, single-pod
+Every hub flavor (`kind-helm`, `kind-olm`, `vind-helm`) deploys a bare, single-pod
 [Gitea](https://about.gitea.com) ([`apps/infra/gitea`](./apps/infra/gitea)) to
 act as an in-cluster git remote for quick Argo CD sync experiments — edit,
 push, sync without leaving the cluster or waiting on GitHub.

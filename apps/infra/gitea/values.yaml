@@ -20,3 +20,5 @@ gitea:
       # Make the clone URLs shown in the UI directly usable as Argo CD repo URLs
       DOMAIN: gitea-http.gitea.svc.cluster.local
       ROOT_URL: http://gitea-http.gitea.svc.cluster.local:3000/
+      # Also the Service targetPort, which the chart leaves empty without it
+      HTTP_PORT: 3000
