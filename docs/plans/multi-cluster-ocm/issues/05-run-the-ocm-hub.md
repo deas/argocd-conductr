@@ -3,7 +3,8 @@
 Status: needs-triage
 Blocked by: none
 
-**What to build:** a `ClusterManager` on the Hub (and kind-olm), so the OCM
+**What to build:** a `ClusterManager` on kind-olm (the only env with OCM
+since 07), so the OCM
 hub's APIs exist (`ManagedCluster`, placements, ManifestWork) and
 `ocm-policy-framework` can run - still with no managed cluster.
 
@@ -24,6 +25,6 @@ To decide first:
   off for the empty state); `apps/infra/cluster-manager` holds another one,
   still pinned to OCM v0.15.1. Keep one.
 - The chart's copy leaves out its `crds/` (the ClusterManager CRD): kind-olm's
-  Subscription owns it, the Hub has none yet.
+  Subscription owns it.
 - The old appset note says cluster-manager "does not play nice with single
   cluster kind" - unverified.
