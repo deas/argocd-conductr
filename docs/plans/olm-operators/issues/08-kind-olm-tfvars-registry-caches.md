@@ -1,6 +1,6 @@
 # 08 — kind-olm's tracked tfvars assume this machine's registry caches
 
-Status: ready-for-human
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** `make cluster-olm-up` works on a machine without
