@@ -24,15 +24,14 @@ edit-push-sync loop), or another server. Settled with the human on
   the switch, so promotions write `rendered` and `stage/*` on the chosen
   server. Gitea uses the chart's admin login (a local throwaway), not
   `GITHUB_PAT`.
-- **The workload cluster reaches Gitea through the Hub's Gateway.** An
-  HTTPRoute on the `hub` Gateway (an IP on the `kind` Docker network) exposes
-  Gitea to the workload cluster, which reads `stage/cluster-prod` from there.
-  vind has no Gateway, so on vind only the single-cluster part works; it must
-  not need a Gateway for the rest.
+- **The workload cluster reaches Gitea at the Hub node.** Gitea has one URL
+  for every reader: the Hub node's container name plus a fixed NodePort,
+  resolvable across the `kind` Docker network (first planned as a Gateway
+  route; changed in Ticket 03).
 
 ## Tickets
 
 - 01 — the Hub reads its config from Gitea or another server
 - 02 — Kargo promotes into the chosen server (blocked by 01)
-- 03 — the workload cluster reads its Gate from Gitea via the Gateway
-  (blocked by 02)
+- 03 — the workload cluster reads its Gate from the Hub's Gitea (blocked
+  by 02)
