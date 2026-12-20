@@ -1,7 +1,9 @@
 # Bare single-pod Gitea (sqlite, no HA dependencies) serving as an in-cluster
 # git remote for quick Argo CD sync experiments.
 #
-# Argo CD repo URL: http://gitea-http.gitea.svc.cluster.local:3000/<owner>/<repo>.git
+# Repo URL (Argo CD, Kargo, the workload cluster - every container and pod on
+# the kind network resolves the Hub node's name):
+#                   http://argocd-conductr-helm-control-plane:30300/<owner>/<repo>.git
 # Host access:      kubectl -n gitea port-forward svc/gitea-http "$(tools/host-port --free):3000"
 # Admin login:      gitea_admin / r8sA8CPHD9!bt6d (chart default - local throwaway)
 
@@ -22,11 +24,20 @@ gitea:
     database:
       DB_TYPE: sqlite3
     server:
-      # Make the clone URLs shown in the UI directly usable as Argo CD repo URLs
-      DOMAIN: gitea-http.gitea.svc.cluster.local
-      ROOT_URL: http://gitea-http.gitea.svc.cluster.local:3000/
+      # The one URL every reader uses (Hub, workload cluster, Kargo), also in
+      # push hooks, which Argo CD matches against its repo URLs. It names the
+      # Hub's node: kind-olm (cluster argocd-conductr) would need its own.
+      DOMAIN: argocd-conductr-helm-control-plane
+      ROOT_URL: http://argocd-conductr-helm-control-plane:30300/
       # Also the Service targetPort, which the chart leaves empty without it
       HTTP_PORT: 3000
     webhook:
       # Lets the push hook reach Argo CD (tools/gitea) at its cluster IP
       ALLOWED_HOST_LIST: private
+
+service:
+  http:
+    type: NodePort
+    nodePort: 30300
+    # The chart's default is headless, which a NodePort cannot be
+    clusterIP: ""

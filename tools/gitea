@@ -4,7 +4,7 @@
 #   tools/gitea push   push the current branch there (tools/gitops-push),
 #                      creating the public repo and its Argo CD push hook
 #                      on first use
-#   tools/gitea url    print the in-cluster repo URL Argo CD reads
+#   tools/gitea url    print the repo URL Argo CD and Kargo read
 #   tools/gitea wait   wait until Argo CD has Gitea up (after a bootstrap)
 #   tools/gitea active succeed when the hub's root app reads Gitea
 #   tools/gitea login  print the admin user and password, one per line
@@ -17,7 +17,8 @@ gitea_ns=gitea
 gitea_user=gitea_admin
 gitea_pass='r8sA8CPHD9!bt6d' # chart default - local throwaway
 repo=argocd-conductr
-repo_url=http://gitea-http.$gitea_ns.svc.cluster.local:3000/$gitea_user/$repo.git
+# The hub node's name: every container and pod on the kind network resolves it
+repo_url=http://argocd-conductr-helm-control-plane:30300/$gitea_user/$repo.git
 tools_dir=$(dirname "$0")
 pf_pid=""
 

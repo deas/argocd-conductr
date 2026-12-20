@@ -53,8 +53,9 @@ cluster-up: cloud-provider-kind ## Bring up the default hub cluster (helm flavor
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub ; fi
 
 .PHONY: cluster-workload-up
-cluster-workload-up: cloud-provider-kind ## Bring up the second "workload" cluster (pull-model peer)
-	cd tf && tofu workspace select -or-create workload && $(MAKE) apply TFVARS=workload.tfvars
+cluster-workload-up: cloud-provider-kind ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
+	case "$(GIT_SERVER)" in github) url="" ;; gitea) url=$$(tools/gitea url) ;; *) url="$(GIT_SERVER)" ;; esac ; \
+	cd tf && tofu workspace select -or-create workload && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply TFVARS=workload.tfvars
 
 .PHONY: cluster-down
 cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state)

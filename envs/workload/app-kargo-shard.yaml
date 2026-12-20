@@ -43,6 +43,9 @@ spec:
         controller:
           logLevel: DEBUG
           shardName: workload
+          # The hub's Gitea is plain http on the kind network, with a local
+          # throwaway login (as on the hub, apps/infra/kargo/envs/kind)
+          allowCredentialsOverHTTP: true
           rollouts:
             # No Argo Rollouts on this cluster - disable instead of relying
             # on the startup sanity check, so fewer permissions are granted
