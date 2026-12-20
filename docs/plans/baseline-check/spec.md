@@ -87,7 +87,7 @@ Hub built in GitHub Actions (`ci-testing` Ticket 01).
 
 ## Out of Scope
 
-- Building a Hub in GitHub Actions and running the check there: `ci-testing` Ticket 01, which is waiting on whether the sealing key may live in GitHub as an Actions secret.
+- Building a Hub in GitHub Actions and running the check there: `ci-testing` Ticket 01, skipped for now (the sealing key would have to live in GitHub as an Actions secret).
 - A Baseline for `kind-olm`, OpenShift or the Workload Cluster. They are Target Platforms or clusters without one.
 - Checking that Experiments work (Kargo promotions, Rendered Configs). The Baseline does not depend on them.
 - Timing or performance assertions, such as how fast the Hub settles (`observability` Ticket 02 is waiting on a definition of "too long").
