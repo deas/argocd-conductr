@@ -39,12 +39,16 @@ target:
 # tofu workspace + tfvars per cluster, so you never touch `tofu workspace`
 # directly. See tf/Makefile for the underlying `apply`/`quick-destroy` engine.
 
+.PHONY: cloud-provider-kind
+cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by all kind clusters here)
+	./tools/cloud-provider-kind
+
 .PHONY: cluster-up
-cluster-up: ## Bring up the default hub cluster (helm flavor) - the usual entrypoint
+cluster-up: cloud-provider-kind ## Bring up the default hub cluster (helm flavor) - the usual entrypoint
 	cd tf && tofu workspace select default && $(MAKE) apply
 
 .PHONY: cluster-workload-up
-cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer)
+cluster-workload-up: cloud-provider-kind ## Bring up the second "workload" cluster (pull-model peer)
 	cd tf && tofu workspace select -or-create workload && $(MAKE) apply TFVARS=workload.tfvars
 
 .PHONY: cluster-down

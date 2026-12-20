@@ -144,7 +144,7 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
   they read `wip`, so `stage/cluster-test` is written by promotions but
   read by nothing.
 - **Workload-cluster apps** (`envs/workload/`, plain Applications — a
-  deliberately slim subset: `ingress-nginx`, `orders`) are synced by the
+  deliberately slim subset: `orders`) are synced by the
   workload cluster's own Argo CD from `stage/cluster-prod`. Plain names are
   fine: they live in a different Argo CD, so they cannot collide with
   pipeline 1's `orders-prod` on the hub.
@@ -160,7 +160,7 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
 Kargo is still an experiment, and the hub has to come up clean without it
 (no PAT, no `make kargo-setup`). So the hub's infra appsets track `wip`, and
 the `cluster-test` stage gates nothing. Its `argocd-update` step still
-targets hub apps (`ingress-nginx`, `reflector`) that now follow `wip`, so it
+targets hub apps (`gateway-api`, `reflector`) that now follow `wip`, so it
 cannot verify. Re-gating is a decision for when Kargo settles: point the
 infra appsets back at `stage/cluster-test` in all flavors.
 
@@ -203,7 +203,7 @@ make kargo-cluster-demo
 `tools/kargo-cluster-demo.sh` bumps `APP_VERSION` in the orders base (the
 same knob as pipeline 1 — both warehouses watch `wip`, so the bump feeds both
 pipelines; they are independent), waits for `cluster` Freight, auto-promotion
-into `cluster-test`, verification (hub gate apps `ingress-nginx` and
+into `cluster-test`, verification (hub gate apps `gateway-api` and
 `reflector` healthy at the new revision), then creates the `cluster-prod`
 Promotion and waits until the workload cluster's `orders` deployment serves
 the new version.

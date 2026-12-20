@@ -8,10 +8,10 @@ Spike [Flux](https://fluxcd.io) alongside Argo CD. Research and full mapping in
 — the layout plays (this repo has `flux-conductr` ancestry), so the shape would
 be a new `envs/kind-flux` bootstrap flavor rather than a fork.
 
-**Do this first, before anything else in the port:** take `ingress-nginx`
-end-to-end in a throwaway `kind-flux` env and settle the one open question —
+**Do this first, before anything else in the port:** take a remote-chart
+component such as `metrics-server` end-to-end in a throwaway `kind-flux` env and settle the one open question —
 how to feed a remote Helm chart our two values overlays
-(`apps/infra/ingress-nginx/values.yaml` + `envs/kind/values.yaml`), since Flux
+(`apps/infra/<component>/values.yaml` + `envs/kind/values.yaml`), since Flux
 `HelmRelease` has no equivalent to Argo CD's multi-source `$values`
 ([helm-controller#814](https://github.com/fluxcd/helm-controller/issues/814)).
 

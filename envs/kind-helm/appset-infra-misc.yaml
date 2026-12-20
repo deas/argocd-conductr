@@ -16,6 +16,9 @@ spec:
                 - appName: gatekeeper-library
                 - appName: reflector
                 - appName: openshift-config
+                # The CRDs (OpenTofu applies them first, for cilium) and the
+                # Hub's Gateway
+                - appName: gateway-api
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
               revision: wip

@@ -108,9 +108,8 @@ resource "kind_cluster" "default" {
       pod_subnet     = var.pod_subnet
       service_subnet = var.service_subnet
       # By default, kind uses 10.244.0.0/16 pod subnet for IPv4 and fd00:10:244::/56 pod subnet for IPv6.
-      disable_default_cni = local.cilium_enabled # do not install kindnet for cilium
-      # kube_proxy_mode     = local.cilium_enabled ? "none" : "iptables"
-      # "none"  breaks cilium installation these days
+      disable_default_cni = local.cilium_enabled                       # do not install kindnet for cilium
+      kube_proxy_mode     = local.cilium_enabled ? "none" : "iptables" # cilium replaces it
     }
   }
 }
@@ -207,6 +206,32 @@ module "coredns" {
   #}
 }
 
+# cilium's Gateway API controller needs the CRDs at start; Argo CD's gateway-api
+# app owns them afterwards.
+data "kubectl_file_documents" "gateway_api_crds" {
+  content = file("${path.module}/../apps/infra/gateway-api/base/standard-install.yaml")
+}
+
+resource "kubectl_manifest" "gateway_api_crds" {
+  for_each          = local.cilium_enabled ? data.kubectl_file_documents.gateway_api_crds.manifests : {}
+  yaml_body         = each.value
+  server_side_apply = true
+  force_conflicts   = true
+}
+
+# Without kube-proxy, cilium reaches the API server at the control-plane node,
+# whose name is per cluster; the shared values point at this ConfigMap.
+resource "kubernetes_config_map_v1" "cilium_k8s_service" {
+  count = local.cilium_enabled ? 1 : 0
+  metadata {
+    name      = "cilium-k8s-service"
+    namespace = "kube-system"
+  }
+  data = {
+    host = "${var.kind_cluster_name}-control-plane"
+  }
+}
+
 # Bare minimum to get CNI up here (Won't work via argocd)
 resource "helm_release" "cilium" {
   count      = local.cilium_enabled ? 1 : 0
@@ -216,6 +241,7 @@ resource "helm_release" "cilium" {
   version    = local.cilium_app.targetRevision
   namespace  = "kube-system"
   values     = local.cilium_values
+  depends_on = [kubectl_manifest.gateway_api_crds, kubernetes_config_map_v1.cilium_k8s_service]
   lifecycle {
     precondition {
       condition     = local.cilium_app != null
@@ -224,10 +250,6 @@ resource "helm_release" "cilium" {
   }
 }
 
-# LoadBalancer Services on kind: our preference is cloud-provider-kind
-# (https://github.com/kubernetes-sigs/cloud-provider-kind), a host-side helper
-# that assigns external IPs to type=LoadBalancer Services across all local kind
-# clusters at once - no in-cluster CRDs or address-pool bookkeeping. It runs as
-# a background process on the host, not as Terraform-managed cluster resources,
-# so it is intentionally not provisioned here. MetalLB used to live here and was
-# removed (never enabled - var.metallb defaulted to false everywhere).
+# LoadBalancer Services (the Hub's Gateway) get their IP from cloud-provider-kind,
+# a host-side container shared by every kind cluster on the Docker daemon; the
+# root Makefile's cluster-* targets start it (tools/cloud-provider-kind).

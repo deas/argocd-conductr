@@ -196,7 +196,7 @@ spec:
     - uses: argocd-update
       config:
         apps:
-          - name: ingress-nginx
+          - name: gateway-api
             sources:
               - repoURL: ${{ vars.gitopsRepo }}
                 desiredRevision: ${{ task.outputs.commit.commit }}
@@ -245,10 +245,6 @@ spec:
           # cluster-prod is sharded (Stage.spec.shard: workload), so this
           # step runs on the workload cluster's controller and resolves app
           # names against THAT cluster's own Argo CD (envs/workload)
-          - name: ingress-nginx
-            sources:
-              - repoURL: ${{ vars.gitopsRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
           - name: orders
             sources:
               - repoURL: ${{ vars.gitopsRepo }}

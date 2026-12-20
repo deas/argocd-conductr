@@ -35,7 +35,7 @@ bootstrap.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `validate.sh`, `host-port`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+  `validate.sh`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
 - `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
   stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -218,7 +218,7 @@ This repo's specifics:
   `make gator-verify`, `make test-prom-rules`, `tools/validate.sh` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a Lane, unless a human says so: `make cluster-up`,
-  `cluster-workload-up`, `cluster-down`, `vind-up`, `vind-down`,
+  `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
   `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
   demos also push to `wip`), anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.

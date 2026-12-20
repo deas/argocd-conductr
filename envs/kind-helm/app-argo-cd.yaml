@@ -17,6 +17,15 @@ spec:
         valueFiles:
           - $values/apps/infra/argo-cd/envs/kind-helm/../../values.yaml
           - $values/apps/infra/argo-cd/envs/kind-helm/values.yaml
+        # Hub only: the workload and vind clusters share the kind-helm values
+        # but have no Gateway (apps/infra/gateway-api).
+        valuesObject:
+          server:
+            httproute:
+              enabled: true
+              parentRefs:
+                - name: hub
+                  namespace: gateway
       repoURL: https://argoproj.github.io/argo-helm
       targetRevision: 10.20.12
     - ref: values

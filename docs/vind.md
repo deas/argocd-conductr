@@ -42,8 +42,10 @@ make vind-down    # tofu state rm + vcluster delete + drop the kubeconfig
 **Why no cilium.** vind already ships a working CNI (flannel), so
 `envs/vind-helm` omits the cilium Application and `vind-helm.tfvars` leaves
 `cilium_appset_path` unset (`cilium_enabled=false`) — a second CNI would fight
-the first. Everything else (ingress-nginx, monitoring, kargo, gatekeeper, …)
-is identical to `kind-helm`, pulled from the same `wip` overlays.
+the first. Without cilium there is no Gateway either: `envs/vind-helm` also
+omits the `gateway-api` app and the Argo CD HTTPRoute. Everything else
+(monitoring, kargo, gatekeeper, …) is identical to `kind-helm`, pulled from
+the same `wip` overlays.
 
 Cilium *can* run on vind (Loft publishes a guide), but it is experimental with
 `kubeProxyReplacement` gotchas; the spike deliberately stays on flannel.

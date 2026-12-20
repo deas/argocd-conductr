@@ -12,10 +12,6 @@ spec:
           # - cluster: {}
           - list:
               elements:
-                - appName: ingress-nginx
-                  repoURL: https://kubernetes.github.io/ingress-nginx
-                  namespace: ingress
-                  targetRevision: "4.15.1"
                 - appName: metrics-server
                   repoURL: https://kubernetes-sigs.github.io/metrics-server
                   namespace: openshift-user-workload-monitoring

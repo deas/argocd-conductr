@@ -1,0 +1,19 @@
+# The cluster's one entry point. Cilium programs it; cloud-provider-kind, on
+# the host, gives its LoadBalancer Service an IP on the kind network.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: hub
+  namespace: gateway
+  annotations:
+    # Argo CD applies the CRDs in the same sync
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  gatewayClassName: cilium
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All

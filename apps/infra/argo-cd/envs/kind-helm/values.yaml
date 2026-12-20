@@ -63,13 +63,6 @@ configs:
         end
       end
       return hs
-    resource.customizations.health.networking.k8s.io_Ingress: |
-      hs = {}
-      if obj.status ~= nil then
-        hs.status = "Healthy"
-        hs.message = "Ingress Nginx Hack"
-      end
-      return hs
     resource.customizations.health.bitnami.com_SealedSecret: |
       hs = {}
       hs.status = "Healthy"
@@ -284,8 +277,8 @@ server:
   #  extraArgs:
   #    - --insecure
   #  configManagementPlugins: |
-  # On kind the server is reached through the published NodePort; the old
-  # hosts/paths keys (an OpenShift crc hostname) were ignored by the chart.
+  # On kind the server is reached through the published NodePort, and on the
+  # Hub also through its Gateway (envs/kind-helm/app-argo-cd.yaml).
   ingress:
     enabled: false
   service:

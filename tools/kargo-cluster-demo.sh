@@ -51,7 +51,7 @@ require() {
     { echo "warehouse '$warehouse' missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl --context "$workload_context" get nodes >/dev/null 2>&1 ||
     { echo "cannot reach workload cluster context $workload_context" >&2; exit 1; }
-  kubectl --context "$workload_context" -n argocd get app orders ingress-nginx >/dev/null 2>&1 ||
+  kubectl --context "$workload_context" -n argocd get app orders >/dev/null 2>&1 ||
     { echo "workload-cluster apps missing - is its Argo CD up (tf/workload.tfvars, envs/workload)?" >&2; exit 1; }
   kubectl --context "$workload_context" -n kargo get deploy kargo-controller >/dev/null 2>&1 ||
     { echo "workload shard controller missing - run tools/kargo-shard-kubeconfig.sh and check envs/workload/app-kargo-shard.yaml" >&2; exit 1; }

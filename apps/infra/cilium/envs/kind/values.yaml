@@ -77,3 +77,15 @@ operator:
 
 ipam:
   mode: "kubernetes" # https://docs.cilium.io/en/latest/installation/kind/
+
+# kind runs without kube-proxy (tf/main.tf): cilium serves Services itself and
+# reaches the API server directly, at the node name OpenTofu writes into the
+# cilium-k8s-service ConfigMap (it differs per cluster). Gateway API needs the
+# replacement; its CRDs must exist before cilium starts.
+kubeProxyReplacement: true
+k8sServiceHostRef:
+  name: cilium-k8s-service
+  key: host
+k8sServicePort: 6443
+gatewayAPI:
+  enabled: true

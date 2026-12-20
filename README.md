@@ -131,9 +131,10 @@ The hub's **Core Components** (see [`CONTEXT.md`](./CONTEXT.md)) — everything 
 fresh `make cluster-up` brings up Synced and Healthy:
 
 - Argo CD (self managed) with Notifications
-- Cilium
-- ingress-nginx (to be replaced: upstream retired it, see
-  [`docs/plans/networking`](./docs/plans/networking))
+- Cilium, also the Gateway API controller: the `hub` Gateway, with an
+  HTTPRoute to Argo CD (LoadBalancer IP from
+  [cloud-provider-kind](https://github.com/kubernetes-sigs/cloud-provider-kind),
+  which `make cluster-up` starts on the host)
 - cert-manager
 - Sealed Secrets (SOPS is supported too)
 - Gatekeeper with the gatekeeper-library
