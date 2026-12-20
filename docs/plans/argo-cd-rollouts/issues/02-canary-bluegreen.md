@@ -1,6 +1,6 @@
 # 02 — Canary / blue-green deployments via Argo Rollouts
 
-Status: done — canary checked live; blue-green not done
+Status: done — canary checked live; blue-green is 05
 Blocked by: none
 
 Add canary / blue-green deployment strategies via Argo Rollouts.
