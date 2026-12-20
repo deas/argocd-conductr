@@ -42,14 +42,14 @@ spec:
         +O45MgrRuyV7xXhupqT00XtIUU6ShDZek3HbHom1llynHSiN
         -----END CERTIFICATE-----
 
-  # TODO: Beware of bootstrap failure caused by missing configmap
+  # The sidecar needs the cluster-env ConfigMap at start; OpenTofu applies
+  # configmap-*.yaml from this directory at bootstrap (tf/main.tf).
   repo:
     #mountsatoken: true
     #serviceaccount: argocd-argocd-application-controller
     sidecarContainers:
-      # TODO: For openshift cluster slug parameter, we should probably use a job generating the cm
-      # and mount it here in the sidecar. This env appears to be available in native helm/kustomize/jsonnet
-      # as well though
+      # Serves the cmp-cluster-env plugin; only the parked OCM `cluster` app
+      # (apps/infra/cluster) uses it.
       - name: cmp
         command: [/var/run/argocd/argocd-cmp-server, --loglevel=debug]
         image: dtzar/helm-kubectl
@@ -76,10 +76,12 @@ spec:
       - configMap:
           name: cmp-cluster-env
         name: cmp-cluster-env
-  # TODO: Needed for the Service Monitors. Appears it brings in an prometheus-argocd sts we don't want :/
+  # Needed for the ServiceMonitors, though it also brings an unwanted
+  # prometheus-argocd StatefulSet.
   prometheus:
     enabled: true
-  # TODO: The operator does not detect the creation of the prometheus crds. Needs restart if prometheus comes in late
+  # The operator does not notice Prometheus CRDs created after it starts;
+  # restart it if kube-prometheus-stack comes up late.
   monitoring:
     enabled: true
   # defaultClusterScopedRoleDisabled: false
@@ -89,13 +91,13 @@ spec:
       - sample-argocd
   server:
     insecure: true
-    # TODO: Re-enable once the operator's rollout-extension regression is fixed.
+    # Re-enabling is argo-cd-rollouts Ticket 01.
     # With true, argocd-operator v0.18.0 injects the rollout-extension init
     # container (argocd-extension-installer:v0.0.8), whose image has a
     # non-numeric USER; under the pod's runAsNonRoot the kubelet rejects it
     # (CreateContainerConfigError), wedging the argocd-server rollout.
     enableRolloutsUI: false
-    host: argocd-server.apps-crc.testing # TODO
+    host: argocd-server.apps-crc.testing # the OpenShift Local (crc) hostname
     ingress:
       enabled: true
       # IngressClassName: nginx

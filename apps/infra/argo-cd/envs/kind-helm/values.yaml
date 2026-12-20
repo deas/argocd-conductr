@@ -1,10 +1,6 @@
 ## Argo CD configuration
 ## Ref: https://github.com/argoproj/argo-cd
 ##
-## TODO: Does not appear to be needed, but redis still has the uid issue
-## openshift:
-# -- enables using arbitrary uid for argo repo server
-# enabled: false
 global:
   networkPolicy:
     # Chart 10.0.0 flipped this default to true - cilium enforces NetworkPolicy,
@@ -36,7 +32,8 @@ configs:
     resource.customizations.ignoreDifferences.apiextensions.k8s.io_CustomResourceDefinition: |
       jsonPointers:
         - /spec/preserveUnknownFields
-    # TODO: Ugh! Really? https://codefresh.io/blog/argo-cd-application-dependencies/
+    # OLM Subscription health, so apps wait for their operators:
+    # https://codefresh.io/blog/argo-cd-application-dependencies/
     # https://github.com/argoproj/argo-cd/issues/7437
     # https://argo-cd.readthedocs.io/en/stable/faq/#why-is-my-application-stuck-in-progressing-state
     # https://piotrminkowski.com/2023/05/05/manage-kubernetes-operators-with-argocd/
@@ -113,9 +110,8 @@ repoServer:
   # CMP sidecar - mirrors repo.sidecarContainers of the ArgoCD CR on `local`
   # (apps/infra/argo-cd/envs/kind-olm/argocd-argocd.yaml)
   extraContainers:
-    # TODO: For openshift cluster slug parameter, we should probably use a job generating the cm
-    # and mount it here in the sidecar. This env appears to be available in native helm/kustomize/jsonnet
-    # as well though
+    # Serves the cmp-cluster-env plugin; only the parked OCM `cluster` app
+    # (apps/infra/cluster) uses it.
     - name: cmp
       command: [/var/run/argocd/argocd-cmp-server, --loglevel=debug]
       image: dtzar/helm-kubectl
@@ -619,7 +615,7 @@ extraObjects:
       name: cmp-cluster-env
       namespace: argocd
     data:
-      # TODO: Hacky path ../.. - doing this to leverage kustomize based ApplicationSet
+      # ../.. is the chart root, seen from the ApplicationSet's envs/<class> path
       plugin.yaml: |
         apiVersion: argoproj.io/v1alpha1
         kind: ConfigManagementPlugin

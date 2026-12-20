@@ -28,7 +28,6 @@ spec:
                   repoURL: https://bitnami.github.io/sealed-secrets
                   namespace: kube-system
                   targetRevision: "2.22.0"
-                #  TODO: Bootstrap using quay.io/submariner/subctl:0.18.1
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
@@ -67,7 +66,6 @@ spec:
                 #  namespace: openshift-operators
                 #  repoURL: https://helm.releases.hashicorp.com
                 #  targetRevision: "0.10.*"
-                # TODO: Beware - non opentofu cluster setup needs to provide proper CNI
                 - appName: cilium
                   repoURL: https://helm.cilium.io
                   namespace: kube-system
@@ -77,12 +75,6 @@ spec:
                 #  repoURL: https://emberstack.github.io/helm-charts
                 #  namespace: reflector
                 #  targetRevision: "9.0.*"
-            # TODO: Customized local charts need templatePath below
-            #- appName: submariner-operator
-            #  namespace: submariner-operator
-            #  targetRevision: wip
-            #  path:
-            #    "apps/infra/submariner-operator"
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
               revision: wip
@@ -91,26 +83,13 @@ spec:
                 # the same kind cluster class, only bootstrapped without OLM
                 - path: "apps/infra/{{ .appName }}/envs/kind"
   # Beware : group WITHOUT version
-  # TODO: : Those diffs should probably not exist and be fixed further upstream
+  # sealed-secrets' chart drifts on its ServiceMonitor annotations
   templatePatch: |
     spec:
       ignoreDifferences:
       {{- if eq .appName "sealed-secrets" }}
       - jsonPointers:
         - /metadata/annotations
-        kind: "ServiceMonitor"
-        group: "monitoring.coreos.com"
-      {{- else if eq .appName "loki" }}
-      - jsonPointers:
-        - /spec/volumeClaimTemplates
-        kind: "StatefulSet"
-        group: "apps"
-      - jqPathExpressions:
-        - .spec.relabelings[]
-        kind: "PodLogs"
-        group: "monitoring.grafana.com"
-      - jqPathExpressions:
-        - .spec.endpoints[].relabelings[]
         kind: "ServiceMonitor"
         group: "monitoring.coreos.com"
       {{- end }}

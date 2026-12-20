@@ -7,7 +7,8 @@ locals {
   load_config_file = try(kind_cluster.default[0].endpoint, null) != null ? false : true
 
 }
-# TODO: Awesome! three providers, three different env variables for the same thing
+# The kind, kubernetes/helm and kubectl providers read different kubeconfig
+# env vars (KUBE_CONFIG_PATH vs KUBECONFIG) - see docs/vind.md.
 #provider "kind" {
 #}
 

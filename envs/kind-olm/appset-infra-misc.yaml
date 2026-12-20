@@ -15,9 +15,6 @@ spec:
                 # - appName: olm
                 - appName: private
                 - appName: gatekeeper-library
-                # TODO: cluster-manager does not play nice with single cluster kind
-                # - appName: cluster-manager
-                # - appName: klusterlet
                 - appName: reflector
                 - appName: openshift-config
           - git:

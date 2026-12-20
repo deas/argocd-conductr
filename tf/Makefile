@@ -115,7 +115,7 @@ docker-update-restart: ## Update Docker Restart Policy of this workspace's kind 
 	{ $(KIND_NODES); } | xargs -r docker update --restart=$(DOCKER_RESTART)
 
 .PHONY: argocd-update-nodeport
-argocd-update-nodeport: ## Update ArgoCD Nodeport (TODO: : ArgoCD CRD does not allow setting a known port)
+argocd-update-nodeport: ## Update ArgoCD Nodeport (the ArgoCD CR cannot set a fixed one)
 	kubectl patch service argocd-server -n argocd \
 		-p '{"spec": {"ports": [{"port": 80, "nodePort": 31080, "protocol": "TCP", "targetPort": 8080}], "type": "NodePort"}}'
 

@@ -35,7 +35,7 @@ variable "argocd_install" {
 variable "kind_cluster_name" {
   type        = string
   description = "Cluster name"
-  default     = "argocd-conductr" # TODO: Use environment instead?
+  default     = "argocd-conductr"
 }
 
 variable "export_submariner_broker_secret" {
@@ -112,7 +112,6 @@ variable "cilium_name" {
   default     = "cilium"
 }
 
-# TODO: Can probably be figured out/removed
 variable "cilium_appset_path" {
   type        = string
   description = "Path to the ArgoCD ApplicationSet to look up the Cilium Application. This is how we choose if we want the Cilium CNI in kind"

@@ -12,7 +12,6 @@ spec:
           # - cluster: {}
           - list:
               elements:
-                # TODO: Customized local charts need templatePath below
                 # olm-less: no `operators` app here - that local chart only
                 # renders OLM Subscriptions (see apps/infra/operators). Their
                 # helm counterparts live in appset-infra-helm.yaml

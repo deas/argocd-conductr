@@ -2,7 +2,7 @@ locals {
   kind_cluster_name = var.kind_cluster_name != null ? var.kind_cluster_name : null
   version_env       = var.argo_env != null ? var.argo_env : "kind-olm"
   # argo_env          = var.argo_env ? var.argo_env : "local"
-  # TODO: Whoa! The ultimate mess. Can we do better?
+  # cilium's version and values come from the hub's appset, so tofu and Argo CD agree
   cilium_app     = try([for app in yamldecode(file(var.cilium_appset_path))["spec"]["generators"][0]["matrix"]["generators"][0]["list"]["elements"] : app if app.appName == var.cilium_name][0], null)
   cilium_version = try(local.cilium_app["targetRevision"], null)
   cilium_enabled = local.cilium_version != null
@@ -27,7 +27,6 @@ EOT
 "%s/tools/get-ocm-bs.sh"
 EOT
   , abspath(path.module))]
-  # TODO:: Fix confusing local/var naming
   argo_bootstrap_files = [for f in tolist(fileset(path.module, "../apps/infra/argo-cd/envs/${local.version_env}/configmap-**.yaml")) : format("%s/%s", abspath(path.module), f)]
   bootstrap_path       = concat(var.bootstrap_path != null ? var.bootstrap_path : [], local.argo_bootstrap_files)
 }
@@ -195,15 +194,6 @@ resource "kubectl_manifest" "bootstrap_hub_kubeconfig" {
   )
 }
 
-# TODO: We should probably replace this with our very own crs-approver deployment/helm_release
-#resource "null_resource" "ocm_hub_approval" {
-#  count      = 0 # var.export_ocm_bootstrap_secret ? 1 : 0
-#  depends_on = [kubectl_manifest.bootstrap_hub_kubeconfig]
-#  provisioner "local-exec" {
-#    command = "${path.module}/tools/approve-ocm-csr.sh spoke 300"
-#  }
-#}
-
 resource "helm_release" "linked_submariner" {
   count    = var.kubeconfig_linked != null ? 1 : 0
   provider = helm.linked
@@ -253,7 +243,6 @@ resource "helm_release" "linked_submariner" {
 # docker driver emits insecure-skip-tls-verify), so it was removed. See
 # docs/vind.md and tf/vind-helm.tfvars.
 
-# TODO: Could wrap this in a module providing default values
 resource "helm_release" "olm" {
   count      = (var.bootstrap_olm || var.argocd_install == "olm") ? 1 : 0
   name       = "olm"

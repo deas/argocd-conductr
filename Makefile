@@ -17,8 +17,6 @@ AMTOOL_OUTPUT=simple
 
 .DEFAULT_GOAL := help
 
-# TODO: Unify naming of targets wrt verbs/nouns
-#
 ##@ General
 
 .PHONY: help
@@ -72,10 +70,8 @@ kargo-connect: ## Wire the workload cluster's Kargo shard to the hub control pla
 argocd-initial-admin-password: ## Show initial ArgoCD admin password
 	@./tools/argocd.sh show-pass
 
-# TODO: Pull Load-Balancer IP from Kubernetes
 argocd-admin-login:  ## ArgoCD admin login
 	./tools/argocd.sh login
-#		$$(kubectl -n argocd get svc/argo-cd-argocd-server --output jsonpath='{.status.loadBalancer.ingress[0].ip}')
 
 argocd-ensure-cluster-admin: ## Ensure ArgoCD sa can do anything
 	$(KUBECTL) auth can-i create pod --as=system:serviceaccount:argocd:argocd-application-controller -n kube-system
@@ -221,7 +217,6 @@ create-ca-res: $(CA_FILES_ROOT)/base/configmap-user-ca-bundle.yaml
 .PHONY: create-user-ca-certs-res
 create-user-ca-certs-res: $(CA_FILES_ROOT)/base/configmap-user-ca-bundle.yaml ## Create User CA bundle
 
-# TODO: Don't dupe certs things
 target/manifest-ca-certs.yaml: target ## Recreate ca certs manifests
 	cat $(CA_FILES_ROOT)/*.crt | $(KUBECTL) create configmap ca-certs --from-file=ca-certificates.crt=/dev/stdin --dry-run=client -o yaml > target/manifest-ca-certs.yaml
 

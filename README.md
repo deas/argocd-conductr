@@ -62,7 +62,7 @@
         <li><a href="#quick-sync-experiments-with-the-in-cluster-gitea">In-cluster Gitea</a></li>
       </ul>
     </li>
-    <li><a href="#todo">TODO</a></li>
+    <li><a href="#plans">Plans</a></li>
     <li><a href="#known-issues">Known Issues</a></li>
     <li><a href="#references">References</a></li>
     <li><a href="#license">License</a></li>
@@ -310,9 +310,7 @@ Argo CD sync") still holds for anything durable.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
-<!-- TODO -->
-
-## TODO
+## Plans
 
 Tracked work items live in [`docs/plans/`](./docs/plans/), one folder per area.
 

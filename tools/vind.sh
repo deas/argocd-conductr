@@ -42,7 +42,7 @@ up)
   # External-cluster mode: single-pass apply (kind_cluster is count=0, so the
   # two-pass '-target=kind_cluster.default' dance in tf/Makefile is a no-op).
   # With host attrs null the providers fall back to env vars - and they each read
-  # a *different* one (see the TODO in tf/providers.tf): the kubernetes and helm
+  # a *different* one (see the note in tf/providers.tf): the kubernetes and helm
   # providers read KUBE_CONFIG_PATH, the kubectl provider reads KUBECONFIG. Export
   # both so all three reach the vind cluster instead of localhost.
   KUBECONFIG="$kubeconfig" KUBE_CONFIG_PATH="$kubeconfig" \
