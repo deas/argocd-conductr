@@ -51,6 +51,8 @@ holds its own status and decisions.
   [02 Crossplane](./plans/experiments/issues/02-crossplane.md),
   [04 Chaos demo](./plans/experiments/issues/04-chaos-demo.md),
   [05 Flux spike](./plans/experiments/issues/05-flux-spike.md)
+- multi-cluster-ocm:
+  [05 Run the OCM hub](./plans/multi-cluster-ocm/issues/05-run-the-ocm-hub.md) (needs triage)
 - observability:
   [03 Notifications to Slack / Matrix](./plans/observability/issues/03-notifications-slack-matrix.md),
   [04 Tracing + OpenTelemetry](./plans/observability/issues/04-tracing-otel.md),
