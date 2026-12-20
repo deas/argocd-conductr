@@ -31,6 +31,10 @@ spec:
                   repoURL: https://bitnami.github.io/sealed-secrets
                   namespace: kube-system
                   targetRevision: "2.22.0"
+                - appName: argo-rollouts
+                  repoURL: https://argoproj.github.io/argo-helm
+                  namespace: argocd
+                  targetRevision: "2.44.1"
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo

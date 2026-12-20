@@ -1,0 +1,27 @@
+---
+# Canary for stage test: the Rollout runs the pods from the Deployment's
+# template (workloadRef), which stays in git scaled to zero (workload.yml).
+# No traffic router: the canary's share follows its pod count behind
+# simple-service. The pauses are timed, so every rollout completes on its
+# own and the app ends Healthy.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: simple-rollout
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: trivial-go-web-app
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: simple-deployment
+  strategy:
+    canary:
+      steps:
+        - setWeight: 25
+        - pause: {duration: 30s}
+        - setWeight: 50
+        - pause: {duration: 30s}
