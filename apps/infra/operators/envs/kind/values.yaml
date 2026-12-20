@@ -18,11 +18,7 @@ subscriptions:
   #  channel: alpha
   #  source: operatorhubio-catalog
   #  sourceNamespace: openshift-operator-lifecycle-manager
-  - channel: stable
-    namespace: openshift-operators
-    name: cluster-manager
-    source: operatorhubio-catalog
-    sourceNamespace: openshift-operator-lifecycle-manager
+  # No OCM cluster-manager: OCM is parked (docs/plans/multi-cluster-ocm)
   # We do not want helm wrapped in olm
   #- name: external-secrets-operator
   #  namespace: openshift-operators
