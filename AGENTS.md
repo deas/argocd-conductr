@@ -115,7 +115,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
 | `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |
 | `make gitea-push` / `make gitops-switch TO=…` | The Hub reads its in-cluster Gitea by default (`make cluster-up GIT_SERVER=github\|<repo URL>` otherwise); push the current branch there (envs rewritten to read it, only there); switch a running Hub (README) |
-| `make kargo-setup` | Apply the Kargo project + git credentials (`GITHUB_USERNAME`/`GITHUB_PAT`) |
+| `make kargo-setup` | Apply the Kargo project + git credentials for the server the hub reads (Gitea; GitHub needs `GITHUB_USERNAME`/`GITHUB_PAT`) |
 | `make kargo-demo` / `make kargo-cluster-demo` | End-to-end promotion demos (commit and push to `wip`) |
 | `make install-tools` | Install pinned tools via `mise` |
 | `make test` | The Hub's Baseline check (`CONTEXT.md`): waits up to `BASELINE_SETTLE_TIMEOUT` (20m) for every Application Synced/Healthy and only `Watchdog` firing; needs the Main checkout's live Hub |

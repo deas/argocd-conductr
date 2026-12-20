@@ -45,8 +45,11 @@ what hits the cluster.
 
 - `assets/kargo/manifest-kargo.yaml` — Project, ProjectConfig (auto-promotion
   into `test`), Warehouse, PromotionTask `promo-process` and Stages
-  `test` → `prod`. Applied by `make kargo-setup` together with the git
-  credentials secret (needs `GITHUB_USERNAME`/`GITHUB_PAT` with push rights).
+  `test` → `prod`. Applied by `make kargo-setup` (`tools/kargo-setup`)
+  together with the git credentials secret, both for the repo the hub's root
+  app reads: its in-cluster Gitea (the admin login; the kind overlay lets
+  Kargo send it over plain http) or GitHub (`GITHUB_USERNAME`/`GITHUB_PAT`
+  with push rights).
 - `envs/*/appset-rendered-apps.yaml` — generates one Application per
   `rendered/apps/orders/<stage>` folder on `rendered`, named
   `orders-<stage>`, annotated `kargo.akuity.io/authorized-stage` so the
@@ -69,12 +72,14 @@ gate.
 
 ## Running it
 
-Kargo still works against GitHub only (`git-server` Ticket 02 moves it), so
-run it on a Hub that reads GitHub: `make cluster-up GIT_SERVER=github`, or
-`make gitops-switch TO=github` on a running one.
+Kargo reads and writes the git server the Hub reads (README, "Choosing the
+Hub's git server"). On the default, the in-cluster Gitea, it needs nothing
+else; the demo's version bump then reaches Gitea through `make gitea-push`
+and stays off GitHub until you push it. Run `make kargo-setup` again after
+`make gitops-switch`.
 
 ```sh
-export GITHUB_USERNAME=... GITHUB_PAT=...   # push rights on the repo
+export GITHUB_USERNAME=... GITHUB_PAT=...   # only on a Hub that reads GitHub
 make kargo-setup                            # project, stages, credentials
 make kargo-demo                             # bump wip -> test -> prod
 ```

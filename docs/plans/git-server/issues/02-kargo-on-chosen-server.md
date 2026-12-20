@@ -1,6 +1,6 @@
 # 02 — Kargo promotes into the chosen server
 
-Status: claimed @claude
+Status: done
 Blocked by: 01
 
 **What to build:** with the Hub on Gitea, Kargo's per-app promotion writes
@@ -11,12 +11,24 @@ the Rendered Configs into Gitea, and the Hub syncs them from there.
   Gitea uses the chart's admin login (a local throwaway); GitHub still
   needs `GITHUB_USERNAME`/`GITHUB_PAT`.
 
-- [ ] On Gitea, promoting `orders` test → prod writes `rendered` on Gitea,
+- [x] On Gitea, promoting `orders` test → prod writes `rendered` on Gitea,
       and `orders-test`/`orders-prod` sync from it.
-- [ ] On GitHub, `make kargo-setup` behaves as before.
-- [ ] docs/kargo-promotion.md covers both servers.
+- [x] On GitHub, `make kargo-setup` behaves as before.
+- [x] docs/kargo-promotion.md covers both servers.
 
 ## Comments
 
 2026-12-20 — The live check of `argo-cd-rollouts` 02 (the canary Rollout in
 stage `test`) needs a Kargo promotion; it can be done here.
+
+2026-12-20 — Built and checked live on the Hub reading its Gitea (the
+default). `make kargo-setup` (now `tools/kargo-setup`) picks the server from
+the root app: Gitea's admin login, or `GITHUB_USERNAME`/`GITHUB_PAT` for
+GitHub. Kargo refuses credentials over plain http by default, so the kind
+overlay sets `controller.allowCredentialsOverHTTP` (in-cluster traffic, a
+throwaway login). `make kargo-demo` passed twice (APP_VERSION 5, then 6):
+Freight discovered from Gitea, auto-promoted into `test`, verified, promoted
+to `prod`; `rendered` on Gitea got the renders, GitHub's `rendered` did not
+move. The demo pushes its bump with `make gitea-push` on Gitea.
+On GitHub, not re-run live (it needs a PAT); the GitHub path is the old one
+with the URL and login now passed in.

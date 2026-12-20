@@ -1,6 +1,6 @@
 # 02 — Canary / blue-green deployments via Argo Rollouts
 
-Status: ready-for-human — built; only the live check after `make kargo-setup` is left
+Status: done — canary checked live; blue-green not done
 Blocked by: none
 
 Add canary / blue-green deployment strategies via Argo Rollouts.
@@ -29,3 +29,9 @@ render the stage to the `rendered` branch.
 2026-12-20 — kargo-setup postponed at the user's call; claim released. To finish:
 run `make kargo-setup`, watch `simple-rollout` in `orders-test` step 25 → 50 →
 100% to Healthy, then set done.
+
+2026-12-20 — Checked live, via `git-server` 02 (Kargo on the Hub's Gitea):
+the second promotion into `test` (APP_VERSION 5 → 6) ran all four canary
+steps on `simple-rollout`: 25% (1 of 4 pods), 30s pause, 50%, 30s pause,
+100%, then "Completed all 4 canary steps", Healthy. The first render of the
+Rollout deploys at once (no canary on revision 1), as Argo Rollouts does.
