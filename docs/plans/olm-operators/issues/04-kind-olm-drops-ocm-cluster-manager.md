@@ -1,6 +1,6 @@
 # 04 — kind-olm still installs OCM's cluster-manager operator
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** kind-olm installs no OCM operator, in step with the Hub,
