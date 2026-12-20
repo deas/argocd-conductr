@@ -2,7 +2,10 @@ package test
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -40,10 +43,84 @@ func newDynamicClient() (*dynamic.DynamicClient, error) {
 	return dynamic.NewForConfig(config)
 }
 
+// The label prometheus-operator puts on the Service governing each Prometheus.
+const prometheusServiceSelector = "operated-prometheus=true"
+
+// hubClients are the read-only API clients the Baseline check uses.
+type hubClients struct {
+	dynamic dynamic.Interface
+	kube    kubernetes.Interface
+}
+
+func newHubClients() (hubClients, error) {
+	dynamicClient, err := newDynamicClient()
+	if err != nil {
+		return hubClients{}, err
+	}
+	kube, err := newClientset()
+	return hubClients{dynamic: dynamicClient, kube: kube}, err
+}
+
 // readHubState lists what the Baseline is evaluated from; it only reads.
-func readHubState(ctx context.Context, client dynamic.Interface) (HubState, error) {
-	apps, err := readApps(ctx, client)
-	return HubState{Apps: apps}, err
+func readHubState(ctx context.Context, clients hubClients) (HubState, error) {
+	apps, err := readApps(ctx, clients.dynamic)
+	if err != nil {
+		return HubState{}, fmt.Errorf("listing Argo CD Applications: %w", err)
+	}
+	alerts, err := readAlerts(ctx, clients.kube)
+	if err != nil {
+		return HubState{}, fmt.Errorf("reading Prometheus alerts: %w", err)
+	}
+	return HubState{Apps: apps, Alerts: alerts}, nil
+}
+
+func findPrometheus(ctx context.Context, kube kubernetes.Interface) (corev1.Service, error) {
+	services, err := kube.CoreV1().Services(metav1.NamespaceAll).
+		List(ctx, metav1.ListOptions{LabelSelector: prometheusServiceSelector})
+	if err != nil {
+		return corev1.Service{}, err
+	}
+	if len(services.Items) != 1 {
+		return corev1.Service{}, fmt.Errorf("want exactly one Service labelled %s, found %d",
+			prometheusServiceSelector, len(services.Items))
+	}
+	return services.Items[0], nil
+}
+
+// readAlerts asks Prometheus through the API server's service proxy.
+func readAlerts(ctx context.Context, kube kubernetes.Interface) ([]Alert, error) {
+	prometheus, err := findPrometheus(ctx, kube)
+	if err != nil {
+		return nil, err
+	}
+	body, err := kube.CoreV1().Services(prometheus.Namespace).
+		ProxyGet("http", prometheus.Name, prometheus.Spec.Ports[0].Name, "api/v1/alerts", nil).
+		DoRaw(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s/%s: %w", prometheus.Namespace, prometheus.Name, err)
+	}
+	return parseAlerts(body)
+}
+
+type alertsResponse struct {
+	Data struct {
+		Alerts []struct {
+			Labels map[string]string `json:"labels"`
+			State  string            `json:"state"`
+		} `json:"alerts"`
+	} `json:"data"`
+}
+
+func parseAlerts(body []byte) ([]Alert, error) {
+	var response alertsResponse
+	if err := json.Unmarshal(body, &response); err != nil {
+		return nil, fmt.Errorf("parsing the alerts API response: %w", err)
+	}
+	alerts := make([]Alert, 0, len(response.Data.Alerts))
+	for _, alert := range response.Data.Alerts {
+		alerts = append(alerts, Alert{Name: alert.Labels["alertname"], State: alert.State, Labels: alert.Labels})
+	}
+	return alerts, nil
 }
 
 func readApps(ctx context.Context, client dynamic.Interface) ([]AppState, error) {

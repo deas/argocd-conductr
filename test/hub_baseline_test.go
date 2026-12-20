@@ -5,8 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"k8s.io/client-go/dynamic"
-
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -27,20 +25,20 @@ func settleTimeout() (time.Duration, error) {
 }
 
 var _ = Describe("Hub Baseline", Label("cluster"), func() {
-	var client dynamic.Interface
+	var clients hubClients
 
 	BeforeEach(func() {
 		var err error
-		client, err = newDynamicClient()
+		clients, err = newHubClients()
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	It("is met: every Application Synced and Healthy", func(ctx SpecContext) {
+	It("is met: every Application Synced and Healthy, only Watchdog firing", func(ctx SpecContext) {
 		timeout, err := settleTimeout()
 		Expect(err).NotTo(HaveOccurred(), "invalid %s", settleTimeoutEnv)
 
 		Eventually(func(g Gomega) {
-			hub, err := readHubState(ctx, client)
+			hub, err := readHubState(ctx, clients)
 			g.Expect(err).NotTo(HaveOccurred())
 			verdict := EvaluateBaseline(hub)
 			g.Expect(verdict.Met).To(BeTrue(),
