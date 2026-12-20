@@ -261,10 +261,12 @@ Run it without `-n` once you feel confident to get the ball rolling.
 
 The hub needs one out-of-git input: the sealed-secrets key, a `kube-system` Secret at `secret-sealed-secrets.yaml` in the repo root (gitignored). `make cluster-up` refuses to start without it. The [SealedSecrets](./apps/infra/private/) in git are sealed for that key (`assets/kubeseal.pem`), and we won't be sharing it: on a fork, generate your own key pair, replace `assets/kubeseal.pem` and reseal them.
 
-We want lifecycle of things (Create/Destroy) to be as fast as possible. Pulling images can slow things down significantly. Contrary docker a host based solution (such as `k3s`), challenges are harder with `kind`. Make sure to understand your the defails of your painpoints before implementing your solution.
+We want lifecycle of things (Create/Destroy) to be as fast as possible, and pulling images is a big part of a cold start: a fresh hub pulls about 40 images from the internet (roughly 2.5 minutes of pulls, Grafana, Cilium and Argo CD being the largest). No cluster uses an image cache by default, because a cache is a property of your machine, not of this repo.
+
+If your machine runs pull-through registry caches (one `registry:2` per upstream registry, attached to the `kind` Docker network), point the kind nodes at them in your local, gitignored `tf/terraform.tfvars` with `containerd_config_patches`. [`tf/sample.tfvars`](./tf/sample.tfvars) has a commented example for `docker.io`, `quay.io`, `registry.k8s.io` and `ghcr.io`, and `terraform-batman.tfvars` (`kind-olm`) uses it. Two caveats: the example uses containerd's legacy `registry.mirrors` syntax, which is not yet verified on the containerd 2.x of current kind node images, and changing the patches recreates the cluster on its next apply.
 
 - [Local Registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
-- [Pull-through Docker registry on Kind clusters](https://maelvls.dev/docker-proxy-registry-kind/) (`registry:2` supports only one registry per instnance)
+- [Pull-through Docker registry on Kind clusters](https://maelvls.dev/docker-proxy-registry-kind/) (`registry:2` proxies only one registry per instance)
 - `kind load` may address some use cases
 - Remove everything in `kind` installed by Argo CD (so we can rebuild from cached images).
 
