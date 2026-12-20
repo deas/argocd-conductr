@@ -21,3 +21,12 @@ Agreed with the human on 2026-12-20: gate one small Hub app again.
       `make kargo-setup`.
 - [ ] After `make kargo-setup`, a `cluster-test` promotion succeeds and its
       Freight is verified in `cluster-test`.
+
+## Comments
+
+2026-12-20 — Built; checked live on the Hub (on its Gitea): `reflector` moved
+to `stage/cluster-test`, Synced/Healthy. A `cluster-test` promotion with the
+new task succeeded, and its Freight was verified in `cluster-test` (stage
+Healthy). Earlier promotions with the old task had timed out waiting for
+`gateway-api`. Still open: the fresh-Hub Baseline before `make kargo-setup`,
+to be checked with the rebuild for `git-server` 03.
