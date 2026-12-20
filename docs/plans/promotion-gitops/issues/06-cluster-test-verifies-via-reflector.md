@@ -1,6 +1,6 @@
 # 06 — `cluster-test` verifies again: the Hub's reflector reads its branch
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 
 **What to build:** Kargo's `cluster` pipeline verifies Freight in
@@ -17,9 +17,9 @@ Agreed with the human on 2026-12-20: gate one small Hub app again.
 - A Hub on Gitea gets `stage/*` copied from GitHub on its first push, like
   `rendered`, so `reflector` has its branch before any promotion.
 
-- [ ] A fresh Hub (Gitea, the default) comes up Baseline-green before
+- [x] A fresh Hub (Gitea, the default) comes up Baseline-green before
       `make kargo-setup`.
-- [ ] After `make kargo-setup`, a `cluster-test` promotion succeeds and its
+- [x] After `make kargo-setup`, a `cluster-test` promotion succeeds and its
       Freight is verified in `cluster-test`.
 
 ## Comments
@@ -30,3 +30,11 @@ new task succeeded, and its Freight was verified in `cluster-test` (stage
 Healthy). Earlier promotions with the old task had timed out waiting for
 `gateway-api`. Still open: the fresh-Hub Baseline before `make kargo-setup`,
 to be checked with the rebuild for `git-server` 03.
+
+2026-12-20 — Fresh Hub check: `make cluster-down` + `make cluster-up`
+(Gitea) seeded `rendered` and both `stage/*` branches on Gitea; `reflector`
+came up on `stage/cluster-test`, Synced/Healthy, before `make kargo-setup`.
+The first Baseline run timed out on `gateway-api` only, because the shared
+cloud-provider-kind helper missed the re-created cluster (networking 03,
+unrelated); after restarting it, `make test` passed. The end-to-end
+`make kargo-cluster-demo` passed with `git-server` 03.
