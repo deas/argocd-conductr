@@ -51,7 +51,7 @@ spec:
                 #   repoURL: https://litmuschaos.github.io/litmus-helm/
                 #   namespace: litmus
                 #   targetRevision: "3.14.*"
-                # olm-less: cert-manager via helm (the `local` env brings it in
+                # olm-less: cert-manager via helm (the `kind-olm` env brings it in
                 # through an OLM subscription, see apps/infra/operators)
                 - appName: cert-manager
                   repoURL: https://charts.jetstack.io

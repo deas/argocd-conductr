@@ -11,7 +11,7 @@ global:
 configs:
   params:
     server.insecure: "true"
-    # Apps in any namespace - mirrors sourceNamespaces of the ArgoCD CR on `local`
+    # Apps in any namespace - mirrors sourceNamespaces of the ArgoCD CR on `kind-olm`
     application.namespaces: "sample-argocd"
     applicationsetcontroller.namespaces: "sample-argocd"
     # Required with applicationsetcontroller.namespaces (the operator sets the
@@ -100,7 +100,7 @@ repoServer:
     enabled: true
     serviceMonitor:
       enabled: true
-  # CMP sidecar - mirrors repo.sidecarContainers of the ArgoCD CR on `local`
+  # CMP sidecar - mirrors repo.sidecarContainers of the ArgoCD CR on `kind-olm`
   # (apps/infra/argo-cd/envs/kind-olm/argocd-argocd.yaml)
   extraContainers:
     # Serves the cmp-cluster-env plugin; only the parked OCM `cluster` app
@@ -592,7 +592,7 @@ redis:
 dex:
   enabled: false
 
-# ConfigMaps the `local` env ships via kustomize
+# ConfigMaps the `kind-olm` env ships via kustomize
 # (apps/infra/argo-cd/envs/kind-olm) resp. applies during bootstrap
 # (cluster-env). Rendering them here keeps the helm bootstrap self-contained -
 # the cmp sidecar above envFrom-references cluster-env at pod start.
