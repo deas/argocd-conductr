@@ -259,7 +259,7 @@ make -n cluster-up
 
 Run it without `-n` once you feel confident to get the ball rolling.
 
-The deployment will deploy a [SealedSecret](./apps/infra/private/). It will fail during decryption, because we won't be sharing our key. It is meant to be used with Argo Notifications, so it is not critical for a basic demo. Feel free to introduce your own bootstrap secret.
+The hub needs one out-of-git input: the sealed-secrets key, a `kube-system` Secret at `secret-sealed-secrets.yaml` in the repo root (gitignored). `make cluster-up` refuses to start without it. The [SealedSecrets](./apps/infra/private/) in git are sealed for that key (`assets/kubeseal.pem`), and we won't be sharing it: on a fork, generate your own key pair, replace `assets/kubeseal.pem` and reseal them.
 
 We want lifecycle of things (Create/Destroy) to be as fast as possible. Pulling images can slow things down significantly. Contrary docker a host based solution (such as `k3s`), challenges are harder with `kind`. Make sure to understand your the defails of your painpoints before implementing your solution.
 

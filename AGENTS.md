@@ -139,8 +139,11 @@ are provisioned with `jdx/mise-action`.
 ## Secrets
 
 Prefer **Sealed Secrets** (`kubeseal`, cert at `assets/kubeseal.pem`); **SOPS**
-with `age`/GPG is also supported (`tools/gen-keys.sh`). Out-of-git bootstrap
-secrets are applied from `keys/bootstrap.yaml` (gitignored). Never commit
+with `age`/GPG is also supported (`tools/gen-keys.sh`). The hub's one
+out-of-git input is the sealed-secrets key, `secret-sealed-secrets.yaml` at
+the repo root (gitignored), applied at bootstrap via `bootstrap_path` in
+`tf/sample-helm.tfvars`; `make cluster-up` refuses to start without it. The
+deprecated install targets read `keys/bootstrap.yaml` instead. Never commit
 plaintext secrets or private keys.
 
 ## Coding principles

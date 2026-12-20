@@ -92,7 +92,12 @@ variable "bootstrap_olm" {
 variable "bootstrap_path" {
   type        = list(string)
   default     = null
-  description = "Path to and additional boostrap manifest. Use this to inject decryption secrets and other resources Argo CD depends on."
+  description = "Paths to additional bootstrap manifests. Use this to inject decryption secrets and other resources Argo CD depends on."
+
+  validation {
+    condition     = alltrue([for path in coalesce(var.bootstrap_path, []) : fileexists(path)])
+    error_message = "A bootstrap_path file is missing (paths are relative to tf/). The hub needs the out-of-git sealed-secrets key at ../secret-sealed-secrets.yaml - see README 'Secrets'."
+  }
 }
 
 #variable "submariner_name" {
