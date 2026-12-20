@@ -111,8 +111,8 @@ This decision determines whether the port preserves the `values.yaml` +
 ## What gets better
 
 - **SOPS is native** (`Kustomization.spec.decryption`; age/PGP/KMS).
-  `apps/infra/private/secret.enc.yaml` works directly and `kustomize-sops` can
-  be dropped from `flake.nix`.
+  `apps/infra/private/secret.enc.yaml` works directly and `kustomize-sops` is
+  not needed.
 - **`tools/validate.sh` becomes correct again** — it is already the right script
   for the wrong tool.
 - Flux **2.8 GA** (2026-02-24, current patch 2.8.8) brought Helm v4 support,

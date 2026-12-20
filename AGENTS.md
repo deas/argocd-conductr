@@ -131,10 +131,9 @@ are provisioned with `jdx/mise-action`.
 
 ## Tooling & environment
 
-- Tool versions are pinned in `.tool-versions` and installed with **`mise`**
-  (`sops`, `tflint`, `opentofu`, `gator`, `kubeconform`, `kustomize`, `yq`,
-  `promtool`, `helm`). A `nix`/`devenv` flake (`flake.nix` + `direnv`) provides
-  `argocd`, `argocd-autopilot`, and `kustomize-sops`.
+- Tool versions are pinned in `.tool-versions` and installed with **`mise`**,
+  the only tool manager (`sops`, `tflint`, `opentofu`, `gator`, `kubeconform`,
+  `kustomize`, `yq`, `promtool`, `helm`, `argocd`).
 - Languages present: Go (`test/`), Clojure
   (`apps/infra/monitoring-webhook/src/server.clj`, `apps/infra/olmv1`), and Bash.
 
