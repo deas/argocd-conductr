@@ -24,10 +24,6 @@ spec:
                   repoURL: https://prometheus-community.github.io/helm-charts
                   namespace: openshift-user-workload-monitoring
                   targetRevision: "65.1.0" #"45.7.1"
-                - appName: prometheus-blackbox-exporter
-                  repoURL: https://prometheus-community.github.io/helm-charts
-                  namespace: openshift-user-workload-monitoring
-                  targetRevision: "9.1.*"
                 - appName: sealed-secrets
                   repoURL: https://bitnami.github.io/sealed-secrets
                   namespace: kube-system
@@ -36,19 +32,6 @@ spec:
                   repoURL: https://argoproj.github.io/argo-helm
                   namespace: argocd
                   targetRevision: "2.37.7"
-                - appName: argo-image-updater
-                  repoURL: https://argoproj.github.io/argo-helm
-                  namespace: argocd
-                  targetRevision: "0.11.0"
-                - appName: argo-events
-                  repoURL: https://argoproj.github.io/argo-helm
-                  namespace: argocd
-                  targetRevision:
-                    "2.4.8"
-                    #- appName: submariner-operator
-                    #  repoURL: https://submariner-io.github.io/submariner-charts/charts
-                    #  namespace: submariner-operator
-                    #  targetRevision: "0.18.*" # TODO Document targetRevision
                 #  TODO: Bootstrap using quay.io/submariner/subctl:0.18.1
                 - appName: crossplane
                   repoURL: https://charts.crossplane.io/stable
@@ -62,19 +45,10 @@ spec:
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
                   targetRevision: "1.10.8"
-                - appName: external-secrets
-                  repoURL: https://charts.external-secrets.io
-                  namespace: external-secrets
-                  targetRevision: "0.16.*"
                 - appName: gatekeeper
                   repoURL: https://open-policy-agent.github.io/gatekeeper/charts
                   namespace: gatekeeper-system
                   targetRevision: "3.17.*"
-                # In-cluster git remote for quick Argo CD sync experiments
-                - appName: gitea
-                  repoURL: https://dl.gitea.com/charts
-                  namespace: gitea
-                  targetRevision: "12.6.*"
                 #  - appName: cluster-manager
                 #  repoURL: https://open-cluster-management.io/helm-charts
                 #  namespace: open-cluster-management
@@ -96,10 +70,6 @@ spec:
                 #  repoURL: https://piraeus.io/helm-charts
                 #  namespace: snapshot-controller
                 #  targetRevision: "4.0.*"
-                - appName: vault
-                  namespace: vault
-                  repoURL: https://helm.releases.hashicorp.com
-                  targetRevision: "0.30.*"
                 #- appName: vault-secrets-operator
                 #  namespace: openshift-operators
                 #  repoURL: https://helm.releases.hashicorp.com
