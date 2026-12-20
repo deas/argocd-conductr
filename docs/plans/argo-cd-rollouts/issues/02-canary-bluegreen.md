@@ -11,3 +11,17 @@ Add canary / blue-green deployment strategies via Argo Rollouts.
 was taken off the Hub because nothing defined a Rollout; re-add its
 `appName: argo-rollouts` element to `appset-infra-helm.yaml` in every env as
 part of this Ticket.
+
+2026-12-20 — Built: argo-rollouts (chart 2.44.1) is back in every flavor's
+`appset-infra-helm.yaml`, Synced/Healthy on the Hub. Stage `test` adds a canary
+`Rollout` (`simple-rollout`, 4 replicas, setWeight 25 → pause 30s → 50 →
+pause 30s) that takes its pod template from `simple-deployment` via
+`workloadRef`; the Deployment is patched to 0 replicas, so Argo CD and the
+Rollout never fight over it. No traffic router: the canary share follows pod
+counts behind `simple-service`, which keeps vind free of Gateway API (Gateway
+routing is Ticket 04). Blue-green is not done: one strategy per Rollout, and
+canary is the one asked for. Checked: `tools/validate.sh` (kind-helm, vind-helm),
+kubeconform against the Rollout CRD schema, a server-side dry run of the
+stage on the Hub, `make test`. Open: the live rollout in `orders-test` needs
+Kargo on the Hub (`make kargo-setup`, with `GITHUB_USERNAME`/`GITHUB_PAT`) to
+render the stage to the `rendered` branch.

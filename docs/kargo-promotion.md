@@ -52,7 +52,9 @@ what hits the cluster.
   `orders-<stage>`, annotated `kargo.akuity.io/authorized-stage` so the
   matching Stage's `argocd-update` step may act on it.
 - `apps/apps/orders/stages/test|prod` — per-stage overlays (namespace
-  `orders-<stage>`, `STAGE` env var, prod runs 2 replicas). The app's
+  `orders-<stage>`, `STAGE` env var, prod runs 2 replicas; test runs the
+  pods as a canary Argo `Rollout`, 4 replicas, 25% → 50% → 100% with timed
+  pauses, from the Deployment's template). The app's
   `envs/kind` class overlay is the non-Kargo path and stays under `envs/`.
 
 A promotion runs `promo-process`: clone the Freight's commit (`./src`) and

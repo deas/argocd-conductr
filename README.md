@@ -141,13 +141,14 @@ fresh `make cluster-up` brings up Synced and Healthy:
 - Gatekeeper with the gatekeeper-library
 - kube-prometheus-stack, grafana-operator and metrics-server
 - reflector
+- Argo Rollouts: `orders` runs as a canary Rollout in stage `test`
 
 **Experiments** on the hub:
 
 - Kargo promotion pipelines — per-app Rendered Configs and whole-env
   promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
 
-Charts and overlays for more components (Argo Rollouts, Loki, crossplane,
+Charts and overlays for more components (Loki, crossplane,
 kro, OCM/Submariner, Velero, Vault, …) live in [`apps/infra`](./apps/infra);
 they come back to the hub with a claimed Ticket in [`docs/plans`](./docs/plans).
 
