@@ -1,6 +1,6 @@
 # 08 — kind-olm's tracked tfvars assume this machine's registry caches
 
-Status: claimed @claude
+Status: done — option 1, caches moved out
 Blocked by: none
 
 **What to build:** `make cluster-olm-up` works on a machine without
@@ -22,5 +22,18 @@ Options, for a human to pick:
    changing the patches recreates the cluster on its next apply.
 2. Keep them: kind-olm is tied to its owner's machine. Document that.
 
-- [ ] The chosen option is in place; if 1, a live `make cluster-olm-up`
+- [x] The chosen option is in place; if 1, a live `make cluster-olm-up`
       without caches gets every app Synced/Healthy.
+
+## Comments
+
+2026-12-20 — Decided: option 1. `terraform-batman.tfvars` sets no
+`containerd_config_patches`; a comment there points at the opt-in
+(`tf/terraform.tfvars`, example in `tf/sample.tfvars`). README and AGENTS.md
+updated. Checked live: `make cluster-olm-up` replaced the cluster. The new
+node's containerd has no registry mirrors, so it pulled every image straight
+from the registries, and all 20 apps were Synced/Healthy about 3.5 min after
+the Gitea switch (Grafana's datasources briefly Degraded until its instance
+was ready). The same fresh cluster also showed olm-operators 04 (no
+`cluster-manager` CSV or OCM CRD), 07 (empty `argocd-tls-certs-cm`) and
+git-server 04 (the root app on a new push in 2s, no hard refresh).
