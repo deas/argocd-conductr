@@ -1,0 +1,23 @@
+# 05 — kind-olm's cert-manager lags the Hub's by six minor versions
+
+Status: ready-for-human
+Blocked by: none
+
+**What to build:** kind-olm runs a cert-manager close to the Hub's, or the
+gap is an accepted part of the OLM flavor.
+
+kind-olm gets cert-manager from OLM (`stable` channel on operatorhubio);
+the Hub gets it from the jetstack chart. Seen on 2026-12-20: kind-olm runs
+`cert-manager.v1.16.5`, the newest that channel offers, while the Hub pins
+`v1.22.0`. Both flavors share the `kind` class overlays, so anything that
+needs a newer cert-manager works on the Hub and fails only on kind-olm.
+
+Options, for a human to pick:
+
+1. Accept it: OLM is the point of the flavor, and the channel is what
+   OpenShift users get. Document the gap.
+2. Install cert-manager through the jetstack chart on kind-olm too, as the
+   Hub does, and drop the OLM Subscription.
+3. Use another catalog or channel that carries a current cert-manager.
+
+- [ ] The chosen option is in place, and `tools/validate.sh kind-olm` passes.
