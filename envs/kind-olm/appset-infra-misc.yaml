@@ -17,8 +17,8 @@ spec:
                   revision: wip
                 - appName: gatekeeper-library
                   revision: wip
-                - appName: ocm-policy-framework
-                  revision: wip
+                # No ocm-policy-framework: its propagator needs the OCM hub's APIs
+                # (ManagedCluster, ...), which only a ClusterManager brings (multi-cluster-ocm 04)
                 # Gated: Kargo's cluster-test stage promotes it (docs/kargo-promotion.md)
                 - appName: reflector
                   revision: stage/cluster-test
