@@ -1,7 +1,7 @@
 # 03 — The workload cluster reads its Gate from Gitea via the Gateway
 
 Status: ready-for-agent
-Blocked by: 02
+Blocked by: 02 (and promotion-gitops 06 for the end-to-end check)
 
 **What to build:** with the Hub and Kargo on Gitea, whole-env promotion still
 reaches the workload cluster: it reads `stage/cluster-prod` from the Hub's
