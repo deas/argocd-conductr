@@ -1,6 +1,6 @@
 # 02 — Prometheus takes too long to come up
 
-Status: needs-info — what looks slow: the pod, the first data, or the Baseline?
+Status: wontfix — fine as is for now; no slow step found in Prometheus
 Blocked by: none
 
 Prometheus takes too long to come up — investigate.
@@ -19,3 +19,6 @@ slow step in Prometheus itself; the ~2.5 minutes are cluster bootstrap and sync
 order. The slow part may be elsewhere: dashboards stay sparse until `rate()`
 windows fill (5m at a 30s scrape interval), and the Baseline waits for pending
 alerts to clear (up to 20m).
+
+2026-12-20 — Closed at the user's call: fine as is for now. Reopen with a
+concrete symptom (which cluster, what looked slow).
