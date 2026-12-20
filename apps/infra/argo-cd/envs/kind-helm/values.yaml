@@ -601,11 +601,10 @@ redis:
     enabled: true
     serviceMonitor:
       enabled: true
+# No SSO until auth-security ticket 01 is claimed (its metrics target was
+# down forever, firing TargetDown).
 dex:
-  metrics:
-    enabled: true
-    serviceMonitor:
-      enabled: true
+  enabled: false
 
 # ConfigMaps the `local` env ships via kustomize
 # (apps/infra/argo-cd/envs/kind-olm) resp. applies during bootstrap

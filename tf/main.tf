@@ -32,6 +32,31 @@ EOT
   bootstrap_path       = concat(var.bootstrap_path != null ? var.bootstrap_path : [], local.argo_bootstrap_files)
 }
 
+# kubeadm binds control-plane metrics to 127.0.0.1; Prometheus needs them on
+# the node IP or its TargetDown alerts fire forever (kubeadm v1beta3 maps).
+locals {
+  control_plane_metrics_patches = [
+    <<-EOF
+    kind: ClusterConfiguration
+    controllerManager:
+      extraArgs:
+        bind-address: "0.0.0.0"
+    scheduler:
+      extraArgs:
+        bind-address: "0.0.0.0"
+    etcd:
+      local:
+        extraArgs:
+          listen-metrics-urls: "http://0.0.0.0:2381"
+    EOF
+    ,
+    <<-EOF
+    kind: KubeProxyConfiguration
+    metricsBindAddress: "0.0.0.0:10249"
+    EOF
+  ]
+}
+
 # The Argo CD server's NodePort, published on the host port `make apply` kept
 # for this checkout and workspace (tools/argocd-port), never a fixed one.
 locals {
@@ -60,7 +85,7 @@ resource "kind_cluster" "default" {
       role                   = "control-plane"
       labels                 = { "submariner.io/gateway" = true }
       image                  = var.kind_cluster_image
-      kubeadm_config_patches = var.kubeadm_config_patches
+      kubeadm_config_patches = concat(local.control_plane_metrics_patches, var.kubeadm_config_patches)
       dynamic "extra_mounts" {
         for_each = var.extra_mounts
         content {
