@@ -1,6 +1,6 @@
 # 07 — The Workload Cluster rolls back after a Hub rebuild
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 
 **What to build:** after a Hub rebuild on its in-cluster Gitea, the Workload
@@ -27,8 +27,13 @@ Options, for a human to pick:
    GitHub's copies: no rollback to old content, but a fresh Hub then serves
    unpromoted changes on `cluster-prod`.
 
-- [ ] The chosen behaviour is documented in the README (Choosing the Hub's
+- [x] The chosen behaviour is documented in the README (Choosing the Hub's
       git server) and docs/kargo-promotion.md.
-- [ ] A Hub rebuild with the Workload Cluster up shows that behaviour live.
+- [x] A Hub rebuild with the Workload Cluster up shows that behaviour live.
 
 ## Comments
+
+2026-12-20 — Decided: option 1, accept it. Documented in the README
+(Choosing the Hub's git server) and docs/kargo-promotion.md (Running it).
+Seen live the same day: after the networking 03 rebuild, the workload
+cluster ran APP_VERSION 4 from GitHub's `stage/cluster-prod`.

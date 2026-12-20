@@ -215,6 +215,14 @@ the hub's node (`argocd-conductr-helm-control-plane:30300`), which every
 container and pod on the `kind` network resolves. The shard sends Gitea's
 login over plain http, as the hub's Kargo does.
 
+Gitea is the disposable fast loop: its repos live on the hub, so a hub
+rebuild starts it empty and `make gitea-push` copies `rendered` and
+`stage/*` from GitHub, which Kargo on Gitea never writes. Promotions
+therefore reset to GitHub's copies, and the workload cluster runs what
+GitHub's `stage/cluster-prod` holds until the next promotion (`make
+kargo-cluster-demo`). After a hub rebuild, run `make kargo-setup` and
+`make kargo-connect` again.
+
 ```sh
 make kargo-cluster-demo
 ```
