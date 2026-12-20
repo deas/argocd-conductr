@@ -17,11 +17,9 @@ provider — see the finding). Instead:
 2. Its kubeconfig is exported to `tf/argocd-conductr-vind-config`
    (a stable published host port, `insecure-skip-tls-verify`).
 3. **OpenTofu consumes it in external-cluster mode**: `tf/vind-helm.tfvars`
-   sets `kubeconfig_path`, so `kind_cluster.default` is `count=0`, the providers'
-   `host` attrs go null, and they fall back to env vars. Note the three providers
-   read *different* env vars (see the note in `tf/providers.tf`): `kubernetes`
-   and `helm` read `KUBE_CONFIG_PATH`, `kubectl` reads `KUBECONFIG` — `vind.sh`
-   exports both. Tofu then installs the same helm-flavor Argo CD stack as on kind.
+   sets `kubeconfig_path`, so `kind_cluster.default` is `count=0` and the
+   `kubernetes`, `helm` and `kubectl` providers all read that kubeconfig
+   (`tf/providers.tf`). Tofu then installs the same helm-flavor Argo CD stack as on kind.
 
 `tools/vind.sh` orchestrates all three steps.
 

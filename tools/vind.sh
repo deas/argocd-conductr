@@ -6,7 +6,7 @@
 #   up         create the vind cluster, export its kubeconfig to
 #              tf/<name>-config, then reconcile the helm-flavor Argo CD stack
 #              onto it via the OpenTofu module in external-cluster mode
-#              (kubeconfig_path => kind_cluster count=0, providers use KUBECONFIG)
+#              (kubeconfig_path => kind_cluster count=0)
 #   kubeconfig (re)export the vind kubeconfig to tf/<name>-config and print its path
 #   down       remove the tofu-tracked resources from state, delete the vind
 #              cluster, drop the exported kubeconfig
@@ -41,12 +41,8 @@ up)
   tofu workspace select -or-create "$workspace"
   # External-cluster mode: single-pass apply (kind_cluster is count=0, so the
   # two-pass '-target=kind_cluster.default' dance in tf/Makefile is a no-op).
-  # With host attrs null the providers fall back to env vars - and they each read
-  # a *different* one (see the note in tf/providers.tf): the kubernetes and helm
-  # providers read KUBE_CONFIG_PATH, the kubectl provider reads KUBECONFIG. Export
-  # both so all three reach the vind cluster instead of localhost.
-  KUBECONFIG="$kubeconfig" KUBE_CONFIG_PATH="$kubeconfig" \
-    tofu apply -var-file="$tfvars" -auto-approve
+  # The providers read the kubeconfig from kubeconfig_path (tf/providers.tf).
+  tofu apply -var-file="$tfvars" -var kubeconfig_path="$kubeconfig" -auto-approve
   ;;
 kubeconfig)
   export_kubeconfig

@@ -31,10 +31,6 @@ terraform {
       source  = "alekc/kubectl"
       version = ">= 2.1.0"
     }
-    # kustomization = {
-    # source  = "kbst/kustomization"
-    # version = ">= 0.9.6"
-    # }
   }
 }
 

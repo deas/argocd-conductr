@@ -3,13 +3,13 @@
 # Instead of a kind node, the substrate is a "vcluster standalone" running in
 # Docker (a KinD alternative, see docs/vind.md). We point the OpenTofu module
 # at that cluster in EXTERNAL-CLUSTER mode: kubeconfig_path is set, so
-# kind_cluster.default is count=0 and the k8s/helm/kubectl providers fall back
-# to the KUBECONFIG env (tools/vind.sh exports it to tf/argocd-conductr-vind-config).
+# kind_cluster.default is count=0 and the k8s/helm/kubectl providers read that
+# kubeconfig (tools/vind.sh writes it to tf/argocd-conductr-vind-config).
 #
 # Driven by tools/vind.sh (make vind-up / vind-down):
 #   vcluster create ... --driver docker
 #   tofu workspace select -or-create vind
-#   KUBECONFIG=<vind kubeconfig> tofu apply -var-file=vind-helm.tfvars
+#   tofu apply -var-file=vind-helm.tfvars -var kubeconfig_path=<vind kubeconfig>
 #
 # NOTE: terraform.tfvars is auto-loaded first (bootstrap_path, proxies, ...);
 # the values below override it for this flavor.
@@ -29,8 +29,7 @@ bootstrap_olm  = false # override terraform.tfvars (it defaults the olm flavor o
 export_submariner_broker_secret = false
 
 # External-cluster mode: use the vind kubeconfig instead of creating a kind node.
-# Relative to the tf/ module dir; tools/vind.sh writes it here and also exports
-# KUBECONFIG to the same file for the providers. Covered by tf/.gitignore (*-config).
+# Relative to the tf/ module dir; tools/vind.sh writes it here. Covered by tf/.gitignore (*-config).
 kubeconfig_path   = "argocd-conductr-vind-config"
 kind_cluster_name = "argocd-conductr-vind" # inert here (kind_cluster count=0), for labelling only
 

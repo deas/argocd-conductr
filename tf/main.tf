@@ -1,13 +1,15 @@
+# Tofu installs the same cilium Argo CD later takes over: the chart and version
+# from the flavor's appset element, the values from the files Argo CD syncs.
 locals {
-  kind_cluster_name = var.kind_cluster_name != null ? var.kind_cluster_name : null
-  version_env       = var.argo_env != null ? var.argo_env : "kind-olm"
-  # argo_env          = var.argo_env ? var.argo_env : "local"
-  # cilium's version and values come from the hub's appset, so tofu and Argo CD agree
-  cilium_app     = try([for app in yamldecode(file(var.cilium_appset_path))["spec"]["generators"][0]["matrix"]["generators"][0]["list"]["elements"] : app if app.appName == var.cilium_name][0], null)
-  cilium_version = try(local.cilium_app["targetRevision"], null)
-  cilium_enabled = local.cilium_version != null
-  cilium_values = try([
-    file("../apps/infra/cilium/envs/${local.version_env}/values.yaml"),
+  cilium_enabled = var.cilium_appset_path != null
+  cilium_app = local.cilium_enabled ? one([
+    for app in yamldecode(file(var.cilium_appset_path)).spec.generators[0].matrix.generators[0].list.elements :
+    app if app.appName == "cilium"
+  ]) : null
+  cilium_values = [
+    file("${path.module}/../apps/infra/cilium/values.yaml"),
+    file("${path.module}/../apps/infra/cilium/envs/kind/values.yaml"),
+    # No ServiceMonitor CRDs yet at bootstrap
     yamlencode({
       "hubble" = {
         "metrics" = {
@@ -17,8 +19,8 @@ locals {
         "relay" = { "prometheus" = { "serviceMonitor" = { "enabled" = false } } }
       }
     })
-  ], [])
-  argocd_chart_version = try(yamldecode(file("${path.module}/../envs/${local.version_env}/app-argo-cd.yaml")).spec.sources[0].targetRevision, null)
+  ]
+  argocd_chart_version = try(yamldecode(file("${path.module}/../envs/${var.argo_env}/app-argo-cd.yaml")).spec.sources[0].targetRevision, null)
   broker_secret_get = length(var.broker_secret_get) > 0 ? var.broker_secret_get : ["sh", "-c", format(<<EOT
 "%s/tools/get-secret.sh"
 EOT
@@ -27,8 +29,10 @@ EOT
 "%s/tools/get-ocm-bs.sh"
 EOT
   , abspath(path.module))]
-  argo_bootstrap_files = [for f in tolist(fileset(path.module, "../apps/infra/argo-cd/envs/${local.version_env}/configmap-**.yaml")) : format("%s/%s", abspath(path.module), f)]
-  bootstrap_path       = concat(var.bootstrap_path != null ? var.bootstrap_path : [], local.argo_bootstrap_files)
+  argo_bootstrap_files = [for f in tolist(fileset(path.module, "../apps/infra/argo-cd/envs/${var.argo_env}/configmap-**.yaml")) : format("%s/%s", abspath(path.module), f)]
+  # Applied before the root app: the out-of-git inputs plus the flavor's
+  # configmaps Argo CD needs at start
+  bootstrap_manifests = concat(var.bootstrap_path, local.argo_bootstrap_files)
 }
 
 # kubeadm binds control-plane metrics to 127.0.0.1; Prometheus needs them on
@@ -66,7 +70,7 @@ locals {
 }
 
 resource "kind_cluster" "default" {
-  name           = local.kind_cluster_name
+  name           = var.kind_cluster_name
   count          = var.kubeconfig_path == null ? 1 : 0
   wait_for_ready = !local.cilium_enabled
   lifecycle {
@@ -135,7 +139,7 @@ data "external" "ocm_bootstrap" {
   program    = local.ocm_bootstrap_get
   depends_on = [module.argocd_helm]
   query = {
-    context   = local.kind_cluster_name
+    context   = var.kind_cluster_name
     sa        = "cluster-bootstrap"
     namespace = "open-cluster-management"
     timeout   = "300"
@@ -275,7 +279,7 @@ module "argocd_olm" {
     yaml_body    = file("${path.module}/../apps/infra/argo-cd-operator/base/subscription-argo-cd-operator.yaml")
     crd_dep_hack = data.kubernetes_resource.subscription_crd[0].object.metadata.name
   }
-  bootstrap_path   = local.bootstrap_path
+  bootstrap_path   = local.bootstrap_manifests
   cluster_manifest = var.env != null ? templatefile("${path.module}/../envs/app-root.tmpl.yaml", { env = var.env }) : null
   additional_keys  = var.additional_keys
   # Beware of module level deps! Breads dynamic module internal bits (e.g. for_each) 
@@ -296,7 +300,7 @@ module "argocd_helm" {
     var.env != null ? file("${path.module}/../apps/infra/argo-cd/envs/${var.argo_env}/values.yaml") : "",
     file("${path.module}/../apps/infra/argo-cd/bootstrap-override-values.yaml")
   ]
-  bootstrap_path   = local.bootstrap_path
+  bootstrap_path   = local.bootstrap_manifests
   cluster_manifest = var.env != null ? templatefile("${path.module}/../envs/app-root.tmpl.yaml", { env = var.env }) : null
   additional_keys  = var.additional_keys
   # Keep the flux bits around for reference - for the moment
@@ -330,12 +334,18 @@ module "coredns" {
 # Bare minimum to get CNI up here (Won't work via argocd)
 resource "helm_release" "cilium" {
   count      = local.cilium_enabled ? 1 : 0
-  name       = var.cilium_name
-  repository = try(local.cilium_app["repoURL"], null)
+  name       = "cilium"
+  repository = local.cilium_app.repoURL
   chart      = "cilium"
-  version    = local.cilium_version
+  version    = local.cilium_app.targetRevision
   namespace  = "kube-system"
   values     = local.cilium_values
+  lifecycle {
+    precondition {
+      condition     = local.cilium_app != null
+      error_message = "cilium_appset_path has no cilium element: set it to an appset that pins cilium, or to null for no cilium."
+    }
+  }
 }
 
 # LoadBalancer Services on kind: our preference is cloud-provider-kind

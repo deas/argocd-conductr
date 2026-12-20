@@ -1,4 +1,5 @@
-env = "kind-olm"
+env               = "kind-olm"
+kind_cluster_name = "argocd-conductr"
 # dns_hosts = { "192.168.1.121" = "proxy.local" }
 # kubeconfig_path = "/home/deas/.kube/config"
 bootstrap_path     = ["../secret-sealed-secrets.yaml"]

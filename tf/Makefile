@@ -136,9 +136,3 @@ run-registry: ## Run docker registry (host port kept in tf/.registry-port; push 
 	docker run -d --name registry --restart=always --net=kind \
     	-p 127.0.0.1:$$(../tools/host-port .registry-port):5000 registry:2
 	@echo "registry: push to localhost:$$(cat .registry-port)/<image>; the nodes pull it as localhost:5000/<image>"
-
-.PHONY: show-connections
-show-connections: ## Show submariner/ocm connections
-	KUBECONFIG="argocd-conductr-config:examples/generic/argocd-conductr-spoke-config" subctl show connections
-	KUBECONFIG="argocd-conductr-config:examples/generic/argocd-conductr-spoke-config" kubectl --context kind-argocd-conductr get managedcluster
-

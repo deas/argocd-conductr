@@ -6,8 +6,9 @@ variable "env" {
 
 variable "argo_env" {
   type        = string
-  description = "The ArgoCD environment key to use to kickoff the ArgoCD deployments. May be shared across clusters."
+  description = "The bootstrap flavor (kind-helm or kind-olm): picks Argo CD's chart version, values or CR, and bootstrap configmaps. May be shared across clusters."
   default     = "kind-olm"
+  nullable    = false
 }
 
 variable "pod_subnet" {
@@ -34,8 +35,7 @@ variable "argocd_install" {
 
 variable "kind_cluster_name" {
   type        = string
-  description = "Cluster name"
-  default     = "argocd-conductr"
+  description = "The kind cluster's name; each workspace's tfvars set their own"
 }
 
 variable "export_submariner_broker_secret" {
@@ -91,31 +91,20 @@ variable "bootstrap_olm" {
 }
 variable "bootstrap_path" {
   type        = list(string)
-  default     = null
+  default     = []
+  nullable    = false
   description = "Paths to additional bootstrap manifests. Use this to inject decryption secrets and other resources Argo CD depends on."
 
   validation {
-    condition     = alltrue([for path in coalesce(var.bootstrap_path, []) : fileexists(path)])
+    condition     = alltrue([for path in var.bootstrap_path : fileexists(path)])
     error_message = "A bootstrap_path file is missing (paths are relative to tf/). The hub needs the out-of-git sealed-secrets key at ../secret-sealed-secrets.yaml - see README 'Secrets'."
   }
 }
 
-#variable "submariner_name" {
-#  type        = string
-#  default     = "submariner-operator"
-#  description = "Submariner ArgoCD application name where we create the Submariner linked its Broker"
-#}
-
-variable "cilium_name" {
-  type        = string
-  description = "Cilium ArgoCD application name in case we are using ArgoCD managed Cilium"
-  default     = "cilium"
-}
-
 variable "cilium_appset_path" {
   type        = string
-  description = "Path to the ArgoCD ApplicationSet to look up the Cilium Application. This is how we choose if we want the Cilium CNI in kind"
-  default     = null # "envs/kind-olm/appset-infra-helm.yaml"
+  description = "The appset whose cilium element pins the chart, e.g. ../envs/kind-helm/appset-infra-helm.yaml. Set: kind gets cilium instead of kindnet. null: no cilium."
+  default     = null
 }
 
 variable "containerd_config_patches" {
