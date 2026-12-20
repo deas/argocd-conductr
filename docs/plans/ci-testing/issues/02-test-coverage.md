@@ -12,3 +12,7 @@ Improve unit / integration test coverage — first: an executable Baseline check
 Synced + Healthy and no Prometheus alert fires except `Watchdog`; run with
 `make test` after `make cluster-up`. Replaces the manual snapshots. Needs a
 live cluster, so not a Lane task.
+
+2026-12-20 — Specced as the `baseline-check` Plan
+([spec](../../baseline-check/spec.md), ready-for-agent). This Ticket is resolved
+when that ships.
