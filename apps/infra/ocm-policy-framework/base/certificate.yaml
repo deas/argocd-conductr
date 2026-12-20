@@ -1,0 +1,18 @@
+# The propagator's webhook cert, which OpenShift's service CA would issue
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: selfsigned
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: propagator-webhook-server-cert
+spec:
+  secretName: propagator-webhook-server-cert
+  dnsNames:
+    - propagator-webhook-service.open-cluster-management-hub.svc
+  issuerRef:
+    name: selfsigned
