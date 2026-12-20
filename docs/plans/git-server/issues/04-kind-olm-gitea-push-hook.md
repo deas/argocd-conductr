@@ -1,6 +1,6 @@
 # 04 — kind-olm's Gitea push hook does not refresh its Argo CD
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** a `make gitea-push HUB_CLUSTER=argocd-conductr` reaches
