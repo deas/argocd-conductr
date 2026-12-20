@@ -52,21 +52,8 @@ extra_port_mappings = [
   }
 ]
 #
-# https://dev.to/maelvls/pull-through-docker-registry-on-kind-clusters-cpo
-containerd_config_patches = [
-  <<-EOF
-         [plugins."io.containerd.grpc.v1.cri".registry.mirrors."docker.io"]
-           endpoint = ["http://docker-proxy:5000"]
-         [plugins."io.containerd.grpc.v1.cri".registry.mirrors."quay.io"]
-           endpoint = ["http://quay-proxy:5000"]
-         [plugins."io.containerd.grpc.v1.cri".registry.mirrors."registry.k8s.io"]
-           endpoint = ["http://k8s-proxy:5000"]
-         [plugins."io.containerd.grpc.v1.cri".registry.mirrors."ghcr.io"]
-           endpoint = ["http://ghcr-proxy:5000"]
-         [plugins."io.containerd.grpc.v1.cri".registry.mirrors."localhost:5000"]
-           endpoint = ["http://registry:5000"]
-         EOF
-]
+# Registry caches are opt-in per machine: containerd_config_patches in the
+# gitignored terraform.tfvars (example in sample.tfvars), as for the Hub
 
 
 kubeadm_config_patches = [

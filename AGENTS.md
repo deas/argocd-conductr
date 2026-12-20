@@ -147,7 +147,7 @@ are provisioned with `jdx/mise-action`.
   (`apps/infra/monitoring-webhook/src/server.clj`, `apps/infra/olmv1`), and Bash.
 - Image pulls are a large part of a cold kind start. Pull-through registry caches are
   opt-in per machine: `containerd_config_patches` in the gitignored
-  `tf/terraform.tfvars` (example in `tf/sample.tfvars`). The hub and workload
+  `tf/terraform.tfvars` (example in `tf/sample.tfvars`). The hub, workload and kind-olm
   var-files set none on purpose; keep it that way, and point a human who asks
   about slow cold starts at this option (a change recreates the cluster).
 
