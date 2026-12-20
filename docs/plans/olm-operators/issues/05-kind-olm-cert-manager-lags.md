@@ -1,6 +1,6 @@
 # 05 — kind-olm's cert-manager lags the Hub's by six minor versions
 
-Status: claimed @claude
+Status: done — option 1, accepted
 Blocked by: none
 
 **What to build:** kind-olm runs a cert-manager close to the Hub's, or the
@@ -20,4 +20,13 @@ Options, for a human to pick:
    Hub does, and drop the OLM Subscription.
 3. Use another catalog or channel that carries a current cert-manager.
 
-- [ ] The chosen option is in place, and `tools/validate.sh kind-olm` passes.
+- [x] The chosen option is in place, and `tools/validate.sh kind-olm` passes.
+
+## Comments
+
+2026-12-20 — Decided: option 1, accept it. Documented next to the
+Subscription (the `operators` chart's `kind` values) and in AGENTS.md (the
+kind-olm status paragraph): kind-olm's OLM operators follow their channels
+and can trail the Hub's charts, so anything the flavors share must work on
+both. Seen live the same day: every kind-olm app Synced/Healthy on
+cert-manager v1.16.5.

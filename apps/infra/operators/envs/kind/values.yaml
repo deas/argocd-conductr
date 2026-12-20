@@ -25,6 +25,9 @@ subscriptions:
   #  channel: alpha
   #  source: operatorhubio-catalog
   #  sourceNamespace: openshift-operator-lifecycle-manager
+  # The newest on this channel can trail the Hub's jetstack chart by minor
+  # versions (2026-12-20: v1.16.5 here, v1.22.0 there) - accepted, getting
+  # operators from OLM is this flavor's point (olm-operators 05)
   - name: cert-manager
     namespace: openshift-operators
     channel: stable

@@ -63,6 +63,9 @@ with `kind-helm` and validated statically (`tools/validate.sh kind-olm` in
 CI). It was last verified live on 2026-12-20 (`make cluster-olm-up`, on its
 own Gitea: every app Synced/Healthy); the Baseline is Hub-only (it expects the
 helm release's `argo-cd-argocd-server`, the operator's is `argocd-server`).
+Its OLM operators follow their catalog channels and can trail the Hub's
+charts: cert-manager on kind-olm is v1.16.5, on the Hub v1.22.0 (accepted, so
+anything shared must work on both).
 
 The olm-less `kind-helm` env replaces the OLM-provided operators of
 `kind-olm` with helm charts (argo-cd chart instead of the ArgoCD CR,
