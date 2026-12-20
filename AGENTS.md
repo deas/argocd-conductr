@@ -109,7 +109,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | --- | --- |
 | `make` | List available targets (root `Makefile`) |
 | `make cluster-up` | Bring up the default hub cluster (helm) - wraps OpenTofu in `tf/` |
-| `make cluster-workload-up` | Bring up the second "workload" cluster (pull model) |
+| `make cluster-workload-up` | Bring up the second "workload" cluster (pull model), from the same `GIT_SERVER` as the hub |
 | `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
 | `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |

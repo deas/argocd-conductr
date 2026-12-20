@@ -208,10 +208,12 @@ drift.
 
 ### Running it
 
-The workload cluster cannot reach the hub's in-cluster Gitea yet
-(`git-server` Ticket 03), so run this pipeline on a Hub that reads GitHub:
-`make cluster-up GIT_SERVER=github`, or `make gitops-switch TO=github` on a
-running one.
+On the default git server, the hub's in-cluster Gitea, the workload
+cluster reads `stage/cluster-prod` from it too: `make cluster-workload-up`
+takes the same `GIT_SERVER` as `make cluster-up`, and Gitea's one URL names
+the hub's node (`argocd-conductr-helm-control-plane:30300`), which every
+container and pod on the `kind` network resolves. The shard sends Gitea's
+login over plain http, as the hub's Kargo does.
 
 ```sh
 make kargo-cluster-demo

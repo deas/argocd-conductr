@@ -346,6 +346,12 @@ push hook that tells Argo CD about each push, and Gitea's `rendered` branch
 (seeded from GitHub). Gitea's repos live on the cluster, so a rebuild starts
 it empty.
 
+`make cluster-workload-up` takes the same `GIT_SERVER`: on Gitea, the
+workload cluster reads the Hub's Gitea at
+`http://argocd-conductr-helm-control-plane:30300/…`, the Hub node's name,
+which every container and pod on the `kind` network resolves. Argo CD and
+Kargo on both clusters use that one URL.
+
 For another server, push first with `make gitops-push PUSH_URL=… REPO_URL=…`
 (the URLs rewritten to `REPO_URL`, what Argo CD reads), then
 `make cluster-up GIT_SERVER=<REPO_URL>`, or `make gitops-switch TO=<REPO_URL>`
