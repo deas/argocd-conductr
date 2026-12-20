@@ -283,6 +283,8 @@ server:
     enabled: false
   service:
     type: NodePort # LoadBalancer
+    # The port tf/main.tf publishes on the host (the chart defaults to 30080)
+    nodePortHttp: 31080
 
 notifications:
   secret:
