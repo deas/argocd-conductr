@@ -1,6 +1,6 @@
 # 08 — A stale `orders-kargo` app runs on the Hub
 
-Status: claimed @claude
+Status: done
 Blocked by: none
 
 **What to build:** the Hub runs only the Rendered Configs of real Kargo
@@ -25,6 +25,15 @@ too. A push to GitHub's `rendered` needs a human's OK.
 The `rendered/` tree on `wip` is a stale seed that `rendered-apps` does not
 read. Whether to delete it too is out of scope.
 
-- [ ] `rendered` on Gitea and on GitHub no longer has `rendered/apps/orders/kargo`.
-- [ ] The Hub has no `orders-kargo` app and no `orders` namespace.
-- [ ] `make test` (the Baseline) passes.
+- [x] `rendered` on Gitea and on GitHub no longer has `rendered/apps/orders/kargo`.
+- [x] The Hub has no `orders-kargo` app and no `orders` namespace.
+- [x] `make test` (the Baseline) passes.
+
+## Comments
+
+2026-12-20 — Done. Deleted the folder on `rendered` with a separate commit
+on each server: Gitea 2804511, GitHub 30883e9, so GitHub got only the
+deletion and not Gitea's newer renders. After an appset refresh,
+`rendered-apps` pruned `orders-kargo` and its `orders` namespace within
+about 10s. `orders-test` and `orders-prod` kept their pins and stayed
+Synced/Healthy, and `make test` passed (20 of 20).
