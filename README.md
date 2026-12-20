@@ -342,9 +342,11 @@ make gitops-switch TO=github    # back to GitHub (TO=gitea to return)
 (`wip`, named in `envs/`), through a temporary clone in which every repo URL
 under `envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
 checkout and GitHub keep the GitHub URL. On first use it creates the repo, a
-push hook that tells Argo CD about each push, and Gitea's `rendered` branch
-(seeded from GitHub). Gitea's repos live on the cluster, so a rebuild starts
-it empty.
+push hook that tells Argo CD about each push, and Gitea's `rendered` and
+`stage/*` branches (seeded from GitHub). Gitea's repos live on the cluster, so
+a rebuild starts it empty, and Kargo's branches start again from GitHub's
+copies: the Workload Cluster then runs what GitHub's `stage/cluster-prod`
+holds until the next promotion (promotion-gitops 07).
 
 `make cluster-workload-up` takes the same `GIT_SERVER`: on Gitea, the
 workload cluster reads the Hub's Gitea at
