@@ -1,6 +1,6 @@
 # 07 — kind-olm's ArgoCD CR carries an expired placeholder certificate
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** kind-olm's Argo CD trusts no stale TLS certificate.
