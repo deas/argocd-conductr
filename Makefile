@@ -43,19 +43,21 @@ target:
 # directly. See tf/Makefile for the underlying `apply`/`quick-destroy` engine.
 
 .PHONY: cloud-provider-kind
-cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by all kind clusters here)
-	./tools/cloud-provider-kind
+cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by all kind clusters here); CLUSTER=<name> restarts one older than that cluster
+	./tools/cloud-provider-kind $(CLUSTER)
 
 .PHONY: cluster-up
-cluster-up: cloud-provider-kind ## Bring up the default hub cluster (helm flavor), reading GIT_SERVER (gitea by default, github or a repo URL)
+cluster-up: ## Bring up the default hub cluster (helm flavor), reading GIT_SERVER (gitea by default, github or a repo URL)
 	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
 	cd tf && tofu workspace select default && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply
+	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-helm
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub ; fi
 
 .PHONY: cluster-workload-up
-cluster-workload-up: cloud-provider-kind ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
+cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
 	case "$(GIT_SERVER)" in github) url="" ;; gitea) url=$$(tools/gitea url) ;; *) url="$(GIT_SERVER)" ;; esac ; \
 	cd tf && tofu workspace select -or-create workload && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply TFVARS=workload.tfvars
+	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-workload
 
 .PHONY: cluster-down
 cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state)
