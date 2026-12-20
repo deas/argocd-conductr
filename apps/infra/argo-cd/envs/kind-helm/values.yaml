@@ -288,15 +288,10 @@ server:
   #  extraArgs:
   #    - --insecure
   #  configManagementPlugins: |
+  # On kind the server is reached through the published NodePort; the old
+  # hosts/paths keys (an OpenShift crc hostname) were ignored by the chart.
   ingress:
-    enabled: true
-    # ingressClassName: nginx
-    hosts:
-      - argocd-server.apps-crc.testing
-    paths:
-      - /
-    annotations:
-      route.openshift.io/termination: edge
+    enabled: false
   service:
     type: NodePort # LoadBalancer
 

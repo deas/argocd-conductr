@@ -13,7 +13,7 @@ set -o errexit -o nounset -o pipefail
 readonly ENV_NAME=${1:-kind-helm}
 readonly ENV_DIR="envs/${ENV_NAME}"
 readonly CLASS=kind
-readonly KUBE_VERSION=1.31.0
+readonly KUBE_VERSION=1.36.4
 # Capabilities a live hub has, so charts render their monitoring objects.
 readonly API_VERSIONS=(
   monitoring.coreos.com/v1

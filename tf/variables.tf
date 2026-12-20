@@ -63,7 +63,7 @@ variable "ocm_bootstrap_get" {
 variable "kind_cluster_image" {
   type        = string
   description = "The kind image to use"
-  default     = "kindest/node:v1.31.0"
+  default     = "kindest/node:v1.36.4"
 }
 
 variable "kubeconfig_path" {

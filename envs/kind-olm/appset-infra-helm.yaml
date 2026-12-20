@@ -15,28 +15,28 @@ spec:
                 - appName: ingress-nginx
                   repoURL: https://kubernetes.github.io/ingress-nginx
                   namespace: ingress
-                  targetRevision: "4.7.1"
+                  targetRevision: "4.15.1"
                 - appName: metrics-server
                   repoURL: https://kubernetes-sigs.github.io/metrics-server
                   namespace: openshift-user-workload-monitoring
-                  targetRevision: "3.12.*"
+                  targetRevision: "3.14.0"
                 - appName: kube-prometheus-stack
                   repoURL: https://prometheus-community.github.io/helm-charts
                   namespace: openshift-user-workload-monitoring
-                  targetRevision: "65.1.0" #"45.7.1"
+                  targetRevision: "96.9.1"
                 - appName: sealed-secrets
                   repoURL: https://bitnami.github.io/sealed-secrets
                   namespace: kube-system
-                  targetRevision: "2.16.1"
+                  targetRevision: "2.22.0"
                 #  TODO: Bootstrap using quay.io/submariner/subctl:0.18.1
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
-                  targetRevision: "1.10.8"
+                  targetRevision: "1.12.10"
                 - appName: gatekeeper
                   repoURL: https://open-policy-agent.github.io/gatekeeper/charts
                   namespace: gatekeeper-system
-                  targetRevision: "3.17.*"
+                  targetRevision: "3.24.0"
                 #  - appName: cluster-manager
                 #  repoURL: https://open-cluster-management.io/helm-charts
                 #  namespace: open-cluster-management
@@ -62,7 +62,7 @@ spec:
                 - appName: cilium
                   repoURL: https://helm.cilium.io
                   namespace: kube-system
-                  targetRevision: "1.19.12" # Must not be floating - used in opentofu
+                  targetRevision: "1.20.6" # Must not be floating - used in opentofu
                 # Using kustomize native helm for reflector due to openshift scc augmentation
                 #- appName: reflector
                 #  repoURL: https://emberstack.github.io/helm-charts
