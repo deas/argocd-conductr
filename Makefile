@@ -17,6 +17,9 @@ AMTOOL_OUTPUT=simple
 # The git server the hub reads its config from, chosen at `make cluster-up`:
 # gitea (default: the hub's in-cluster Gitea, the fast loop), github or a repo URL
 GIT_SERVER ?= gitea
+# The kind cluster the Gitea and gitops-switch targets act on: the Hub
+# (kind-helm), or kind-olm's argocd-conductr. Read by tools/gitea.
+export HUB_CLUSTER ?= argocd-conductr-helm
 
 .DEFAULT_GOAL := help
 
@@ -52,6 +55,13 @@ cluster-up: ## Bring up the default hub cluster (helm flavor), reading GIT_SERVE
 	cd tf && tofu workspace select default && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply
 	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-helm
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub ; fi
+
+.PHONY: cluster-olm-up
+cluster-olm-up: ## Bring up the kind-olm flavor (cluster argocd-conductr), reading GIT_SERVER like the hub: gitea is its own
+	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
+	cd tf && tofu workspace select -or-create olm && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply TFVARS=terraform-batman.tfvars
+	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr
+	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub HUB_CLUSTER=argocd-conductr ; fi
 
 .PHONY: cluster-workload-up
 cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
@@ -184,13 +194,13 @@ set-gitops-repo: ## Set gitops repo to NEW_URL
 	old_url=$$(grep repoURL: envs/kind-helm/app-root.yaml | sed -e s,'.*repoURL: ',,g); find envs -iname "*.yaml" | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
 
 .PHONY: gitea-hub
-gitea-hub: ## Move a running hub onto its in-cluster Gitea: wait for it, push the current branch, switch
+gitea-hub: ## Move a running hub (HUB_CLUSTER) onto its in-cluster Gitea: wait for it, push the current branch, switch
 	tools/gitea wait
 	$(MAKE) gitea-push
 	$(MAKE) gitops-switch TO=gitea
 
 .PHONY: gitea-push
-gitea-push: ## Push the current branch to the hub's in-cluster Gitea, envs rewritten to read it (the fast loop)
+gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it (the fast loop)
 	tools/gitea push
 
 .PHONY: gitops-push
@@ -198,15 +208,15 @@ gitops-push: ## Push the current branch to PUSH_URL, envs rewritten to read REPO
 	tools/gitops-push "$(PUSH_URL)" "$(REPO_URL)"
 
 .PHONY: gitops-switch
-gitops-switch: ## Point the hub's root app at TO: github (the checkout's URL), gitea, or a repo URL
+gitops-switch: ## Point HUB_CLUSTER's root app at TO: github (the checkout's URL), gitea, or a repo URL
 	case "$(TO)" in \
 	  github) url=$$(yq '.spec.source.repoURL' envs/kind-helm/app-root.yaml) ;; \
 	  gitea) url=$$(tools/gitea url) ;; \
 	  "") echo "TO must be github, gitea or a repo URL"; exit 1 ;; \
 	  *) url="$(TO)" ;; \
 	esac ; \
-	$(KUBECTL) -n argocd patch application root --type merge -p "{\"spec\":{\"source\":{\"repoURL\":\"$${url}\"}}}" ; \
-	$(KUBECTL) -n argocd annotate application root argocd.argoproj.io/refresh=hard --overwrite
+	$(KUBECTL) --context kind-$(HUB_CLUSTER) -n argocd patch application root --type merge -p "{\"spec\":{\"source\":{\"repoURL\":\"$${url}\"}}}" ; \
+	$(KUBECTL) --context kind-$(HUB_CLUSTER) -n argocd annotate application root argocd.argoproj.io/refresh=hard --overwrite
 
 ##@ Keys & secrets
 

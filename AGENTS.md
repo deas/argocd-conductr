@@ -96,9 +96,10 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
   use; the root targets wrap it. Workspace → tfvars → kind cluster:
   `default` → `sample-helm.tfvars` → `argocd-conductr-helm` (the hub);
   `workload` → `workload.tfvars` → `argocd-conductr-workload`; `vind` →
-  `vind-helm.tfvars` (external cluster, via `make vind-up`). The `kind-olm`
-  flavor has no front-door target: its own workspace with
-  `make -C tf apply TFVARS=terraform-batman.tfvars` → `argocd-conductr`.
+  `vind-helm.tfvars` (external cluster, via `make vind-up`). `olm` →
+  `terraform-batman.tfvars` → `argocd-conductr` (kind-olm, via
+  `make cluster-olm-up`, which also reads its own Gitea by default; the
+  Gitea targets act on it with `HUB_CLUSTER=argocd-conductr`).
   `tf/terraform.tfvars` is optional, local and auto-loaded under them.
 - There is no path without OpenTofu: the old install-into-an-existing-cluster
   targets are gone.
@@ -109,6 +110,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | --- | --- |
 | `make` | List available targets (root `Makefile`) |
 | `make cluster-up` | Bring up the default hub cluster (helm) - wraps OpenTofu in `tf/` |
+| `make cluster-olm-up` | Bring up the kind-olm flavor (`argocd-conductr`) on its own Gitea, like the hub |
 | `make cluster-workload-up` | Bring up the second "workload" cluster (pull model), from the same `GIT_SERVER` as the hub |
 | `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
@@ -225,7 +227,7 @@ This repo's specifics:
   `make gator-verify`, `make test-prom-rules`, `tools/validate.sh` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a Lane, unless a human says so: `make cluster-up`,
-  `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
+  `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
   `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
   demos also push to `wip`), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.

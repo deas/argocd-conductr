@@ -240,8 +240,8 @@ never touch `tofu workspace` directly. It publishes the Argo CD server on a
 host port picked once per checkout (other copies of this repo may share the
 machine, so none is fixed) and prints its URL; if something else holds that
 port, `make -C tf repick-argocd-port` picks another. The OLM-preferring
-`kind-olm` flavor has no front-door target: it is built with
-`make -C tf apply TFVARS=terraform-batman.tfvars` in its own workspace
+`kind-olm` flavor comes up with `make cluster-olm-up` (cluster
+`argocd-conductr`, tofu workspace `olm`, `terraform-batman.tfvars`)
 (see [`tf/`](./tf) for the underlying `apply`/`quick-destroy` engine, and
 [`docs/kargo-promotion.md`](./docs/kargo-promotion.md) for the two-cluster
 promotion flow).
@@ -330,7 +330,9 @@ With Gitea, a commit reaches the Hub within seconds of `make gitea-push`,
 without a GitHub round trip. Argo CD deploys Gitea itself, so the Hub still
 boots from GitHub; `cluster-up` then waits for Gitea, pushes the current
 branch to it and points the root app at it (`make gitea-hub` does the same for
-a running Hub). After that:
+a running Hub). `make cluster-olm-up` does the same for kind-olm, on its own
+Gitea; point the Gitea targets below at it with
+`HUB_CLUSTER=argocd-conductr`. After that:
 
 ```sh
 # edit, commit, then instead of git push:

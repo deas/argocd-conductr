@@ -9,7 +9,9 @@
 #   tools/gitea active succeed when the hub's root app reads Gitea
 #   tools/gitea login  print the admin user and password, one per line
 #
-# Pushes go through a port-forward on a free local port.
+# Acts on the kind cluster HUB_CLUSTER (default: the Hub, argocd-conductr-helm;
+# kind-olm is argocd-conductr). Pushes go through a port-forward on a free
+# local port.
 
 set -euo pipefail
 
@@ -17,17 +19,20 @@ gitea_ns=gitea
 gitea_user=gitea_admin
 gitea_pass='r8sA8CPHD9!bt6d' # chart default - local throwaway
 repo=argocd-conductr
-# The hub node's name: every container and pod on the kind network resolves it
-repo_url=http://argocd-conductr-helm-control-plane:30300/$gitea_user/$repo.git
+cluster=${HUB_CLUSTER:-argocd-conductr-helm}
+# The cluster's node name: every container and pod on the kind network resolves it
+repo_url=http://$cluster-control-plane:30300/$gitea_user/$repo.git
 tools_dir=$(dirname "$0")
 pf_pid=""
+
+kc() { kubectl --context "kind-$cluster" "$@"; }
 
 stop_port_forward() { [ -z "$pf_pid" ] || kill "$pf_pid" 2>/dev/null || true; }
 trap stop_port_forward EXIT
 
 start_port_forward() {
   port=$("$tools_dir/host-port" --free)
-  kubectl -n "$gitea_ns" port-forward svc/gitea-http "$port:3000" >/dev/null 2>&1 &
+  kc -n "$gitea_ns" port-forward svc/gitea-http "$port:3000" >/dev/null 2>&1 &
   pf_pid=$!
   wait_for_api
 }
@@ -56,7 +61,7 @@ ensure_repo() {
 # (kind-olm) argocd-server.
 argocd_webhook_url() {
   local svc
-  svc=$(grep -m1 -E '/(argo-cd-)?argocd-server$' <<<"$(kubectl -n argocd get svc -o name)")
+  svc=$(grep -m1 -E '/(argo-cd-)?argocd-server$' <<<"$(kc -n argocd get svc -o name)")
   echo "http://${svc#service/}.argocd.svc.cluster.local/api/webhook"
 }
 
@@ -72,7 +77,7 @@ ensure_push_hook() {
 }
 
 gitea_healthy() {
-  [ "$(kubectl -n argocd get application gitea -o jsonpath='{.status.health.status}' 2>/dev/null)" = Healthy ]
+  [ "$(kc -n argocd get application gitea -o jsonpath='{.status.health.status}' 2>/dev/null)" = Healthy ]
 }
 
 wait_for_gitea() {
@@ -85,7 +90,7 @@ wait_for_gitea() {
 }
 
 hub_reads_gitea() {
-  [ "$(kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}')" = "$repo_url" ]
+  [ "$(kc -n argocd get application root -o jsonpath='{.spec.source.repoURL}')" = "$repo_url" ]
 }
 
 push() {
