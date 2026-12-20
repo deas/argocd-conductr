@@ -32,6 +32,10 @@ configs:
     # https://github.com/argoproj/argo-cd/blob/master/docs/user-guide/kustomize.md
     # --enable-star was dropped in kustomize v5
     kustomize.buildOptions: "--enable-alpha-plugins --enable-exec --enable-helm"
+    # Charts set this CRD default; the API server drops it -> permanent diff.
+    resource.customizations.ignoreDifferences.apiextensions.k8s.io_CustomResourceDefinition: |
+      jsonPointers:
+        - /spec/preserveUnknownFields
     # TODO: Ugh! Really? https://codefresh.io/blog/argo-cd-application-dependencies/
     # https://github.com/argoproj/argo-cd/issues/7437
     # https://argo-cd.readthedocs.io/en/stable/faq/#why-is-my-application-stuck-in-progressing-state

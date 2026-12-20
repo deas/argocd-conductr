@@ -13,8 +13,7 @@ hubble:
       labels:
         release: prometheus
     dashboards:
-      enabled: true
-      namespace: monitoring
+      enabled: false
   relay:
     enabled: true
     prometheus:

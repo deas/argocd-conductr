@@ -20,10 +20,6 @@ spec:
                   repoURL: https://kubernetes-sigs.github.io/metrics-server
                   namespace: openshift-user-workload-monitoring
                   targetRevision: "3.12.*"
-                - appName: loki
-                  repoURL: https://grafana.github.io/helm-charts
-                  namespace: openshift-user-workload-monitoring
-                  targetRevision: "7.7.0"
                 - appName: kube-prometheus-stack
                   repoURL: https://prometheus-community.github.io/helm-charts
                   namespace: openshift-user-workload-monitoring
