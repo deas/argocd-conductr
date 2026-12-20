@@ -30,3 +30,7 @@ components now off the Hub.
   velero, olmv1, frcdrn) - they come back with the Ticket that revives the
   component; historical docs; the generated `rendered/` seed; Go's
   `context.TODO()`. README's "TODO" section is now "Plans".
+- The "diffs should be fixed upstream" TODO turned out to be fixed upstream:
+  with sealed-secrets' ServiceMonitor ignoreDifferences removed, the Hub's
+  sealed-secrets app stayed Synced through three reconciles with no
+  self-heal sync, so the whole `templatePatch` is gone from all three envs.

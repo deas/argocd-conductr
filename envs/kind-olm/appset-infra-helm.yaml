@@ -71,17 +71,6 @@ spec:
               revision: wip
               directories:
                 - path: "apps/infra/{{ .appName }}/envs/kind"
-  # Beware : group WITHOUT version
-  # sealed-secrets' chart drifts on its ServiceMonitor annotations
-  templatePatch: |
-    spec:
-      ignoreDifferences:
-      {{- if eq .appName "sealed-secrets" }}
-      - jsonPointers:
-        - /metadata/annotations
-        kind: "ServiceMonitor"
-        group: "monitoring.coreos.com"
-      {{- end }}
   #    source:
   #      helm:
   #        valueFiles:

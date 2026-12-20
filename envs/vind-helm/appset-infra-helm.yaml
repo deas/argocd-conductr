@@ -84,17 +84,6 @@ spec:
                 # both kind flavors share the `kind` class overlays - it is
                 # the same kind cluster class, only bootstrapped without OLM
                 - path: "apps/infra/{{ .appName }}/envs/kind"
-  # Beware : group WITHOUT version
-  # sealed-secrets' chart drifts on its ServiceMonitor annotations
-  templatePatch: |
-    spec:
-      ignoreDifferences:
-      {{- if eq .appName "sealed-secrets" }}
-      - jsonPointers:
-        - /metadata/annotations
-        kind: "ServiceMonitor"
-        group: "monitoring.coreos.com"
-      {{- end }}
   template:
     metadata:
       # We don't env/stage at the name level
