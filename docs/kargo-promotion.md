@@ -69,6 +69,10 @@ gate.
 
 ## Running it
 
+Kargo still works against GitHub only (`git-server` Ticket 02 moves it), so
+run it on a Hub that reads GitHub: `make cluster-up GIT_SERVER=github`, or
+`make gitops-switch TO=github` on a running one.
+
 ```sh
 export GITHUB_USERNAME=... GITHUB_PAT=...   # push rights on the repo
 make kargo-setup                            # project, stages, credentials
@@ -197,6 +201,10 @@ network and is in the API server cert SANs, so it is immune to container IP
 drift.
 
 ### Running it
+
+Kargo still works against GitHub only (`git-server` Ticket 02 moves it), so
+run it on a Hub that reads GitHub: `make cluster-up GIT_SERVER=github`, or
+`make gitops-switch TO=github` on a running one.
 
 ```sh
 make kargo-cluster-demo

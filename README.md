@@ -215,7 +215,7 @@ list of targets; the **Clusters** section brings everything up from scratch
 [`./tf`](./tf), which it drives for you:
 
 ```sh
-make cluster-up            # default hub cluster (helm flavor) - the usual entrypoint
+make cluster-up            # default hub cluster (helm flavor, reads its in-cluster Gitea) - the usual entrypoint
 make cluster-workload-up   # optional second "workload" cluster (pull model)
 make kargo-connect         # wire the workload Kargo shard back to the hub
 make cluster-down          # tear the current cluster back down
@@ -321,8 +321,8 @@ The Hub reads its own config (root app, infra ApplicationSets,
 `rendered-apps`) from the git server you pick when you create it:
 
 ```sh
-make cluster-up                          # GitHub (the default)
-make cluster-up GIT_SERVER=gitea         # the Hub's in-cluster Gitea: the fast loop
+make cluster-up                          # the Hub's in-cluster Gitea (the default): the fast loop
+make cluster-up GIT_SERVER=github        # GitHub
 make cluster-up GIT_SERVER=<repo URL>    # another server (push to it first, see below)
 ```
 

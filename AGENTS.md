@@ -69,7 +69,9 @@ cert-manager, grafana-operator). Both flavors' ApplicationSets reuse the shared
 
 The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
 appsets — tracks a branch directly (currently `wip`; update across `envs`
-with `make set-gitops-rev`). Kargo is an experiment: it no longer gates the
+with `make set-gitops-rev`), by default on the hub's in-cluster Gitea: a push
+to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
+Hub's git server"). Kargo is an experiment: it no longer gates the
 hub's infra appsets (they read `wip`, not `stage/cluster-test`) until it
 settles; `rendered-apps` reads the `rendered` branch. `make set-gitops-rev`
 moves only the tracked branch: `rendered`, chart pins and the Workload
@@ -112,7 +114,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
 | `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
 | `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |
-| `make cluster-up GIT_SERVER=gitea` / `make gitea-push` / `make gitops-switch TO=…` | The Hub on its in-cluster Gitea (or `GIT_SERVER=<repo URL>`); push the current branch there (envs rewritten to read it, only there); switch a running Hub (README) |
+| `make gitea-push` / `make gitops-switch TO=…` | The Hub reads its in-cluster Gitea by default (`make cluster-up GIT_SERVER=github\|<repo URL>` otherwise); push the current branch there (envs rewritten to read it, only there); switch a running Hub (README) |
 | `make kargo-setup` | Apply the Kargo project + git credentials (`GITHUB_USERNAME`/`GITHUB_PAT`) |
 | `make kargo-demo` / `make kargo-cluster-demo` | End-to-end promotion demos (commit and push to `wip`) |
 | `make install-tools` | Install pinned tools via `mise` |

@@ -15,8 +15,8 @@ ARGO_CLASS=kind
 ARGO_HELM_ENV=kind-helm
 AMTOOL_OUTPUT=simple
 # The git server the hub reads its config from, chosen at `make cluster-up`:
-# github (default), gitea (the hub's in-cluster Gitea) or a repo URL
-GIT_SERVER ?= github
+# gitea (default: the hub's in-cluster Gitea, the fast loop), github or a repo URL
+GIT_SERVER ?= gitea
 
 .DEFAULT_GOAL := help
 
@@ -47,7 +47,7 @@ cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by
 	./tools/cloud-provider-kind
 
 .PHONY: cluster-up
-cluster-up: cloud-provider-kind ## Bring up the default hub cluster (helm flavor), reading GIT_SERVER (github, gitea or a repo URL)
+cluster-up: cloud-provider-kind ## Bring up the default hub cluster (helm flavor), reading GIT_SERVER (gitea by default, github or a repo URL)
 	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
 	cd tf && tofu workspace select default && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub ; fi
