@@ -54,5 +54,6 @@ Suspended on the Hub while Kargo is an Experiment.
 
 **Baseline**:
 The state a fresh clone plus only the documented out-of-git inputs reaches by
-itself: every Argo CD app Synced and Healthy, with no accepted stragglers.
+itself: every Argo CD app Synced and Healthy and no alert firing except
+`Watchdog`, with no accepted stragglers.
 _Avoid_: known stragglers, mostly green
