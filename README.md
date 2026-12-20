@@ -127,34 +127,36 @@ OLM footprint has a bigger footprint than helm and it comes with its own set of 
 
 ### Features
 
-We cover deployments of:
+The hub's **Core Components** (see [`CONTEXT.md`](./CONTEXT.md)) — everything a
+fresh `make cluster-up` brings up Synced and Healthy:
 
-- Argo CD (self managed)
-- Argo CD Notifications
-- Argo-CD Image-Updater
-- Argo Rollouts
-- Argo Events
-- Operator Lifecycle Management
-- Kargo
-- Kube-Prometheus
-- Loki
-- Velero
-- Cert-Manager
-- Sealed Secrets
-- SOPS Secrets
-- Submariner
-- LitmusChaos
+- Argo CD (self managed) with Notifications
+- Cilium
+- ingress-nginx (to be replaced: upstream retired it, see
+  [`docs/plans/networking`](./docs/plans/networking))
+- cert-manager
+- Sealed Secrets (SOPS is supported too)
+- Gatekeeper with the gatekeeper-library
+- kube-prometheus-stack, grafana-operator and metrics-server
+- reflector
+
+**Experiments** on the hub:
+
+- Kargo promotion pipelines — per-app Rendered Configs and whole-env
+  promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
+
+Charts and overlays for more components (Argo Rollouts, Loki, crossplane,
+kro, OCM/Submariner, Velero, Vault, …) live in [`apps/infra`](./apps/infra);
+they come back to the hub with a claimed Ticket in [`docs/plans`](./docs/plans).
 
 Beyond deployments, we feature:
 
 - `mise` aiming at a more uniform environment locally and in CI
 - `make` based tasks
-- Github Actions integration
-- Prometheus Rule Unit Testing
-- A [bare bones alerting application](./apps/infra/monitoring-webhook) in case want to send alerts to very custom receivers (like Matrix Chat Rooms)
-- Open Cluster Management / Submariner multi-cluster setup (dormant)
-- Kargo promotion pipelines — per-app Rendered Configs and whole-env
-  promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
+- Github Actions: OpenTofu fmt/lint, Gatekeeper and Prometheus rule unit
+  tests, and [`tools/validate.sh`](./tools/validate.sh), which renders what
+  each env deploys and validates it with kubeconform
+- An OLM flavor (`kind-olm`) standing in for OpenShift
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
