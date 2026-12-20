@@ -1,6 +1,6 @@
 # 05 — kind-olm's cert-manager lags the Hub's by six minor versions
 
-Status: ready-for-human
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** kind-olm runs a cert-manager close to the Hub's, or the
