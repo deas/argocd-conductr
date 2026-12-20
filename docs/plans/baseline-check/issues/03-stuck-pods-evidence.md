@@ -1,6 +1,6 @@
 # 03 — Stuck pods as evidence on failure
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [baseline-check](../spec.md). Needs the Main checkout's live Hub — not a
@@ -16,5 +16,15 @@ because the Baseline's definition is Applications plus alerts.
 
 ## Acceptance criteria
 
-- [ ] Table-driven cases pass without a cluster: Baseline met with a stuck pod present → still met; Baseline not met → reasons include the stuck pods.
-- [ ] On a live failure, the report shows stuck pods with namespace, name and reason, from the last poll only.
+- [x] Table-driven cases pass without a cluster: Baseline met with a stuck pod present → still met; Baseline not met → reasons include the stuck pods.
+- [x] On a live failure, the report shows stuck pods with namespace, name and reason, from the last poll only.
+
+## Comments
+
+- Done in the "stuck pods as evidence" commit. A Running pod with a waiting
+  container (CrashLoopBackOff) also counts as stuck; the classification is
+  unit-tested apart from the verdict. Proven live: a missing metrics-server
+  image tag (bf7240b, reverted in 4513a99) failed with
+  `Application argocd/metrics-server is Synced/Progressing: ...` followed by
+  `evidence: pod openshift-user-workload-monitoring/metrics-server-... is stuck: ErrImagePull`;
+  after the revert `make test` passed in 135s.
