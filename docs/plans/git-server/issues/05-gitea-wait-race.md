@@ -26,9 +26,16 @@ Possible fixes, pick the simplest that holds:
   until the same 10-minute limit.
 
 Acceptance criteria:
-- [ ] `tools/gitea wait` does not return until a push would succeed. The
+- [x] `tools/gitea wait` does not return until a push would succeed. The
       kind-olm path (`HUB_CLUSTER=argocd-conductr`, `cluster-olm-up`) works the same way.
 - [ ] Live, on the Main checkout: a cold `make cluster-down && make cluster-up`
       finishes with the root app reading Gitea, and `make test` passes.
       This step is for a human or the Main checkout, not a Lane.
-- [ ] A timeout still fails with a clear message, and not after more than 10 minutes.
+- [x] A timeout still fails with a clear message, and not after more than 10 minutes.
+
+Done on 2026-12-21 (static part): `wait` no longer reads the Application's
+health. It polls the `gitea` Deployment for a ready pod (the Deployment may
+not exist yet), then checks `/api/v1/version` through the same
+port-forward `push` uses, all within 10 minutes. It returned in ~1 s on the
+running Hub, kept polling on a cluster without Gitea, and timed out with
+the namespace and context named. Left: the cold rebuild below.
