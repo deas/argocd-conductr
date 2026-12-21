@@ -1,6 +1,6 @@
 # 05 — A loop index in AGENTS.md and the Copilot instructions
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 03, 04
 
 **What to build:** an agent orients from `AGENTS.md` alone. Its command
