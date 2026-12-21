@@ -1,6 +1,6 @@
 # 02 — The workflow doc, with the Bring up and Tear down loops
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 01
 
 **What to build:** `docs/workflow.md` exists and a reader can bring up and
