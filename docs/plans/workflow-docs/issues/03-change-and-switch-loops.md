@@ -1,6 +1,6 @@
 # 03 — The Change and Switch git server loops
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 02
 
 **What to build:** a reader can run the Change loop (edit, commit, push to
