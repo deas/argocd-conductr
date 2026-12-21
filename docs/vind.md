@@ -51,6 +51,20 @@ the same `wip` overlays.
 Cilium *can* run on vind (Loft publishes a guide), but it is experimental with
 `kubeProxyReplacement` gotchas; the spike deliberately stays on flannel.
 
+## Re-running `vind-up`
+
+`make vind-up` creates the vind cluster only when it does not exist yet; on
+an existing one it just reapplies OpenTofu. Do not run
+`vcluster create --upgrade` on it: that recreates the container, and the
+local-path volume data (under `/opt`, not on a docker volume) is lost while
+the PVs remain — Prometheus then crash-loops on a root-owned empty dir, and
+Gitea's repo is gone. To change the cluster itself (e.g.
+`VIND_K8S_VERSION`), `make vind-down` first.
+
+Like the hub, vind needs the sealed-secrets key at
+`secret-sealed-secrets.yaml` (`bootstrap_path` in `tf/vind-helm.tfvars`);
+without it the controller makes its own key and `custom-ca` never decrypts.
+
 ## Host prerequisite: `br_netfilter` (this box)
 
 vind's flannel (vxlan) needs the `br_netfilter` kernel module —

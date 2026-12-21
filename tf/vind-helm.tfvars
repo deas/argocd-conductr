@@ -11,10 +11,13 @@
 #   tofu workspace select -or-create vind
 #   tofu apply -var-file=vind-helm.tfvars -var kubeconfig_path=<vind kubeconfig>
 #
-# NOTE: terraform.tfvars is auto-loaded first (bootstrap_path, proxies, ...);
-# the values below override it for this flavor.
+# NOTE: terraform.tfvars (optional, local) is auto-loaded first; the values
+# below override it for this flavor.
 env      = "vind-helm" # root app path envs/vind-helm (kind-helm minus cilium)
 argo_env = "kind-helm" # reuse the kind-helm class's argo-cd values + bootstrap
+
+# The sealed-secrets key: the hub's one out-of-git input (gitignored).
+bootstrap_path = ["../secret-sealed-secrets.yaml"]
 
 argocd_install = "helm"
 bootstrap_olm  = false # override terraform.tfvars (it defaults the olm flavor on)

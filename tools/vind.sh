@@ -30,11 +30,23 @@ export_kubeconfig() {
   vcluster connect "$name" "${driver[@]}" --print --background-proxy=false >"$kubeconfig"
 }
 
-case "${1:-up}" in
-up)
-  create=(vcluster create "$name" "${driver[@]}" --connect=false --upgrade)
+cluster_exists() {
+  vcluster list "${driver[@]}" --output json | jq -e --arg name "$name" 'any(.[]; .Name == $name)' >/dev/null
+}
+
+# Only ever create: `vcluster create --upgrade` on an existing cluster
+# recreates its container, and the local-path volume data under /opt (not on
+# a docker volume) is lost while the PVs remain - Prometheus then crash-loops
+# on a root-owned empty dir. Change an existing cluster with vind-down first.
+create_cluster() {
+  local create=(vcluster create "$name" "${driver[@]}" --connect=false)
   [ -n "$k8s_version" ] && create+=(--set "controlPlane.distro.k8s.version=${k8s_version}")
   "${create[@]}"
+}
+
+case "${1:-up}" in
+up)
+  cluster_exists || create_cluster
   export_kubeconfig
   echo "vind kubeconfig -> $kubeconfig"
   cd "${repo_root}/tf"

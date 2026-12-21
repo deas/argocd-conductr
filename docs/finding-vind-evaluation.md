@@ -96,10 +96,13 @@ README).
    `registry:2` per upstream.
    - Needs Docker's containerd image store: this machine has it (Docker
      29.10.1, `driver-type io.containerd.snapshotter.v1`).
-   - **Unconfirmed:** that images pulled from the internet (not only ones
-     built locally) land in and stay in the host store across cluster
-     deletes. Test: `vind-up` → `vind-down` → `vind-up`, compare pull times
-     in the pod events.
+   - **Confirmed 2026-12-21:** images pulled from the internet stay in the
+     host store across cluster deletes (vind bind-mounts the host's
+     containerd socket). Measured on this machine: the cold `vind-up` took
+     1m33s to bootstrap and about 8 minutes until every app was
+     Synced/Healthy. After `vind-down`, the next `vind-up` took 54 s to
+     bootstrap and 2m57s to all 18 apps Synced/Healthy; image pulls took
+     about 1 s each, 23 images were already present.
    - `:latest` tags default to `imagePullPolicy: Always` and skip the cache.
 2. **Snapshot / restore** (Docker driver, vCluster ≥ 0.34): snapshot a
    synced cluster to a local file or OCI, then
