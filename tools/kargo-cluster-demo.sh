@@ -2,7 +2,8 @@
 # End-to-end demo of whole-env promotion between clusters (pipeline 2 in
 # assets/kargo/manifest-kargo.yaml, see docs/kargo-promotion.md):
 #
-#   1. bump APP_VERSION in apps/apps/orders/base and push to wip
+#   1. bump APP_VERSION in apps/apps/orders/base and push to the
+#      branch the Warehouse watches
 #   2. the `cluster` Warehouse turns that commit into Freight (any apps/**
 #      change qualifies - the whole env is the unit of promotion)
 #   3. auto-promotion copies the apps/ tree to stage/cluster-test and the
@@ -14,7 +15,7 @@
 #      Argo CD pulls the branch (pull model, envs/workload).
 #
 # The same bump also feeds the per-app orders pipeline (both warehouses watch
-# wip) - that is expected; the pipelines are independent.
+# the same branch) - that is expected; the pipelines are independent.
 #
 # Assumes: hub cluster with kargo synced, workload cluster
 # provisioned with its own Argo CD (tf/workload.tfvars) and its shard
@@ -28,7 +29,6 @@ project=kargo-default
 warehouse=cluster
 repo_root=$(git rev-parse --show-toplevel)
 deployment_yml=apps/apps/orders/base/deployment.yml
-source_branch=wip
 workload_context=kind-argocd-conductr-workload
 # The Hub's kube context (the Makefile exports it from HUB_CLUSTER), not the
 # current one: cluster-workload-up leaves that on the workload cluster.
@@ -47,6 +47,19 @@ wait_for() {
   done
   echo "Timed out waiting for: $desc" >&2
   return 1
+}
+
+# The branch the Warehouse watches (set by make kargo-setup from the checkout):
+# the bump commit must land there to become Freight.
+watched_branch() {
+  kubectl -n "$project" get warehouse "$warehouse" -o jsonpath='{.spec.subscriptions[0].git.branch}'
+}
+
+require_on_source_branch() {
+  local current
+  current=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+  [ "$current" = "$source_branch" ] ||
+    { echo "Warehouse '$warehouse' watches '$source_branch' but the checkout is on '$current' - switch branch or rerun 'make kargo-setup'" >&2; exit 1; }
 }
 
 require() {
@@ -84,7 +97,7 @@ bump_version() {
   log "Pushed APP_VERSION=$next as $commit"
 }
 
-# Both warehouses watch wip, so a commit can yield two Freight - filter by
+# Both warehouses watch the same branch, so a commit can yield two Freight - filter by
 # origin
 freight_for_commit() { # <commit>
   kubectl -n "$project" get freight \
@@ -139,6 +152,8 @@ EOF
 }
 
 require
+source_branch=$(watched_branch)
+require_on_source_branch
 bump_version
 
 log "Refreshing Warehouse (default poll interval is several minutes)"
@@ -163,5 +178,5 @@ promote cluster-prod "$freight" promote-cluster-prod
 wait_for "Promotion cluster-prod/$freight Succeeded" 60 10 promotion_phase cluster-prod "$freight"
 wait_for "workload-cluster orders runs APP_VERSION=$next" 30 10 workload_orders_version "$next"
 
-log "Done: APP_VERSION=$next promoted wip -> cluster-test (hub) -> cluster-prod (workload cluster)"
+log "Done: APP_VERSION=$next promoted $source_branch -> cluster-test (hub) -> cluster-prod (workload cluster)"
 kubectl -n "$project" get freight,stages,promotions

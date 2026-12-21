@@ -84,14 +84,15 @@ and stays off GitHub until you push it. Run `make kargo-setup` again after
 ```sh
 export GITHUB_USERNAME=... GITHUB_PAT=...   # only on a Hub that reads GitHub
 make kargo-setup                            # project, stages, credentials
-make kargo-demo                             # bump wip -> test -> prod
+make kargo-demo                             # bump the tracked branch -> test -> prod
 ```
 
 `tools/kargo-promo-demo.sh` bumps `APP_VERSION` in the orders base (a real
-commit on `wip` — that *is* the Freight), waits for discovery, auto-promotion
-into `test` and verification, then promotes the same Freight to `prod` by
-creating a `Promotion` with kubectl. Verify with the env vars the app serves:
-`orders-test`/`orders-prod` namespaces, `STAGE` and `APP_VERSION`.
+commit on the branch the Warehouse watches — that *is* the Freight), waits
+for discovery, auto-promotion into `test` and verification, then promotes
+the same Freight to `prod` by creating a `Promotion` with kubectl. Verify
+with the env vars the app serves: `orders-test`/`orders-prod` namespaces,
+`STAGE` and `APP_VERSION`.
 
 Notes:
 

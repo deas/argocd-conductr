@@ -51,7 +51,7 @@ worktree has no cluster state).
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
-| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to `wip`) | yes |
+| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 Tools are pinned in `.tool-versions` and installed via `mise`.

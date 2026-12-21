@@ -3,15 +3,16 @@
 # configs pattern, see assets/kargo/manifest-kargo.yaml and
 # docs/kargo-promotion.md):
 #
-#   1. bump APP_VERSION in apps/apps/orders/base and push to wip on the
-#      hub's git server (Gitea: the commit stays off GitHub until you push)
+#   1. bump APP_VERSION in apps/apps/orders/base and push to the branch
+#      the Warehouse watches on the hub's git server (Gitea: the commit stays off GitHub until you push)
 #   2. the Warehouse turns that commit into Freight
 #   3. auto-promotion renders it into test (rendered/apps/orders/test on
 #      the rendered branch) and Argo CD deploys orders-test
 #   4. once the Freight is verified in test, we promote it to prod by
 #      creating a Promotion resource - the "manual gate", done with kubectl
 #
-# Deliberately imperative: the version bump is a real commit on wip (that is
+# Deliberately imperative: the version bump is a real commit on the
+# watched branch (that is
 # what Freight is), everything else only creates Kargo Promotion resources.
 #
 # Assumes: a running hub with kargo + the rendered-apps ApplicationSet
@@ -23,7 +24,7 @@ set -euo pipefail
 project=kargo-default
 repo_root=$(git rev-parse --show-toplevel)
 deployment_yml=apps/apps/orders/base/deployment.yml
-source_branch=wip
+warehouse=orders
 rendered_branch=rendered
 # The Hub's kube context (the Makefile exports it from HUB_CLUSTER), not the
 # current one: cluster-workload-up leaves that on the workload cluster.
@@ -43,9 +44,24 @@ wait_for() {
   return 1
 }
 
+# The branch the Warehouse watches (set by make kargo-setup from the checkout):
+# the bump commit must land there to become Freight.
+watched_branch() {
+  kubectl -n "$project" get warehouse "$warehouse" -o jsonpath='{.spec.subscriptions[0].git.branch}'
+}
+
+require_on_source_branch() {
+  local current
+  current=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+  [ "$current" = "$source_branch" ] ||
+    { echo "Warehouse '$warehouse' watches '$source_branch' but the checkout is on '$current' - switch branch or rerun 'make kargo-setup'" >&2; exit 1; }
+}
+
 require() {
   kubectl get ns "$project" >/dev/null 2>&1 ||
     { echo "project namespace '$project' missing - run 'make kargo-setup'" >&2; exit 1; }
+  kubectl -n "$project" get warehouse "$warehouse" >/dev/null 2>&1 ||
+    { echo "warehouse '$warehouse' missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl -n "$project" get secret kargo-default-repo >/dev/null 2>&1 ||
     { echo "git credentials missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl -n argocd get appset rendered-apps >/dev/null 2>&1 ||
@@ -160,11 +176,13 @@ EOF
 }
 
 require
+source_branch=$(watched_branch)
+require_on_source_branch
 seed_rendered
 bump_version
 
 log "Refreshing Warehouse (default poll interval is several minutes)"
-kubectl -n "$project" annotate warehouse orders \
+kubectl -n "$project" annotate warehouse "$warehouse" \
   kargo.akuity.io/refresh="$(date +%s)" --overwrite >/dev/null
 
 log "Waiting for Freight from $commit"
@@ -186,5 +204,5 @@ promote prod "$freight"
 wait_for "Promotion prod/$freight Succeeded" 60 10 promotion_phase prod "$freight"
 wait_for "orders-prod runs APP_VERSION=$next" 30 10 app_env_version orders-prod "$next"
 
-log "Done: APP_VERSION=$next promoted wip -> test -> prod"
+log "Done: APP_VERSION=$next promoted $source_branch -> test -> prod"
 kubectl -n "$project" get freight,stages,promotions
