@@ -29,3 +29,7 @@ records, so `docs/finding-*.md` is not checked (spec updated). Checked by
 renaming `gitea-push` in the Makefile: the test failed naming AGENTS.md,
 the README and the Kargo promotion doc; restored, it passes. `make lint`
 is clean.
+
+2026-12-21 — Correction: the "in CI" box was checked wrongly; no workflow
+ran the unit tests. The Pull Request workflow now runs them (found while
+writing the Static checks loop, workflow-docs 04).

@@ -53,3 +53,5 @@ jobs:
         run: make gator-verify
       - name: Test Prometheus Rules
         run: make test-prom-rules
+      - name: Unit Tests
+        run: go test ./test -ginkgo.label-filter=unit
