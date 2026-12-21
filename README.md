@@ -214,63 +214,26 @@ Some opinions first:
 
 For basic demo purposes, you can use this public repo. If you want to run against your own, replace the git server reference with your own.
 
-The root [`Makefile`](./Makefile) is the entrypoint. Run `make` for the full
-list of targets; the **Clusters** section brings everything up from scratch
-(`kind` cluster → cilium → Argo CD → root app) via the OpenTofu module in
-[`./tf`](./tf), which it drives for you:
+The root [`Makefile`](./Makefile) is the front door; run `make` for every
+target. The usual loop, from nothing to a checked Hub and back:
 
 ```sh
-make cluster-up            # default hub cluster (helm flavor, reads its in-cluster Gitea) - the usual entrypoint
-make cluster-workload-up   # optional second "workload" cluster (pull model)
-make cluster-olm-up        # optional: the OLM flavor (kind-olm), on its own Gitea
-make kargo-connect         # wire the workload Kargo shard back to the hub
-make cluster-down          # tear the hub back down (CLUSTER=olm or CLUSTER=workload for the others)
+make cluster-up     # the Hub (helm flavor), reading its in-cluster Gitea
+make test           # the Baseline check (see CONTEXT.md)
+# edit, commit, then:
+make gitea-push     # Argo CD syncs the change within seconds
+make cluster-down   # tear the Hub down again
 ```
 
-`make test` is the Hub's **Baseline** check (see [`CONTEXT.md`](./CONTEXT.md)):
-run it right after `make cluster-up`, against whatever cluster your kubeconfig
-points at. It waits up to 20 minutes (`BASELINE_SETTLE_TIMEOUT=30m make test`
-to change that) for every Argo CD Application to be Synced and Healthy with no
-alert firing except `Watchdog`, and passes as soon as that holds. A failure
-names each offending Application and alert, plus stuck pods as evidence. It
-only reads the cluster. Its pure parts run without one:
-`go test ./test -ginkgo.label-filter=unit`. The Baseline is the Hub's: on
-kind-olm it fails only its Argo CD server check, which expects the helm
-release's name.
-
-Experimental: `make vind-up` brings up the same helm-flavor cluster on
-[vind](https://github.com/loft-sh/vind) (vCluster in Docker) instead of `kind` —
-the `vcluster` CLI creates the cluster and the OpenTofu module consumes it in
-external-cluster mode. See [`docs/vind.md`](./docs/vind.md).
-
-`cluster-up` picks the right `tofu` workspace and tfvars per cluster, and
-selects that workspace only while it runs (`tools/in-tofu-workspace`), so you
-never touch `tofu workspace` directly. It publishes the Argo CD server on a
-host port picked once per checkout (other copies of this repo may share the
-machine, so none is fixed) and prints its URL; if something else holds that
-port, `make -C tf repick-argocd-port` picks another. The OLM-preferring
-`kind-olm` flavor comes up with `make cluster-olm-up` (cluster
-`argocd-conductr`, tofu workspace `olm`, `terraform-batman.tfvars`)
-(see [`tf/`](./tf) for the underlying `apply`/`quick-destroy` engine, and
-[`docs/kargo-promotion.md`](./docs/kargo-promotion.md) for the two-cluster
-promotion flow).
+[`docs/workflow.md`](./docs/workflow.md) describes each loop: what it acts
+on, what it needs, when it is done, and the other clusters (kind-olm, the
+Workload Cluster, vind).
 
 If using github, you may want to disable github actions and/or add a public deployment key.
 
 ```
 gh repo deploy-key add ...
 ```
-
-If you want to see what a target will do before running it, dry-run it first:
-
-```
-make -n cluster-up
-```
-
-Beware: `make -n` still runs every recipe line that calls `$(MAKE)`, so the
-`cluster-*` targets still create their tofu workspace if it is missing (and
-select it back afterwards); the nested `make -C tf apply` only prints. Run it without `-n` once you feel confident
-to get the ball rolling.
 
 ### Secrets
 
