@@ -53,8 +53,3 @@ jobs:
         run: make gator-verify
       - name: Test Prometheus Rules
         run: make test-prom-rules
-    #- name: Validate
-    #  run: make validate
-    #- name: Run tests
-    #  run: |
-    #    make test

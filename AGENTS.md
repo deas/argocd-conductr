@@ -103,7 +103,8 @@ The root `Makefile` is the front door. Its **Clusters** section
 (`make cluster-up`, `cluster-workload-up`, `cluster-down`, `kargo-connect`)
 brings everything up from scratch (cluster + cilium + Argo CD + root app) by
 driving the OpenTofu module in `tf/` — it selects the right `tofu` workspace and
-tfvars per cluster, so callers never run `tofu workspace` directly.
+tfvars per cluster, only while it runs (`tools/in-tofu-workspace`), so callers
+never run `tofu workspace` directly.
 
 - `tf/` is the **engine** (the actual `apply`/`quick-destroy`), co-located with
   the `.tf` it must run beside. `make -C tf apply` still works for tofu-savvy
@@ -127,7 +128,7 @@ tfvars per cluster, so callers never run `tofu workspace` directly.
 | `make cluster-olm-up` | Bring up the kind-olm flavor (`argocd-conductr`) on its own Gitea, like the hub |
 | `make cluster-workload-up` | Bring up the second "workload" cluster (pull model), from the same `GIT_SERVER` as the hub |
 | `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
-| `make cluster-down` / `make -C tf quick-destroy` | Tear down the current-workspace cluster |
+| `make cluster-down [CLUSTER=hub\|olm\|workload]` | Tear down a cluster, the hub by default (`make -C tf quick-destroy` acts on the selected tofu workspace) |
 | `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |
 | `make gitea-push` / `make gitops-switch TO=…` | The Hub reads its in-cluster Gitea by default (`make cluster-up GIT_SERVER=github\|<repo URL>` otherwise); push the current branch there (envs rewritten to read it, only there); switch a running Hub (README) |
 | `make kargo-setup` | Apply the Kargo project + git credentials for the server the hub reads (Gitea; GitHub needs `GITHUB_USERNAME`/`GITHUB_PAT`) |

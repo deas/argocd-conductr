@@ -5,8 +5,9 @@
 The root `Makefile` is the front door (`make cluster-up`,
 `make cluster-workload-up`, `make cluster-olm-up`, `make cluster-down`,
 `make vind-up`); it selects
-the workspace and var-file and runs this directory's `make apply` /
-`make quick-destroy`. Run those directly only for the cases it does not cover:
+the workspace (only while it runs, `tools/in-tofu-workspace`) and var-file and
+runs this directory's `make apply` / `make quick-destroy`, which act on the
+selected workspace. Run those directly only for the cases it does not cover:
 
 ```shell
 make apply                                 # TFVARS defaults to sample-helm.tfvars

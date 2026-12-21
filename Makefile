@@ -42,8 +42,9 @@ target:
 
 # These are the entrypoints for humans: they wrap the OpenTofu module in tf/
 # (which does the actual kind + cilium + Argo CD bring-up) and pick the right
-# tofu workspace + tfvars per cluster, so you never touch `tofu workspace`
-# directly. See tf/Makefile for the underlying `apply`/`quick-destroy` engine.
+# tofu workspace + tfvars per cluster, selecting it only while they run
+# (tools/in-tofu-workspace), so you never touch `tofu workspace` directly.
+# See tf/Makefile for the underlying `apply`/`quick-destroy` engine.
 
 .PHONY: cloud-provider-kind
 cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by all kind clusters here); CLUSTER=<name> restarts one older than that cluster
@@ -52,26 +53,33 @@ cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by
 .PHONY: cluster-up
 cluster-up: ## Bring up the default hub cluster (helm flavor), reading GIT_SERVER (gitea by default, github or a repo URL)
 	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
-	cd tf && tofu workspace select default && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply
+	tools/in-tofu-workspace default $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply
 	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-helm
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub ; fi
 
 .PHONY: cluster-olm-up
 cluster-olm-up: ## Bring up the kind-olm flavor (cluster argocd-conductr), reading GIT_SERVER like the hub: gitea is its own
 	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
-	cd tf && tofu workspace select -or-create olm && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply TFVARS=terraform-batman.tfvars
+	tools/in-tofu-workspace olm $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply TFVARS=terraform-batman.tfvars
 	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub HUB_CLUSTER=argocd-conductr ; fi
 
 .PHONY: cluster-workload-up
 cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
 	case "$(GIT_SERVER)" in github) url="" ;; gitea) url=$$(tools/gitea url) ;; *) url="$(GIT_SERVER)" ;; esac ; \
-	cd tf && tofu workspace select -or-create workload && $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) apply TFVARS=workload.tfvars
+	tools/in-tofu-workspace workload $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply TFVARS=workload.tfvars
 	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-workload
 
+# The tofu workspace of each CLUSTER cluster-down takes
+tofu_workspace_hub = default
+tofu_workspace_olm = olm
+tofu_workspace_workload = workload
+
 .PHONY: cluster-down
-cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state)
-	$(MAKE) -C tf quick-destroy
+cluster-down: ## Tear down CLUSTER: hub (default), olm or workload (kind node + tofu state)
+	@workspace="$(tofu_workspace_$(or $(CLUSTER),hub))" ; \
+	if [ -z "$$workspace" ]; then echo "CLUSTER must be hub, olm or workload, not '$(CLUSTER)'"; exit 1; fi ; \
+	tools/in-tofu-workspace "$$workspace" $(MAKE) -C tf quick-destroy
 
 .PHONY: vind-up
 vind-up: ## Bring up the helm-flavor default cluster on vind (vCluster in Docker) instead of kind (see docs/vind.md)

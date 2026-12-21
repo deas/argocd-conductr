@@ -27,16 +27,8 @@ kubeconfig="${tf_dir}/${name}-config"
 
 driver=(--driver docker)
 
-tf() {
-  tofu -chdir="$tf_dir" "$@"
-}
-
-# Switches to the vind workspace until the script exits (also on failure or
-# Ctrl-C), so the cluster-* targets' workspace stays selected afterwards.
-enter_vind_workspace() {
-  previous_workspace=$(tf workspace show)
-  trap 'tf workspace select "$previous_workspace" >/dev/null' EXIT
-  tf workspace select "$@" "$workspace" >/dev/null
+in_vind_workspace() {
+  "${repo_root}/tools/in-tofu-workspace" "$workspace" "$@"
 }
 
 export_kubeconfig() {
@@ -62,21 +54,19 @@ up)
   cluster_exists || create_cluster
   export_kubeconfig
   echo "vind kubeconfig -> $kubeconfig"
-  enter_vind_workspace -or-create
   # External-cluster mode: single-pass apply (kind_cluster is count=0, so the
   # two-pass '-target=kind_cluster.default' dance in tf/Makefile is a no-op).
   # The providers read the kubeconfig from kubeconfig_path (tf/providers.tf).
-  tf apply -var-file="$tfvars" -var kubeconfig_path="$kubeconfig" -auto-approve
+  in_vind_workspace tofu -chdir="$tf_dir" apply -var-file="$tfvars" -var kubeconfig_path="$kubeconfig" -auto-approve
   ;;
 kubeconfig)
   export_kubeconfig
   echo "$kubeconfig"
   ;;
 down)
-  if grep -qw "$workspace" <<<"$(tf workspace list)"; then
-    enter_vind_workspace
-    (tf state list | cut -f1 -d'[' | sort -u | xargs -r tofu -chdir="$tf_dir" state rm) || true
-  fi
+  # quick-destroy finds no kind nodes here (external-cluster mode), so it
+  # only forgets the tofu state
+  in_vind_workspace make -C "$tf_dir" quick-destroy
   vcluster delete "$name" "${driver[@]}" || true
   rm -f "$kubeconfig"
   ;;

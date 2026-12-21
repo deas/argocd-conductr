@@ -224,7 +224,7 @@ make cluster-up            # default hub cluster (helm flavor, reads its in-clus
 make cluster-workload-up   # optional second "workload" cluster (pull model)
 make cluster-olm-up        # optional: the OLM flavor (kind-olm), on its own Gitea
 make kargo-connect         # wire the workload Kargo shard back to the hub
-make cluster-down          # tear the current cluster back down
+make cluster-down          # tear the hub back down (CLUSTER=olm or CLUSTER=workload for the others)
 ```
 
 `make test` is the Hub's **Baseline** check (see [`CONTEXT.md`](./CONTEXT.md)):
@@ -243,7 +243,8 @@ Experimental: `make vind-up` brings up the same helm-flavor cluster on
 the `vcluster` CLI creates the cluster and the OpenTofu module consumes it in
 external-cluster mode. See [`docs/vind.md`](./docs/vind.md).
 
-`cluster-up` picks the right `tofu` workspace and tfvars per cluster, so you
+`cluster-up` picks the right `tofu` workspace and tfvars per cluster, and
+selects that workspace only while it runs (`tools/in-tofu-workspace`), so you
 never touch `tofu workspace` directly. It publishes the Argo CD server on a
 host port picked once per checkout (other copies of this repo may share the
 machine, so none is fixed) and prints its URL; if something else holds that
@@ -267,8 +268,8 @@ make -n cluster-up
 ```
 
 Beware: `make -n` still runs every recipe line that calls `$(MAKE)`, so the
-`cluster-*` targets still switch (or create) their tofu workspace; the
-nested `make apply` only prints. Run it without `-n` once you feel confident
+`cluster-*` targets still create their tofu workspace if it is missing (and
+select it back afterwards); the nested `make apply` only prints. Run it without `-n` once you feel confident
 to get the ball rolling.
 
 ### Secrets

@@ -57,7 +57,7 @@ argocd-update-nodeport: ## Update ArgoCD Nodeport (the ArgoCD CR cannot set a fi
 		-p '{"spec": {"ports": [{"port": 80, "nodePort": 31080, "protocol": "TCP", "targetPort": 8080}], "type": "NodePort"}}'
 
 
-.PHONY: run-pull-registry-proxy
+.PHONY: run-registry-proxy
 run-registry-proxy: ## Run pull through registry proxy/-ies
 	docker run -d --name docker-proxy --restart=always --net=kind \
     	-e REGISTRY_PROXY_REMOTEURL=https://registry-1.docker.io registry:2
@@ -68,7 +68,7 @@ run-registry-proxy: ## Run pull through registry proxy/-ies
 	docker run -d --name ghcr-proxy --restart=always --net=kind \
     	-e REGISTRY_PROXY_REMOTEURL=https://ghcr.io registry:2
 
-.PHONY: run-push-registry
+.PHONY: run-registry
 run-registry: ## Run docker registry (host port kept in tf/.registry-port; push to localhost:<it>/<image>)
 	docker run -d --name registry --restart=always --net=kind \
     	-p 127.0.0.1:$$(../tools/host-port .registry-port):5000 registry:2
