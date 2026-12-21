@@ -1,6 +1,6 @@
 # 09 — Hub targets act on the current kube context, not the Hub
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 **What to build:** the targets that act on the Hub reach the Hub whatever
@@ -30,7 +30,7 @@ Every cluster-teardown target removes the cluster's kubeconfig entry, or
 at least does not leave the current context pointing at it.
 
 Acceptance criteria:
-- [ ] With the current context on the workload cluster, or on a deleted
+- [x] With the current context on the workload cluster, or on a deleted
       one, `make kargo-setup`, `make kargo-demo`, `make kargo-cluster-demo`
       and `make test` still act on the Hub. `HUB_CLUSTER=argocd-conductr`
       makes them act on kind-olm.
@@ -50,5 +50,7 @@ with the current context on the unreachable workload cluster: `make
 kargo-setup` applied to the Hub, `make test` passed against the Hub;
 `HUB_CONTEXT` on an unreachable or missing context fails in about 1 s,
 naming it. `make kargo-demo` from the workload context also passed (bump to 9
-promoted test -> prod on the Hub). Not run live: `make kargo-cluster-demo`
-(needs the Workload Cluster); it uses the same `kubectl` wrapper.
+promoted test -> prod on the Hub). So did `make kargo-cluster-demo`, run right after
+`make cluster-workload-up` left the current context on the Workload Cluster:
+APP_VERSION 10 promoted wip -> cluster-test (Hub) -> cluster-prod (Workload
+Cluster).
