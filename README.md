@@ -269,7 +269,7 @@ make -n cluster-up
 
 Beware: `make -n` still runs every recipe line that calls `$(MAKE)`, so the
 `cluster-*` targets still create their tofu workspace if it is missing (and
-select it back afterwards); the nested `make apply` only prints. Run it without `-n` once you feel confident
+select it back afterwards); the nested `make -C tf apply` only prints. Run it without `-n` once you feel confident
 to get the ball rolling.
 
 ### Secrets

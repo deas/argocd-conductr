@@ -45,8 +45,8 @@ every documented `make` target real.
   `docs/workflow.md`".
 - **Drift guard:** a unit test (label `unit`) fails when the README,
   `AGENTS.md`, Copilot or `docs/*.md` name a `make` / `make -C tf` target
-  that is not a documented target. `docs/plans/**` is history and is not
-  checked. No reverse check: new targets need not be documented beyond
+  that is not a documented target. Plans (`docs/plans/**`) and findings
+  (`docs/finding-*.md`) are dated records and are not checked. No reverse check: new targets need not be documented beyond
   `make help`.
 - **No ADR:** easy to reverse.
 
