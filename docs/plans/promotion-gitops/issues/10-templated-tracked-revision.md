@@ -1,0 +1,75 @@
+# 10 — Bootstrap picks the tracked branch; git names none
+
+Status: needs-info — a human picks the mechanism (see "Decide first")
+Blocked by: none
+
+**What to build:** no file in git names the branch a cluster tracks.
+Bootstrap chooses it once, and everything below the root app inherits it. A
+`wip` → `main` merge then carries no branch names, and the same commit
+runs unchanged on a `main` Hub, a `wip` Hub or a Lane's branch pushed to
+Gitea. This makes ticket 04 a one-time flip rather than a merge ritual.
+
+Today the branch is literal in about 25 `revision:`/`targetRevision:` lines
+under `envs/`, in `envs/app-root.tmpl.yaml`, and in the Kargo Warehouses
+(`assets/kargo/manifest-kargo.yaml`, `branch: wip`). `make set-gitops-rev`
+seds them, and every merge between `wip` and `main` has to undo or redo
+that.
+
+## Target shape
+
+- **tofu sets the root's revision.** `envs/app-root.tmpl.yaml` already gets
+  `env` and `repo_url` through `templatefile` in `tf/main.tf`. Add
+  `revision`, a tf variable set per var-file (hub, workload, vind, olm).
+- **Children inherit it** from the root through one of the mechanisms below.
+- **The root does not overwrite itself.** Either the self-managed
+  `envs/<env>/app-root.yaml` goes (tofu owns the root), or its copy is
+  templated the same way as the children.
+- **Kargo:** `tools/kargo-setup` fills the Warehouse branch in, the way it
+  already fills in `$GIT_REPO_URL` with `envsubst`.
+- `make set-gitops-rev` goes, or becomes "re-point a running cluster's root".
+
+## Decide first
+
+Readers that must keep working, whatever the mechanism:
+
+- `tf/main.tf` `yamldecode`s `envs/<env>/app-argo-cd.yaml` (chart version)
+  and the cilium appset (`cilium_appset_path`).
+- `tools/validate.sh` reads the appsets with `yq` and runs `kubeconform`.
+- The appsets already use Argo CD go-templates (`{{ .targetRevision }}`),
+  so a Helm chart would render them and they would need escaping.
+
+Candidates:
+
+1. **Helm chart for `envs/<env>`.** The root passes
+   `helm.parameters: revision=$ARGOCD_APP_SOURCE_TARGET_REVISION` (Argo CD
+   build-env substitution; confirm on the pinned version). It is idiomatic,
+   but it collides with the appsets' `{{ }}`, and `yamldecode`/`yq` need the
+   quoted form.
+2. **Kustomize with inline patches on the root app.** The root (written by
+   tofu) carries `spec.source.kustomize.patches` that set the revision. The
+   files stay plain YAML, but the patches must reach list elements nested
+   inside the appset generators, so they get verbose.
+3. **Config Management Plugin (`envsubst`)** on `$ARGOCD_ENV_REVISION` or
+   `$ARGOCD_APP_SOURCE_TARGET_REVISION`. The files stay plain YAML (`${...}`
+   is a string), but it adds a sidecar to argo-cd on both flavors (helm
+   chart and the operator's ArgoCD CR on kind-olm).
+
+The choice changes the bootstrap shape, so record it in
+`docs/adr/0001-stage-propagation.md`.
+
+`make set-gitops-repo` / `gitops-switch` have the same issue for `repoURL`.
+That is out of scope here, but the chosen mechanism should be able to carry
+it later.
+
+- [ ] A human picked the mechanism; the ADR records it.
+- [ ] `git grep -nE '(evision|branch): *"?(wip|main)"?$' -- envs assets/kargo`
+      finds nothing.
+- [ ] The tf var-files set the revision. The Hub rebuilt from scratch with
+      `revision = "wip"` passes `make test` (the Baseline).
+- [ ] `tools/validate.sh kind-helm` and `kind-olm` pass, and `tofu plan`
+      reads the chart and cilium versions as before.
+- [ ] Ticket 09's guard is narrowed to "no branch literal" (see there).
+- [ ] README, AGENTS.md and `docs/workflow.md` no longer tell anyone to run
+      `make set-gitops-rev` for a branch move.
+
+## Comments

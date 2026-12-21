@@ -10,3 +10,8 @@ revision (`make set-gitops-rev REV=main` — mind its `rendered` bug,
 
 Decide first: `tf/argocd-conductr-spoke-config` (a kubeconfig with dead certs)
 sits in pushed history (c6b5ce0) — rewrite history or accept it.
+
+## Comments
+
+2026-12-21 — Tickets 09 (guard) and 10 (bootstrap picks the branch) make
+the flip a one-time change rather than one redone on every merge; do 10 first if possible.

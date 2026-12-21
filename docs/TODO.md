@@ -64,6 +64,7 @@ holds its own status and decisions.
 - promotion-gitops:
   [01 Kargo](./plans/promotion-gitops/issues/01-kargo.md) (claimed, an Experiment),
   [02 argocd-diff-preview](./plans/promotion-gitops/issues/02-argocd-diff-preview.md),
-  [04 `main` as the tracked branch](./plans/promotion-gitops/issues/04-flip-wip-to-main.md)
+  [04 `main` as the tracked branch](./plans/promotion-gitops/issues/04-flip-wip-to-main.md),
+  [10 Bootstrap picks the tracked branch](./plans/promotion-gitops/issues/10-templated-tracked-revision.md) (needs info: pick the mechanism)
 - tooling-dx:
   [07 Dependabot alert](./plans/tooling-dx/issues/07-dependabot-alert.md) (left open on purpose)
