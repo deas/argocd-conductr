@@ -7,4 +7,5 @@ a human has not triaged. They came from the "OpenShift" section of the old
 
 OpenShift is a secondary Target Platform (2026-12-21): full cluster rebuild
 cycles on it are too slow for the fast loop, so `kind` is where the platform
-is built and verified. These Tickets need a `crc` cluster and wait on a human.
+is built and verified. Tickets 01 and 03-07 need a `crc` cluster and are
+parked (`wontfix`); 02, the namespace naming, matters on kind too and stays open.

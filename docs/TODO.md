@@ -59,13 +59,8 @@ holds its own status and decisions.
   [05 More Grafana dashboards](./plans/observability/issues/05-more-grafana-dashboards.md),
   [06 Logs pipeline](./plans/observability/issues/06-logs-pipeline.md)
 - openshift:
-  [01 Ad hoc tasks](./plans/openshift/issues/01-adhoc-task-smart-branching.md),
-  [02 Naming / namespaces](./plans/openshift/issues/02-harmonization-naming-namespaces.md),
-  [03 Proxy, pull secrets, certs, IDP](./plans/openshift/issues/03-proxy-pullsecrets-certs-idp.md),
-  [04 SA-based OAuth](./plans/openshift/issues/04-sa-oauth.md),
-  [05 Console plugin](./plans/openshift/issues/05-console-plugin.md),
-  [06 IPv6 with crc / kvm](./plans/openshift/issues/06-ipv6-crc-kvm.md),
-  [07 Monitoring chart's OpenShift branches](./plans/openshift/issues/07-monitoring-chart-openshift-branches.md)
+  [02 Naming / namespaces](./plans/openshift/issues/02-harmonization-naming-namespaces.md)
+  (01, 03-07 parked as `wontfix` on 2026-12-21: OpenShift is secondary)
 - promotion-gitops:
   [01 Kargo](./plans/promotion-gitops/issues/01-kargo.md) (claimed, an Experiment),
   [02 argocd-diff-preview](./plans/promotion-gitops/issues/02-argocd-diff-preview.md),
