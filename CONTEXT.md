@@ -61,6 +61,26 @@ A branch only promotions write, which a cluster reads instead of `wip`.
 Narrowed on the Hub while Kargo is an Experiment: only `reflector` reads
 `stage/cluster-test`.
 
+### Workflow
+
+**Main checkout**:
+The human's clone of the repo; the only copy that owns the running clusters
+and their state.
+_Avoid_: primary repo, main worktree
+
+**Tracked branch**:
+The branch the Hub's control plane and infra apps follow (currently `wip`).
+_Avoid_: target branch, deploy branch
+
+**Git server**:
+Where a cluster reads the repo from: the Hub's in-cluster Gitea (the
+default) or GitHub.
+_Avoid_: remote, origin
+
+**Change loop**:
+Edit, commit, push to the Git server, let Argo CD sync, check the Baseline.
+_Avoid_: fast loop
+
 ### Health
 
 **Baseline**:
