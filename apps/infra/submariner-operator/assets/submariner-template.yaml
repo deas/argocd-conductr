@@ -27,4 +27,4 @@ spec:
   repository: quay.io/submariner
   serviceCIDR: "${SERVICE_CIDR}"
   serviceDiscoveryEnabled: ${SERVICE_DISCOVERY_ENABLED}
-  version: 0.18.1
+  version: "${SUBMARINER_VERSION}"

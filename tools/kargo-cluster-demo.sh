@@ -6,7 +6,7 @@
 #   2. the `cluster` Warehouse turns that commit into Freight (any apps/**
 #      change qualifies - the whole env is the unit of promotion)
 #   3. auto-promotion copies the apps/ tree to stage/cluster-test and the
-#      hub's workload apps sync to it
+#      hub's one gated app (reflector) syncs to it
 #   4. once the Freight is verified in cluster-test, we promote it to
 #      cluster-prod - the workload cluster - by creating a Promotion with
 #      kubectl. cluster-prod is sharded: the Promotion executes on the Kargo
@@ -16,11 +16,11 @@
 # The same bump also feeds the per-app orders pipeline (both warehouses watch
 # wip) - that is expected; the pipelines are independent.
 #
-# Assumes: hub cluster with kargo + gated appsets synced, workload cluster
+# Assumes: hub cluster with kargo synced, workload cluster
 # provisioned with its own Argo CD (tf/workload.tfvars) and its shard
 # controller wired to the hub (tools/kargo-shard-kubeconfig.sh),
-# `make kargo-setup` applied, kubectl pointing at the hub and push rights on
-# the repo.
+# `make kargo-setup` applied, kubectl pointing at the hub and, on GitHub,
+# push rights on the repo.
 
 set -euo pipefail
 
@@ -51,10 +51,19 @@ require() {
     { echo "warehouse '$warehouse' missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl --context "$workload_context" get nodes >/dev/null 2>&1 ||
     { echo "cannot reach workload cluster context $workload_context" >&2; exit 1; }
-  kubectl --context "$workload_context" -n argocd get app orders ingress-nginx >/dev/null 2>&1 ||
+  kubectl --context "$workload_context" -n argocd get app orders >/dev/null 2>&1 ||
     { echo "workload-cluster apps missing - is its Argo CD up (tf/workload.tfvars, envs/workload)?" >&2; exit 1; }
   kubectl --context "$workload_context" -n kargo get deploy kargo-controller >/dev/null 2>&1 ||
     { echo "workload shard controller missing - run tools/kargo-shard-kubeconfig.sh and check envs/workload/app-kargo-shard.yaml" >&2; exit 1; }
+}
+
+# The hub's git server: its in-cluster Gitea (the default) or GitHub
+push_source() {
+  if "$repo_root/tools/gitea" active; then
+    make -s -C "$repo_root" gitea-push
+  else
+    git push --quiet origin "$source_branch"
+  fi
 }
 
 bump_version() {
@@ -65,7 +74,7 @@ bump_version() {
   sed -i "/name: APP_VERSION/{n;s/value: \"$current\"/value: \"$next\"/}" "$deployment_yml"
   git add "$deployment_yml"
   git commit --quiet -m "chore(orders): bump APP_VERSION to $next for kargo cluster demo"
-  git push --quiet origin "$source_branch"
+  push_source
   commit=$(git rev-parse HEAD)
   log "Pushed APP_VERSION=$next as $commit"
 }
@@ -86,7 +95,7 @@ promotion_phase() { # <stage> <freight>
 
 freight_verified_in() { # <freight> <stage>
   kubectl -n "$project" get freight "$1" \
-    -o jsonpath='{.status.verifiedIn}' 2>/dev/null | grep -q "\"$2\""
+    -o jsonpath='{.status.verifiedIn}' 2>/dev/null | grep "\"$2\""
 }
 
 workload_orders_version() { # <expected>

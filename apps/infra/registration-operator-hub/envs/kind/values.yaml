@@ -2,6 +2,12 @@
 # the replicas for the clusterManager operator deployment.
 replicaCount: 1 
 
+# OCM's empty state: the operator runs, no ClusterManager (multi-cluster-ocm 05).
+# This vendored copy of the chart also leaves out its crds/: on kind-olm the
+# OLM Subscription owns the ClusterManager CRD.
+clusterManager:
+  create: false
+
   # if true, will create a bootstrap secret for cluster join and auto approve.
 createBootstrapToken: true
 

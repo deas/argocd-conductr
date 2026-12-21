@@ -23,7 +23,6 @@ spec:
       implementation: prometheus
       timeInterval: 30s
       tlsSkipVerify: true
-# TODO: Fix openshift urls
 {{- if .Values.openshift }}
       httpHeaderName1: 'Authorization'
     secureJsonData:

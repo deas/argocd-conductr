@@ -4,7 +4,7 @@ metadata:
   name: cmp-cluster-env
   namespace: argocd
 data:
-  # TODO: Hacky path ../.. - doing this to leverage kustomize based ApplicationSet
+  # ../.. is the chart root, seen from the ApplicationSet's envs/<class> path
   plugin.yaml: |
     apiVersion: argoproj.io/v1alpha1
     kind: ConfigManagementPlugin

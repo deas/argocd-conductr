@@ -15,3 +15,10 @@ prometheus:
           resources:
             requests:
               storage: 50Mi
+
+# kind runs without kube-proxy: cilium replaces it (apps/infra/cilium)
+kubeProxy:
+  enabled: false
+defaultRules:
+  rules:
+    kubeProxy: false

@@ -1,0 +1,3 @@
+# ClusterIssuers read their CA secrets from here - the namespace OLM installs
+# cert-manager into on kind-olm, so both flavors find the same custom-ca.
+clusterResourceNamespace: openshift-operators

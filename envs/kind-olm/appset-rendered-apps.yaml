@@ -6,6 +6,12 @@ metadata:
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
+  # A promotion pins its <app>-<stage> to the commit of its own render
+  # (argocd-update updateTargetRevision): keep that pin, or the app would
+  # follow the branch head, which the other stages' renders move
+  ignoreApplicationDifferences:
+    - jsonPointers:
+        - /spec/source/targetRevision
   generators:
     - matrix:
         generators:

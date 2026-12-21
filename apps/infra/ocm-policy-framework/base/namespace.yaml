@@ -1,0 +1,5 @@
+# Normally created by a ClusterManager; there is none in OCM's empty state
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: open-cluster-management-hub

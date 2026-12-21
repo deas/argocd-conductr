@@ -7,37 +7,28 @@ CA_SUBJ=/C=DE/ST=Hamburg/L=Hamburg/O=My Company/CN=My Root CA
 CA_CNF=$(CA_FILES_ROOT)/ca-tls.cnf
 
 SSH_PUB_KEY=keys/id_rsa-argocd-conductr.pub
-GPG_KEY=argocd-conductr
 ARGOCD_NS=argocd
 MONITORING_NS=openshift-user-workload-monitoring
-OPERATORS_NS=openshift-operators
-# OLM_NS=olm
-# OLM_NS=openshift-operator-lifecycle-manager
-# Root app env dir (envs/$(ENV)) - kind-helm (default) or kind-olm
-ENV=kind-helm
-# argo-cd flavor overlay for the OLM install (ArgoCD CR kustomization)
-ARGO_ENV=kind-olm
 # Shared per-component class overlay (envs/kind)
 ARGO_CLASS=kind
-# argo-cd itself only carries helm values for the olm-less envs (kind-olm uses
-# the ArgoCD CR via the operator) - used by argocd-helm-install-basic
+# The helm flavor's (the Hub's) argo-cd values
 ARGO_HELM_ENV=kind-helm
 AMTOOL_OUTPUT=simple
-# # Use the bootstrap manifest for secrets which are not in git
-BOOTSTRAP_MANIFEST=keys/bootstrap.yaml
-BOOTSTRAP_SEALED_SECRET=apps/infra/private/base/sealedsecret-argocd-repo.yaml
+# The git server the hub reads its config from, chosen at `make cluster-up`:
+# gitea (default: the hub's in-cluster Gitea, the Change loop in seconds), github or a repo URL
+GIT_SERVER ?= gitea
+# The kind cluster the Gitea and gitops-switch targets act on: the Hub
+# (kind-helm), or kind-olm's argocd-conductr. Read by tools/gitea.
+export HUB_CLUSTER ?= argocd-conductr-helm
 
 .DEFAULT_GOAL := help
 
-# TODO: Unify naming of targets wrt verbs/nouns
-#
 ##@ General
 
 .PHONY: help
 help:  ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  \033[36m%-33s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
-	@printf "\nKey variables (override like \033[36mmake argocd-apply-root ENV=kind-olm\033[0m):\n"
-	@printf "  ENV=%s (root app dir envs/<ENV>)  ARGO_ENV=%s (OLM flavor overlay)\n" "$(ENV)" "$(ARGO_ENV)"
+	@printf "\nKey variables (override like \033[36mmake gator-verify ARGO_CLASS=kind\033[0m):\n"
 	@printf "  ARGO_HELM_ENV=%s (helm flavor values)  ARGO_CLASS=%s (shared class overlay)\n" "$(ARGO_HELM_ENV)" "$(ARGO_CLASS)"
 
 .PHONY: install-tools
@@ -51,84 +42,57 @@ target:
 
 # These are the entrypoints for humans: they wrap the OpenTofu module in tf/
 # (which does the actual kind + cilium + Argo CD bring-up) and pick the right
-# tofu workspace + tfvars per cluster, so you never touch `tofu workspace`
-# directly. See tf/Makefile for the underlying `apply`/`quick-destroy` engine.
+# tofu workspace + tfvars per cluster, selecting it only while they run
+# (tools/in-tofu-workspace), so you never touch `tofu workspace` directly.
+# See tf/Makefile for the underlying `apply`/`quick-destroy` engine.
+
+.PHONY: cloud-provider-kind
+cloud-provider-kind: ## Ensure the host-side LoadBalancer helper runs (shared by all kind clusters here); CLUSTER=<name> restarts one older than that cluster
+	./tools/cloud-provider-kind $(CLUSTER)
 
 .PHONY: cluster-up
-cluster-up: ## Bring up the default hub cluster (helm flavor) - the usual entrypoint
-	cd tf && tofu workspace select default && $(MAKE) apply
+cluster-up: ## Bring up the default hub cluster (helm flavor), reading GIT_SERVER (gitea by default, github or a repo URL)
+	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
+	tools/in-tofu-workspace default $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply
+	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-helm
+	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub ; fi
+
+.PHONY: cluster-olm-up
+cluster-olm-up: ## Bring up the kind-olm flavor (cluster argocd-conductr), reading GIT_SERVER like the hub: gitea is its own
+	case "$(GIT_SERVER)" in github|gitea) url="" ;; *) url="$(GIT_SERVER)" ;; esac ; \
+	tools/in-tofu-workspace olm $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply TFVARS=terraform-batman.tfvars
+	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr
+	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub HUB_CLUSTER=argocd-conductr ; fi
 
 .PHONY: cluster-workload-up
-cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer)
-	cd tf && tofu workspace select -or-create workload && $(MAKE) apply TFVARS=workload.tfvars
+cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
+	case "$(GIT_SERVER)" in github) url="" ;; gitea) url=$$(tools/gitea url) ;; *) url="$(GIT_SERVER)" ;; esac ; \
+	tools/in-tofu-workspace workload $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply TFVARS=workload.tfvars
+	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-workload
+
+# The tofu workspace of each CLUSTER cluster-down takes
+tofu_workspace_hub = default
+tofu_workspace_olm = olm
+tofu_workspace_workload = workload
 
 .PHONY: cluster-down
-cluster-down: ## Tear down the current-workspace cluster (kind node + tofu state)
-	$(MAKE) -C tf quick-destroy
+cluster-down: ## Tear down CLUSTER: hub (default), olm or workload (kind node + tofu state)
+	@workspace="$(tofu_workspace_$(or $(CLUSTER),hub))" ; \
+	if [ -z "$$workspace" ]; then echo "CLUSTER must be hub, olm or workload, not '$(CLUSTER)'"; exit 1; fi ; \
+	tools/in-tofu-workspace "$$workspace" $(MAKE) -C tf quick-destroy
+
+.PHONY: vind-up
+vind-up: ## Bring up the helm-flavor default cluster on vind (vCluster in Docker) instead of kind (see docs/vind.md)
+	./tools/vind.sh up
+
+.PHONY: vind-down
+vind-down: ## Tear down the vind cluster (tofu state + vcluster + exported kubeconfig)
+	./tools/vind.sh down
 
 .PHONY: kargo-connect
 kargo-connect: ## Wire the workload cluster's Kargo shard to the hub control plane (see docs/kargo-promotion.md)
 	./tools/kargo-shard-kubeconfig.sh
 	$(KUBECTL) --context kind-argocd-conductr-workload -n kargo rollout restart deploy -l app.kubernetes.io/component=controller
-
-##@ Bootstrap - manual/legacy (prefer 'make cluster-up'; needs terraform-provisioned cluster otherwise)
-
-# OBSOLETE: the tofu module (make cluster-up) installs Argo CD from scratch.
-# Kept only for bootstrapping Argo CD into a pre-existing, non-tofu cluster.
-.PHONY: argocd-install-basic-common
-argocd-install-basic-common: ## [DEPRECATED] Install ArgoCD common (Helm/OLM) bits
-	$(KUBECTL) create ns $(ARGOCD_NS) || true
-	if [ -e "keys/$(GPG_KEY)-priv.asc" ] ; then $(KUBECTL) -n $(ARGOCD_NS) create secret generic sops-gpg --namespace=argocd --from-file=sops.asc=keys/$(GPG_KEY)-priv.asc ; fi
-	if [ -e "$(BOOTSTRAP_MANIFEST)" ] ; then $(KUBECTL) apply -f $(BOOTSTRAP_MANIFEST) ; fi
-	# TODO: Unsure whether we want env-config for AppSets in repo
-	#$(KUBECTL) -n $(ARGOCD_NS) create secret generic env-rev \
-	#	--from-literal env=$(ARGO_ENV) \
-	#	--from-literal repo=https://github.com/deas/argocd-conductr.git \
-	#	--from-literal server=https://kubernetes.default.svc \
-	#	--dry-run=client -o yaml | $(KUBECTL) apply -f -
-	# $(KUBECTL) -n $(ARGOCD_NS) create secret generic $(ARGO_ENV) --from-literal config="{'tlsClientConfig':{'insecure':false}}" --from-literal name=$(ARGO_ENV) --from-literal server=https://kubernetes.default.svc --dry-run=client -o yaml | $(KUBECTL) apply -f -
-	# $(KUBECTL) -n $(ARGOCD_NS) label secret env-rev argocd.argoproj.io/secret-type=cluster || true
-	$(KUBECTL) -n $(ARGOCD_NS) create secret generic sops-age --namespace=argocd --from-file=keys.txt=./sample-key.txt || true
-	# TODO: DRY: Could pull sealed secrets bits from ArgoCD appset
-	# helm upgrade -i --repo https://bitnami-labs.github.io/sealed-secrets sealed-secrets sealed-secrets -n kube-system --version 2.16.1 -f apps/infra/sealed-secrets/values.yaml \
-	#	--set metrics.serviceMonitor.enabled=false
-	# if [ -e "$(BOOTSTRAP_SEALED_SECRET)" ] ; then $(KUBECTL) apply -f $(BOOTSTRAP_SEALED_SECRET) ; fi
-
-.PHONY: argocd-helm-install-basic
-# OBSOLETE: overlaps the tofu module - prefer 'make cluster-up'.
-argocd-helm-install-basic: argocd-install-basic-common  ## [DEPRECATED] Install ArgoCD with Helm
-#	$(KUBECTL) apply -f assets/scc-argocd.yaml
-#   kustomize build --enable-helm apps/local/argo-cd | $(KUBECTL) apply -f -
-	helm upgrade --install --namespace $(ARGOCD_NS) -f apps/infra/argo-cd/values.yaml -f apps/infra/argo-cd/envs/$(ARGO_HELM_ENV)/values.yaml -f apps/infra/argo-cd/bootstrap-override-values.yaml argocd --repo https://argoproj.github.io/argo-helm argo-cd --version 10.1.3
-
-.PHONY: argocd-olm-install-basic
-# OBSOLETE: prefer 'make cluster-up' (tofu, olm flavor via its own workspace).
-argocd-olm-install-basic: argocd-install-basic-common  ## [DEPRECATED] Install ArgoCD with OLM
-	helm upgrade -i --namespace $(OPERATORS_NS) operators apps/infra/operators -f apps/infra/operators/bootstrap-override-operatorhub-values.yaml
-	$(KUBECTL) -n $(OPERATORS_NS) wait --timeout=180s --for=jsonpath='{.status.state}'=AtLatestKnown subscription/argocd-operator
-	./tools/wait-for-k8s.sh crd/argocds.argoproj.io banane 60 # TODO : There should be a better way
-	kustomize build apps/infra/argo-cd/envs/$(ARGO_ENV) | $(KUBECTL) apply -f -
-	$(KUBECTL) -n $(ARGOCD_NS) apply -f apps/infra/argo-cd/envs/$(ARGO_ENV)/configmap-cluster-env.yaml
-	$(KUBECTL) -n $(ARGOCD_NS) wait --timeout=180s --for=jsonpath='{.status.phase}'=Available argocd/argocd
-
-.PHONY: argocd-apply-root
-argocd-apply-root: ## Apply argocd root application
-	$(KUBECTL) apply -f envs/$(ENV)/app-root.yaml
-
-#.PHONY: update-olm-manifests
-#update-olm-manifests: ## Update olm manifests
-#	wget -q https://raw.githubusercontent.com/operator-framework/operator-lifecycle-manager/master/deploy/upstream/quickstart/crds.yaml -O components/olm/crd/crds.yaml
-#	wget -q https://raw.githubusercontent.com/operator-framework/operator-lifecycle-manager/master/deploy/upstream/quickstart/olm.yaml -O components/olm/non-crd/olm.yaml
-
-.PHONY: olmv0-install
-olmv0-install: ## [DEPRECATED] Ad hoc install olmv0 (tofu handles OLM for the olm flavor)
-	helm upgrade -i olm oci://ghcr.io/cloudtooling/helm-charts/olm --version 0.30.0 -f tf/values-olm.yaml
-	# Shell based install not in harmony with openshift
-	# curl -sL https://github.com/operator-framework/operator-lifecycle-manager/releases/download/v0.30.0/install.sh | bash -s v0.30.0
-
-.PHONY: olmv1-install
-olmv1-install: ## [DEPRECATED] Ad hoc install olmv1
-	curl -L -s https://github.com/operator-framework/operator-controller/releases/latest/download/install.sh | bash -s
 
 ##@ Argo CD operations
 
@@ -136,10 +100,8 @@ olmv1-install: ## [DEPRECATED] Ad hoc install olmv1
 argocd-initial-admin-password: ## Show initial ArgoCD admin password
 	@./tools/argocd.sh show-pass
 
-# TODO: Pull Load-Balancer IP from Kubernetes
 argocd-admin-login:  ## ArgoCD admin login
 	./tools/argocd.sh login
-#		$$(kubectl -n argocd get svc/argo-cd-argocd-server --output jsonpath='{.status.loadBalancer.ingress[0].ip}')
 
 argocd-ensure-cluster-admin: ## Ensure ArgoCD sa can do anything
 	$(KUBECTL) auth can-i create pod --as=system:serviceaccount:argocd:argocd-application-controller -n kube-system
@@ -183,10 +145,8 @@ image-summary: ## Show deployed images
 ##@ Kargo promotion (see docs/kargo-promotion.md)
 
 .PHONY: kargo-setup
-kargo-setup: ## Setup kargo
-	if [ -z $${GITHUB_USERNAME} ] || [ -z "$${GITHUB_PAT}" ] ; then false ; fi
-	$(KUBECTL) apply -f assets/kargo/manifest-kargo.yaml
-	envsubst < assets/kargo/secret-kargo-default-repo.yaml | $(KUBECTL) apply -f -
+kargo-setup: ## Apply the Kargo project + git credentials for the repo the hub reads (Gitea, or GitHub with GITHUB_USERNAME/GITHUB_PAT)
+	tools/kargo-setup
 
 .PHONY: kargo-demo
 kargo-demo: ## Run the end-to-end kargo promotion demo (see docs/kargo-promotion.md)
@@ -199,9 +159,8 @@ kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workloa
 ##@ Test & lint (CI entrypoints)
 
 .PHONY: test
-test: ## Execute go tests
-	go test ./... -coverprofile cover.out
-# -v
+test: ## The Hub's Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out
 
 .PHONY: test-watch
 test-watch: ## Watch tests
@@ -232,15 +191,40 @@ gator-verify: target ## Gator verify templates and constraints
 ##@ GitOps repo settings
 
 .PHONY: set-gitops-rev
-set-gitops-rev: ## Set gitops control plane REV - defaults to current branch. Machine-owned stage/rendered branches are untouched
+set-gitops-rev: ## Move every env off the tracked branch to REV (default: current branch); other pins stay
 	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \
-	old_rev=$$(grep targetRevision: envs/kind-helm/app-root.yaml | sed -e s,'.*targetRevision: ',,g) ; \
-	find envs -iname "*.yaml" | while read f ; do sed -i "s,evision: $${old_rev}$$,evision: $${rev},g" "$${f}"; done
+	old=$$(yq '.spec.source.targetRevision' envs/kind-helm/app-root.yaml) ; \
+	find envs -iname "*.yaml" -exec sed -i "s#\(evision: \)\"\?$${old}\"\?\$$#\1$${rev}#" {} +
 
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi
 	old_url=$$(grep repoURL: envs/kind-helm/app-root.yaml | sed -e s,'.*repoURL: ',,g); find envs -iname "*.yaml" | while read f ; do sed -i "s,$${old_url},$(NEW_URL),g" "$${f}"; done
+
+.PHONY: gitea-hub
+gitea-hub: ## Move a running hub (HUB_CLUSTER) onto its in-cluster Gitea: wait for it, push the current branch, switch
+	tools/gitea wait
+	$(MAKE) gitea-push
+	$(MAKE) gitops-switch TO=gitea
+
+.PHONY: gitea-push
+gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it (the Change loop)
+	tools/gitea push
+
+.PHONY: gitops-push
+gitops-push: ## Push the current branch to PUSH_URL, envs rewritten to read REPO_URL (another git server)
+	tools/gitops-push "$(PUSH_URL)" "$(REPO_URL)"
+
+.PHONY: gitops-switch
+gitops-switch: ## Point HUB_CLUSTER's root app at TO: github (the checkout's URL), gitea, or a repo URL
+	case "$(TO)" in \
+	  github) url=$$(yq '.spec.source.repoURL' envs/kind-helm/app-root.yaml) ;; \
+	  gitea) url=$$(tools/gitea url) ;; \
+	  "") echo "TO must be github, gitea or a repo URL"; exit 1 ;; \
+	  *) url="$(TO)" ;; \
+	esac ; \
+	$(KUBECTL) --context kind-$(HUB_CLUSTER) -n argocd patch application root --type merge -p "{\"spec\":{\"source\":{\"repoURL\":\"$${url}\"}}}" ; \
+	$(KUBECTL) --context kind-$(HUB_CLUSTER) -n argocd annotate application root argocd.argoproj.io/refresh=hard --overwrite
 
 ##@ Keys & secrets
 
@@ -258,11 +242,6 @@ argocd-sealed-secret-create: ## Create sealed secret for argo cd repo
 
 age-create-key: ## Generate age key (./key.txt)
 	age-keygen -o ./key.txt
-
-#create_gpg_secret:
-## --dry-run -o yaml
-#	gpg --export-secret-keys --armor "$(GPG_ID)" | \
-#		kubectl create secret generic sops-gpg --namespace=argocd --from-file=sops.asc=/dev/stdin
 
 create-age-secret: ## Create sops-age secret from ./key.txt
 	cat ./key.txt | $(KUBECTL) create secret generic sops-age --namespace=argocd \
@@ -291,7 +270,6 @@ create-ca-res: $(CA_FILES_ROOT)/base/configmap-user-ca-bundle.yaml
 .PHONY: create-user-ca-certs-res
 create-user-ca-certs-res: $(CA_FILES_ROOT)/base/configmap-user-ca-bundle.yaml ## Create User CA bundle
 
-# TODO: Don't dupe certs things
 target/manifest-ca-certs.yaml: target ## Recreate ca certs manifests
 	cat $(CA_FILES_ROOT)/*.crt | $(KUBECTL) create configmap ca-certs --from-file=ca-certificates.crt=/dev/stdin --dry-run=client -o yaml > target/manifest-ca-certs.yaml
 
@@ -327,15 +305,4 @@ patch-openshift-htpass: ## Patch OpenShift OAuth (Beware: Nukes default auth on 
 
 .PHONY: show-alerts
 show-alerts: ## Show firing alerts
-	@$(KUBECTL) -n $(MONITORING_NS) exec -it alertmanager-kube-prometheus-stack-alertmanager-0 -- amtool alert -o $(AMTOOL_OUTPUT) --alertmanager.url=http://alertmanager-operated:9093
-
-.PHONY: get-mon-webhook-logs
-get-mon-webhook-logs: ## Get monitoring webhook logs
-	$(KUBECTL) -n $(MONITORING_NS) logs -l app.kubernetes.io/instance=monitoring-webhook
-
-#.PHONY: create-dashboard-configmaps
-#create-dashboard-configmaps: ## Create dashboard ConfigMaps
-#	$(KUBECTL) -n $(MONITORING_NS) create configmap dashboards-misc --from-file=./apps/infra/openshift-user-workload-monitoring/envs/kind/assets/dashboards -o yaml --dry-run=client > ./apps/infra/monitoring/envs/kind/configmap-dashboards.yaml
-#	@echo
-#	@echo "Make sure to add label for grafana sidecar"
-#	@echo
+	@$(KUBECTL) -n $(MONITORING_NS) exec alertmanager-kube-prometheus-stack-alertmanager-0 -- amtool alert -o $(AMTOOL_OUTPUT) --alertmanager.url=http://alertmanager-operated:9093

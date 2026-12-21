@@ -1,10 +1,6 @@
 ## Argo CD configuration
 ## Ref: https://github.com/argoproj/argo-cd
 ##
-## TODO: Does not appear to be needed, but redis still has the uid issue
-## openshift:
-# -- enables using arbitrary uid for argo repo server
-# enabled: false
 global:
   networkPolicy:
     # Chart 10.0.0 flipped this default to true - cilium enforces NetworkPolicy,
@@ -15,7 +11,7 @@ global:
 configs:
   params:
     server.insecure: "true"
-    # Apps in any namespace - mirrors sourceNamespaces of the ArgoCD CR on `local`
+    # Apps in any namespace - mirrors sourceNamespaces of the ArgoCD CR on `kind-olm`
     application.namespaces: "sample-argocd"
     applicationsetcontroller.namespaces: "sample-argocd"
     # Required with applicationsetcontroller.namespaces (the operator sets the
@@ -32,7 +28,12 @@ configs:
     # https://github.com/argoproj/argo-cd/blob/master/docs/user-guide/kustomize.md
     # --enable-star was dropped in kustomize v5
     kustomize.buildOptions: "--enable-alpha-plugins --enable-exec --enable-helm"
-    # TODO: Ugh! Really? https://codefresh.io/blog/argo-cd-application-dependencies/
+    # Charts set this CRD default; the API server drops it -> permanent diff.
+    resource.customizations.ignoreDifferences.apiextensions.k8s.io_CustomResourceDefinition: |
+      jsonPointers:
+        - /spec/preserveUnknownFields
+    # OLM Subscription health, so apps wait for their operators:
+    # https://codefresh.io/blog/argo-cd-application-dependencies/
     # https://github.com/argoproj/argo-cd/issues/7437
     # https://argo-cd.readthedocs.io/en/stable/faq/#why-is-my-application-stuck-in-progressing-state
     # https://piotrminkowski.com/2023/05/05/manage-kubernetes-operators-with-argocd/
@@ -60,13 +61,6 @@ configs:
             hs.message = obj.status.health.message
           end
         end
-      end
-      return hs
-    resource.customizations.health.networking.k8s.io_Ingress: |
-      hs = {}
-      if obj.status ~= nil then
-        hs.status = "Healthy"
-        hs.message = "Ingress Nginx Hack"
       end
       return hs
     resource.customizations.health.bitnami.com_SealedSecret: |
@@ -106,12 +100,11 @@ repoServer:
     enabled: true
     serviceMonitor:
       enabled: true
-  # CMP sidecar - mirrors repo.sidecarContainers of the ArgoCD CR on `local`
+  # CMP sidecar - mirrors repo.sidecarContainers of the ArgoCD CR on `kind-olm`
   # (apps/infra/argo-cd/envs/kind-olm/argocd-argocd.yaml)
   extraContainers:
-    # TODO: For openshift cluster slug parameter, we should probably use a job generating the cm
-    # and mount it here in the sidecar. This env appears to be available in native helm/kustomize/jsonnet
-    # as well though
+    # Serves the cmp-cluster-env plugin; only the parked OCM `cluster` app
+    # (apps/infra/cluster) uses it.
     - name: cmp
       command: [/var/run/argocd/argocd-cmp-server, --loglevel=debug]
       image: dtzar/helm-kubectl
@@ -284,17 +277,14 @@ server:
   #  extraArgs:
   #    - --insecure
   #  configManagementPlugins: |
+  # On kind the server is reached through the published NodePort, and on the
+  # Hub also through its Gateway (envs/kind-helm/app-argo-cd.yaml).
   ingress:
-    enabled: true
-    # ingressClassName: nginx
-    hosts:
-      - argocd-server.apps-crc.testing
-    paths:
-      - /
-    annotations:
-      route.openshift.io/termination: edge
+    enabled: false
   service:
     type: NodePort # LoadBalancer
+    # The port tf/main.tf publishes on the host (the chart defaults to 30080)
+    nodePortHttp: 31080
 
 notifications:
   secret:
@@ -597,13 +587,12 @@ redis:
     enabled: true
     serviceMonitor:
       enabled: true
+# No SSO until auth-security ticket 01 is claimed (its metrics target was
+# down forever, firing TargetDown).
 dex:
-  metrics:
-    enabled: true
-    serviceMonitor:
-      enabled: true
+  enabled: false
 
-# ConfigMaps the `local` env ships via kustomize
+# ConfigMaps the `kind-olm` env ships via kustomize
 # (apps/infra/argo-cd/envs/kind-olm) resp. applies during bootstrap
 # (cluster-env). Rendering them here keeps the helm bootstrap self-contained -
 # the cmp sidecar above envFrom-references cluster-env at pod start.
@@ -621,7 +610,7 @@ extraObjects:
       name: cmp-cluster-env
       namespace: argocd
     data:
-      # TODO: Hacky path ../.. - doing this to leverage kustomize based ApplicationSet
+      # ../.. is the chart root, seen from the ApplicationSet's envs/<class> path
       plugin.yaml: |
         apiVersion: argoproj.io/v1alpha1
         kind: ConfigManagementPlugin

@@ -1,6 +1,5 @@
 #!/bin/sh
 set -ex
-# TODO: Should likely end up as a helm hook
 # https://cloud.redhat.com/blog/openshift-authentication-integration-with-argocd
 # https://dexidp.io/docs/connectors/openshift
 #

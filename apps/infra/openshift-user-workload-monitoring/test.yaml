@@ -63,3 +63,16 @@ tests:
           # Sample 2.
           - labels: 'go_goroutines{job="node_exporter",instance="localhost:9100"}'
             value: 50
+
+  # A brief OutOfSync (e.g. right after a push) must not alert.
+  - interval: 1m
+    input_series:
+      - series: 'argocd_app_info{name="BlipApp", sync_status="OutOfSync"}'
+        values: "1 _ _ _ _ _ _ _ _ _ _ _ _ _ _"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ArgoCDAppOutOfSync
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: ArgoCDAppOutOfSync
+        exp_alerts: []

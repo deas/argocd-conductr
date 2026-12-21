@@ -180,13 +180,7 @@ grafana:
 
   ## Configure additional grafana datasources (passed through tpl)
   ## ref: http://docs.grafana.org/administration/provisioning/#datasources
-  additionalDataSources: # []
-    - name: Loki
-      type: loki
-      access: proxy
-      url: http://loki-read:3100
-      jsonData:
-        maxLines: 1000
+  additionalDataSources: []
   # - name: prometheus-sample
   #   access: proxy
   #   basicAuth: true
@@ -209,8 +203,6 @@ grafana:
     nodePort: 30080
     port:
       3000 # default is 80
-      #  ## Argo CD configuration
-      # - ../../argocd/values.yaml # TODO: move me here
   # https://argo-cd.readthedocs.io/en/stable/proposals/server-side-apply/
 prometheus:
   prometheusSpec:

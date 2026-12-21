@@ -11,8 +11,8 @@
 #    kind clusters. Stages are clusters; each stage branch
 #    (stage/cluster-<stage>) carries a machine-owned copy of the apps/ tree at
 #    the promoted Freight commit, and Argo CD keeps rendering helm/kustomize
-#    from it as usual. cluster-test is synced by the hub's own Argo CD (gated
-#    appsets); cluster-prod is PULLED by the workload cluster's own Argo CD
+#    from it as usual. cluster-test is synced by the hub's own Argo CD (only
+#    reflector is gated on it); cluster-prod is PULLED by the workload cluster's own Argo CD
 #    (envs/workload) and reconciled by a Kargo controller shard running there.
 #    Drive it with tools/kargo-cluster-demo.sh.
 apiVersion: kargo.akuity.io/v1alpha1
@@ -45,7 +45,7 @@ spec:
   subscriptions:
     - git:
         repoURL: https://github.com/deas/argocd-conductr.git
-        branch: wip
+        branch: main
         commitSelectionStrategy: NewestFromBranch
         includePaths:
           - apps/apps/orders
@@ -90,6 +90,9 @@ spec:
             sources:
               - repoURL: ${{ vars.gitopsRepo }}
                 desiredRevision: ${{ task.outputs.commit.commit }}
+                # Pin the app to this render: renders for other stages land on
+                # the same branch and must not move it (promotion-gitops 05)
+                updateTargetRevision: true
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
@@ -143,7 +146,7 @@ spec:
   subscriptions:
     - git:
         repoURL: https://github.com/deas/argocd-conductr.git
-        branch: wip
+        branch: main
         commitSelectionStrategy: NewestFromBranch
         # Everything the workload appsets read lives under apps/. The control
         # plane (envs/, root, argo-cd, the appsets themselves) is deliberately
@@ -156,9 +159,9 @@ spec:
 # stage's Argo CD apps sync to the new commit. Promotion is a plain copy.
 #
 # Two near-identical tasks because argocd-update needs the per-stage app
-# names: the hub gate checks a representative subset (all hub workload apps
-# read the branch, but promotion health does not hinge on the heavyweight
-# monitoring stack), the workload-cluster gate checks everything it runs.
+# names: the hub gate checks the one hub app that reads its branch
+# (reflector; everything else on the hub tracks wip), the workload-cluster
+# gate checks everything it runs.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: PromotionTask
 metadata:
@@ -196,10 +199,7 @@ spec:
     - uses: argocd-update
       config:
         apps:
-          - name: ingress-nginx
-            sources:
-              - repoURL: ${{ vars.gitopsRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
+          # The one hub app gated on stage/cluster-test (envs/*/appset-infra-misc.yaml)
           - name: reflector
             sources:
               - repoURL: ${{ vars.gitopsRepo }}
@@ -245,10 +245,6 @@ spec:
           # cluster-prod is sharded (Stage.spec.shard: workload), so this
           # step runs on the workload cluster's controller and resolves app
           # names against THAT cluster's own Argo CD (envs/workload)
-          - name: ingress-nginx
-            sources:
-              - repoURL: ${{ vars.gitopsRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
           - name: orders
             sources:
               - repoURL: ${{ vars.gitopsRepo }}

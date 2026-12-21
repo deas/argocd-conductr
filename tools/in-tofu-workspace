@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Run COMMAND with the OpenTofu workspace WORKSPACE selected in tf/ (created if
+# missing), then select the previous workspace again - also on failure or
+# Ctrl-C - so no make target leaves the selection switched.
+#
+#   tools/in-tofu-workspace WORKSPACE COMMAND...
+set -euo pipefail
+
+if [ $# -lt 2 ]; then
+  echo "usage: $0 WORKSPACE COMMAND..." >&2
+  exit 2
+fi
+
+tf_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../tf" && pwd)
+workspace=$1
+shift
+
+previous=$(tofu -chdir="$tf_dir" workspace show)
+trap 'tofu -chdir="$tf_dir" workspace select "$previous" >/dev/null' EXIT
+tofu -chdir="$tf_dir" workspace select -or-create "$workspace" >/dev/null
+"$@"

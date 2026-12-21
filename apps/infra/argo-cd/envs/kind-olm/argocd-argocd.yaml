@@ -17,39 +17,15 @@ spec:
     ca: {} # empty object: schema (operator v0.18.0 CRD) rejects null
       #    configMapName: example-argocd-ca
       #    secretName: example-argocd-ca
-    initialCerts:
-      foo: |
-        -----BEGIN CERTIFICATE-----
-        MIIDsDCCApigAwIBAgIIcdkwvM7AvRcwDQYJKoZIhvcNAQELBQAwFTETMBEGA1UE
-        AxMKa3ViZXJuZXRlczAeFw0yNTA1MjYxNTI0MTZaFw0yNjA1MjYxNTI5MTZaMBkx
-        FzAVBgNVBAMTDmt1YmUtYXBpc2VydmVyMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A
-        MIIBCgKCAQEA1dymVZqvh32JI8FyoOajgOPJwVtcorXOKveWE6AWtpK8feczHkQ5
-        vAdVyoUVT3OvvsRPHn65kc2mcjKCInLf68SOQ8uJ1glEcb8G+GP1NTE/qNrJBPYB
-        kkW2pidGtBPqbVYUKUcmVceNKDM1AJHcIFWIoTRE1d3eT2uzv/RWSkvi1gBy9grt
-        +wmYnkSymakLixgC/VsjMU7RaNihBNb2hrtKZ+Ga3/ji/jgUBIrlo8D/3vqZZaNv
-        F0UPrt4JTmL3vvPvUqTkl2qNYZTnBy92wQhzm//Hw6EhNIN+4ub9LD/37J48u10E
-        68KyHZzcV3YQhBAEPKt8S/zJsx7dPa2eDwIDAQABo4H/MIH8MA4GA1UdDwEB/wQE
-        AwIFoDATBgNVHSUEDDAKBggrBgEFBQcDATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQY
-        MBaAFK0FfJE0AkUPp48EB5a8orCtbN+aMIGlBgNVHREEgZ0wgZqCHWFyZ29jZC1j
-        b25kdWN0ci1jb250cm9sLXBsYW5lggprdWJlcm5ldGVzghJrdWJlcm5ldGVzLmRl
-        ZmF1bHSCFmt1YmVybmV0ZXMuZGVmYXVsdC5zdmOCJGt1YmVybmV0ZXMuZGVmYXVs
-        dC5zdmMuY2x1c3Rlci5sb2NhbIIJbG9jYWxob3N0hwQKUAABhwSsEgADhwR/AAAB
-        MA0GCSqGSIb3DQEBCwUAA4IBAQCiXdfQ5JXZL4kL70Af8SYsDCXHgscOLCRTF2dL
-        11tz/xlAeeNFTZGFBiCI72UEiMVyWpHd0LtNG3boyl/FvXB/QKlUhQ+8+sYxLFdm
-        0pejvtyp2Bis0zFQSq/E0y1mIPdGnzt9PHAXVB88vE+ZWo0PAQ6VWzMaKOwqoIsc
-        Kr5IdpLFrvV+RXg22+N7XdF2EmzNod9NrloRQ5iq9tUJX8GmfcYbP6fHym51JrCG
-        rmhDMBI/POfwm3I8mrgMS3QMJHTEGfS8Jeod3mx2dgfflf+j2XKba84cXnoZj2T7
-        +O45MgrRuyV7xXhupqT00XtIUU6ShDZek3HbHom1llynHSiN
-        -----END CERTIFICATE-----
 
-  # TODO: Beware of bootstrap failure caused by missing configmap
+  # The sidecar needs the cluster-env ConfigMap at start; OpenTofu applies
+  # configmap-*.yaml from this directory at bootstrap (tf/main.tf).
   repo:
     #mountsatoken: true
     #serviceaccount: argocd-argocd-application-controller
     sidecarContainers:
-      # TODO: For openshift cluster slug parameter, we should probably use a job generating the cm
-      # and mount it here in the sidecar. This env appears to be available in native helm/kustomize/jsonnet
-      # as well though
+      # Serves the cmp-cluster-env plugin; only the parked OCM `cluster` app
+      # (apps/infra/cluster) uses it.
       - name: cmp
         command: [/var/run/argocd/argocd-cmp-server, --loglevel=debug]
         image: dtzar/helm-kubectl
@@ -76,10 +52,12 @@ spec:
       - configMap:
           name: cmp-cluster-env
         name: cmp-cluster-env
-  # TODO: Needed for the Service Monitors. Appears it brings in an prometheus-argocd sts we don't want :/
+  # Needed for the ServiceMonitors, though it also brings an unwanted
+  # prometheus-argocd StatefulSet.
   prometheus:
     enabled: true
-  # TODO: The operator does not detect the creation of the prometheus crds. Needs restart if prometheus comes in late
+  # The operator does not notice Prometheus CRDs created after it starts;
+  # restart it if kube-prometheus-stack comes up late.
   monitoring:
     enabled: true
   # defaultClusterScopedRoleDisabled: false
@@ -89,13 +67,13 @@ spec:
       - sample-argocd
   server:
     insecure: true
-    # TODO: Re-enable once the operator's rollout-extension regression is fixed.
+    # Re-enabling is argo-cd-rollouts Ticket 01.
     # With true, argocd-operator v0.18.0 injects the rollout-extension init
     # container (argocd-extension-installer:v0.0.8), whose image has a
     # non-numeric USER; under the pod's runAsNonRoot the kubelet rejects it
     # (CreateContainerConfigError), wedging the argocd-server rollout.
     enableRolloutsUI: false
-    host: argocd-server.apps-crc.testing # TODO
+    host: argocd-server.apps-crc.testing # the OpenShift Local (crc) hostname
     ingress:
       enabled: true
       # IngressClassName: nginx
@@ -114,6 +92,14 @@ spec:
   #    generate:
   #      command: ["/bin/sh", "-c"]
   #      args: ["helm template ../../helm_base --name-template $ARGOCD_APP_NAME --include-crds > ../../helm_base/all.yml && kustomize build"]
+  resourceIgnoreDifferences:
+    resourceIdentifiers:
+      # Charts set this CRD default; the API server drops it -> permanent diff.
+      - group: apiextensions.k8s.io
+        kind: CustomResourceDefinition
+        customization:
+          jsonPointers:
+            - /spec/preserveUnknownFields
   #resourceIgnoreDifferences:
   #  all:
   #    jsonPointers:

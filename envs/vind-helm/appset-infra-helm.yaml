@@ -1,0 +1,137 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: infra-helm
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          # - cluster: {}
+          - list:
+              elements:
+                - appName: metrics-server
+                  repoURL: https://kubernetes-sigs.github.io/metrics-server
+                  namespace: openshift-user-workload-monitoring
+                  targetRevision: "3.14.0"
+                - appName: kube-prometheus-stack
+                  repoURL: https://prometheus-community.github.io/helm-charts
+                  namespace: openshift-user-workload-monitoring
+                  targetRevision: "96.9.1"
+                - appName: sealed-secrets
+                  repoURL: https://bitnami.github.io/sealed-secrets
+                  namespace: kube-system
+                  targetRevision: "2.22.0"
+                - appName: argo-rollouts
+                  repoURL: https://argoproj.github.io/argo-helm
+                  namespace: argocd
+                  targetRevision: "2.44.1"
+                # In-cluster git remote for the fast edit-push-sync loop (README)
+                - appName: gitea
+                  repoURL: https://dl.gitea.com/charts
+                  namespace: gitea
+                  targetRevision: "12.7.0"
+                - appName: kargo
+                  repoURL: ghcr.io/akuity/kargo-charts
+                  namespace: kargo
+                  targetRevision: "1.12.10"
+                - appName: gatekeeper
+                  repoURL: https://open-policy-agent.github.io/gatekeeper/charts
+                  namespace: gatekeeper-system
+                  targetRevision: "3.24.0"
+                # - appName: litmus
+                #   repoURL: https://litmuschaos.github.io/litmus-helm/
+                #   namespace: litmus
+                #   targetRevision: "3.14.*"
+                # olm-less: cert-manager via helm (the `kind-olm` env brings it in
+                # through an OLM subscription, see apps/infra/operators)
+                - appName: cert-manager
+                  repoURL: https://charts.jetstack.io
+                  namespace: cert-manager
+                  targetRevision: "v1.22.0"
+                # olm-less: replaces the grafana-operator OLM subscription (v5
+                # channel). Cluster scoped by default - Grafana CRs live in
+                # openshift-user-workload-monitoring.
+                - appName: grafana-operator
+                  repoURL: ghcr.io/grafana/helm-charts
+                  namespace: openshift-operators
+                  targetRevision: "5.26.0"
+                # For velero snapshots on kind
+                #- appName: snapshot-controller
+                #  repoURL: https://piraeus.io/helm-charts
+                #  namespace: snapshot-controller
+                #  targetRevision: "4.0.*"
+                #- appName: vault-secrets-operator
+                #  namespace: openshift-operators
+                #  repoURL: https://helm.releases.hashicorp.com
+                #  targetRevision: "0.10.*"
+                # No cilium here: unlike the kind-helm flavor (which boots kind
+                # with disable_default_cni and lets Argo CD manage cilium), the
+                # vind substrate ships its own working CNI (flannel). Installing
+                # a second CNI would fight it, so cilium is intentionally omitted
+                # for this env. See tf/vind-helm.tfvars (cilium_appset_path unset
+                # => tofu skips the bootstrap cilium too) and docs/vind.md.
+                # Using kustomize native helm for reflector due to openshift scc augmentation
+                #- appName: reflector
+                #  repoURL: https://emberstack.github.io/helm-charts
+                #  namespace: reflector
+                #  targetRevision: "9.0.*"
+          - git:
+              repoURL: https://github.com/deas/argocd-conductr.git
+              revision: main
+              directories:
+                # both kind flavors share the `kind` class overlays - it is
+                # the same kind cluster class, only bootstrapped without OLM
+                - path: "apps/infra/{{ .appName }}/envs/kind"
+  template:
+    metadata:
+      # We don't env/stage at the name level
+      name: "{{index .path.segments 2}}" # -{{index .path.segments 3}}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+      annotations:
+        notifications.argoproj.io/subscribe.on-sync-succeeded.slack: local-ops
+        # Lets the Kargo experiment's cluster-test stage update this app (unused while the gate is suspended, docs/kargo-promotion.md)
+        kargo.akuity.io/authorized-stage: "kargo-default:cluster-test"
+      #  argocd.argoproj.io/sync-options: Prune=false
+    spec:
+      # The project the application belongs to.
+      project: default
+
+      # Source of the application manifests
+      sources:
+        - repoURL: "{{ .repoURL }}"
+          path: '{{ index . "chartPath" | default "" }}'
+          # `chart` when the chart is not named like the app
+          chart: '{{ if hasKey . "chartPath" }}{{ else }}{{ index . "chart" | default .appName }}{{ end }}'
+          targetRevision: "{{ .targetRevision }}"
+          helm:
+            # Helm values files for overriding values in the helm chart
+            # The path is relative to the spec.source.path directory defined above
+            valueFiles:
+              - "$values/{{ .path.path }}/../../values.yaml"
+              - "$values/{{ .path.path }}/values.yaml"
+            # Optional per-element override, e.g. what tells one flavor's
+            # cluster apart (overrides the files above)
+            values: '{{ index . "helmValues" | default "" }}'
+        - repoURL: https://github.com/deas/argocd-conductr.git
+          targetRevision: main
+          ref: values
+      # Destination cluster and namespace to deploy the application
+      destination:
+        server: https://kubernetes.default.svc
+        # We don't stage/env at the ns level
+        namespace: "{{ .namespace }}"
+
+      # Sync policy
+      syncPolicy:
+        syncOptions:
+          # https://www.arthurkoziel.com/fixing-argocd-crd-too-long-error/
+          - ServerSideApply=true
+          - CreateNamespace=true
+          # - RespectIgnoreDifferences=true
+        automated: # automated sync by default retries failed attempts 5 times with following delays between attempts ( 5s, 10s, 20s, 40s, 80s ); retry controlled using `retry` field.
+          prune: true # Specifies if resources should be pruned during auto-syncing ( false by default ).
+          selfHeal: true # Specifies if partial app sync should be executed when resources are changed only in target Kubernetes cluster and no git change detected ( false by default ).

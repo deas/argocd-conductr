@@ -8,10 +8,6 @@
 #  "sops-age" = { "keys.txt" = "../sample-key.txt" }
 #  "sops-gpg" = { "sops.asc" = "../keys/argocd-conductr-priv.asc" }
 #}
-#kubeconfig_linked = {
-#  path    = "~/.kube/config"
-#  context = "kind-argocd-conductr-spoke"
-#}
 
 #extra_mounts = [
 #  {
@@ -46,10 +42,8 @@
 #     container_port = 30580
 #     host_port      = 10280 # Hubble-UI
 #   }
-#   {
-#     container_port = 31080
-#     host_port      = 11080 # ArgoCD Server
-#   }
+#   (the Argo CD server is published with `publish_argocd = true`, on a host
+#   port `make apply` keeps per checkout; see sample-helm.tfvars)
 # ]
 #
 # https://dev.to/maelvls/pull-through-docker-registry-on-kind-clusters-cpo

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Print a host port for this checkout, picking a free one the first time.
+#
+# Other copies of this repo can run on the same machine at once, including
+# checkouts in other user accounts that can't be seen from here, so no checkout
+# publishes a fixed host port. The first call picks a free one and keeps it in
+# FILE (gitignored) for the checkout's life; later calls print the kept one.
+#
+#   tools/host-port FILE         the kept port; picks one if there is none
+#   tools/host-port FILE --new   pick a different one and keep that
+#   tools/host-port --free       a free port now, kept nowhere (short-lived use)
+#
+# The range sits below the kernel's ephemeral range (32768 and up on Linux),
+# where the daemon and outgoing connections take their ports from, so a kept
+# port is not handed to anyone else while nothing is listening on it.
+set -euo pipefail
+
+pick() { # pick [EXCLUDE] - print a port nobody listens on
+  local port
+  for _ in $(seq 50); do
+    port=$(shuf -i 20000-29999 -n 1)
+    [ "$port" != "${1:-}" ] || continue
+    if ! (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+      echo "$port"
+      return
+    fi
+  done
+  echo "no free port found in 20000-29999" >&2
+  exit 1
+}
+
+case "${1:-}" in
+  "" | --new) echo "usage: tools/host-port FILE [--new] | --free" >&2; exit 2 ;;
+  --free) pick; exit ;;
+esac
+
+file=$1
+old=$(cat "$file" 2>/dev/null || true)
+if [ "${2:-}" = --new ] || [ -z "$old" ]; then
+  pick "$old" >"$file"
+fi
+cat "$file"

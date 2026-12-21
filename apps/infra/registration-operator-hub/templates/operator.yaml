@@ -29,19 +29,26 @@ spec:
       {{- end }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      imagePullSecrets: {{- include "clusterManager.imagePullSecrets" . | nindent 8 }}
       serviceAccountName: cluster-manager
       containers:
       - name: registration-operator
-        image: "{{ .Values.images.registry }}/registration-operator:{{ template "imageTag" . }}"
+        image: "{{ template "operatorImage" . }}"
         imagePullPolicy: {{ .Values.images.imagePullPolicy }}
         args:
           - "/registration-operator"
           - "hub"
+          - --image-pull-secret-name={{ include "clusterManager.imagePullSecretName" . }}
+          {{- if .Values.enableSyncLabels }}
+          - --enable-sync-labels
+          {{- end }}
         env:
         - name: POD_NAME
           valueFrom:
             fieldRef:
               fieldPath: metadata.name
+        - name: AGENT_IMAGE
+          value: {{ template "operatorImage" . }}
         securityContext:
           {{- toYaml .Values.securityContext | nindent 10 }}
         livenessProbe:

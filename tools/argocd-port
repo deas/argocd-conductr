@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Print the host port the Argo CD server is published on for the current tofu
+# workspace, or 0 when the var-files don't publish it. Run from tf/ by
+# `make apply`, with the var-files the apply reads (`publish_argocd = true`).
+#
+# The port is picked once per checkout and workspace and kept in the gitignored
+# tf/.argocd-port-<workspace> (tools/host-port). If something else holds it, the
+# apply refuses: kind cannot publish it, and the port is not moved silently,
+# because moving it means recreating the cluster.
+set -euo pipefail
+
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+if ! grep -Eqs '^[[:space:]]*publish_argocd[[:space:]]*=[[:space:]]*true' "$@"; then
+  echo 0
+  exit
+fi
+
+ws=$(tofu workspace show)
+port=$("$here/host-port" ".argocd-port-$ws")
+
+# Held: fine when it is this account's own kind node publishing it.
+if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null &&
+  ! grep -q ":$port->31080/tcp" <<<"$(docker ps --format '{{.Ports}}')"; then
+  {
+    echo "argocd-port: host port $port (kept in tf/.argocd-port-$ws) is held by something else."
+    echo "Pick another with \`make -C tf repick-argocd-port\`; the next apply then recreates the cluster on it."
+  } >&2
+  exit 1
+fi
+echo "$port"

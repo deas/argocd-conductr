@@ -1,5 +1,8 @@
 # Kargo promotion
 
+How stage propagation works today. Why it works this way, how it got here
+and where it is heading: [ADR 0001](./adr/0001-stage-propagation.md).
+
 Two working promotion pipelines, both defined in
 `assets/kargo/manifest-kargo.yaml` (project `kargo-default`):
 
@@ -23,8 +26,8 @@ promote versions of the app's config sources, not images.
 
 ## Branches and folders — env vs stage
 
-**Envs** (`envs/kind-olm`, `apps/*/envs/<env>`) describe *what a target looks
-like* — a cluster footprint (OLM vs helm, kind vs remote). Nothing promotes
+**Envs** (`envs/kind-helm`, `envs/kind-olm`, with the shared class overlays
+`apps/*/envs/kind`) describe *what a target looks like* — a cluster footprint (OLM vs helm, kind vs remote). Nothing promotes
 between envs. **Stages** (`apps/apps/orders/stages/<stage>`) describe *which
 version is deployed where* — positions in a promotion pipeline. Folders
 express variance on both axes; human-edited branches never encode deployment
@@ -45,15 +48,20 @@ what hits the cluster.
 
 - `assets/kargo/manifest-kargo.yaml` — Project, ProjectConfig (auto-promotion
   into `test`), Warehouse, PromotionTask `promo-process` and Stages
-  `test` → `prod`. Applied by `make kargo-setup` together with the git
-  credentials secret (needs `GITHUB_USERNAME`/`GITHUB_PAT` with push rights).
+  `test` → `prod`. Applied by `make kargo-setup` (`tools/kargo-setup`)
+  together with the git credentials secret, both for the repo the hub's root
+  app reads: its in-cluster Gitea (the admin login; the kind overlay lets
+  Kargo send it over plain http) or GitHub (`GITHUB_USERNAME`/`GITHUB_PAT`
+  with push rights).
 - `envs/*/appset-rendered-apps.yaml` — generates one Application per
   `rendered/apps/orders/<stage>` folder on `rendered`, named
   `orders-<stage>`, annotated `kargo.akuity.io/authorized-stage` so the
   matching Stage's `argocd-update` step may act on it.
 - `apps/apps/orders/stages/test|prod` — per-stage overlays (namespace
-  `orders-<stage>`, `STAGE` env var, prod runs 2 replicas). The app's
-  `envs/kind-olm` overlay is the non-Kargo path and stays under `envs/`.
+  `orders-<stage>`, `STAGE` env var, prod runs 2 replicas; test runs the
+  pods as a canary Argo `Rollout`, 4 replicas, 25% → 50% → 100% with timed
+  pauses, from the Deployment's template). The app's
+  `envs/kind` class overlay is the non-Kargo path and stays under `envs/`.
 
 A promotion runs `promo-process`: clone the Freight's commit (`./src`) and
 `rendered` (`./out`), `kustomize build` the stage overlay into
@@ -67,8 +75,14 @@ gate.
 
 ## Running it
 
+Kargo reads and writes the git server the Hub reads (README, "Choosing the
+Hub's git server"). On the default, the in-cluster Gitea, it needs nothing
+else; the demo's version bump then reaches Gitea through `make gitea-push`
+and stays off GitHub until you push it. Run `make kargo-setup` again after
+`make gitops-switch`.
+
 ```sh
-export GITHUB_USERNAME=... GITHUB_PAT=...   # push rights on the repo
+export GITHUB_USERNAME=... GITHUB_PAT=...   # only on a Hub that reads GitHub
 make kargo-setup                            # project, stages, credentials
 make kargo-demo                             # bump wip -> test -> prod
 ```
@@ -86,20 +100,21 @@ Notes:
   The demo script therefore seeds missing `rendered/apps/orders/<stage>`
   folders (a plain render of the current sources) before promoting.
 - Re-promoting Freight whose rendered output is already on `rendered`
-  makes `git-commit` return `Skipped`, leaving `desiredRevision` empty — fine
-  for the demo, but a real setup may want to handle the no-change case.
+  makes `git-commit` return `Skipped`; its output is then the branch head,
+  which holds the same render, so the stage re-pins there and stays Healthy.
 - kubectl-created Promotions need **time-sortable names**: the stage
   controller assumes names sort chronologically (Kargo generates
   `<stage>.<ulid>.<freight-prefix>`) and silently ignores any Promotion whose
   name sorts before `status.lastPromotion` — with `generateName`'s random
   suffix the Stage may never record the result (stale `CURRENT FREIGHT`,
   health pinned to an old revision). The demo scripts mint ULID names.
-- Both orders stages read folders on the *same* `rendered` branch, and the
-  argocd-update health check pins each stage to its promotion's commit — so
-  promoting one stage advances the branch head and flips the *other* stage
-  Unhealthy (revision mismatch) until it is re-promoted (a no-op render).
-  Kargo's docs recommend branch-per-stage for exactly this reason; the
-  cluster pipeline (separate `stage/cluster-*` branches) is immune.
+- Both orders stages read folders on the *same* `rendered` branch. So
+  that one stage's render does not move the other, `argocd-update` sets
+  each `orders-<stage>` app's `targetRevision` to its own render commit
+  (`updateTargetRevision`), and `rendered-apps` leaves that field alone
+  (`ignoreApplicationDifferences`). A new app starts on the `rendered`
+  head until its first promotion. The cluster pipeline needs none of this:
+  each stage has its own `stage/cluster-*` branch.
 
 ## Whole-env promotion between clusters
 
@@ -109,8 +124,8 @@ kind clusters on the same host: the hub (`argocd-conductr-helm`, stage
 stage `cluster-prod`) — Cluster API vocabulary: it has no cluster-management
 control plane of its own. The two stages use the two multi-cluster models:
 
-- `cluster-test` is **local**: the hub's own Argo CD syncs its gated appsets
-  from `stage/cluster-test`.
+- `cluster-test` is **local**: the hub's own Argo CD syncs one app,
+  `reflector`, from `stage/cluster-test` — see *Gate narrowed* below.
 - `cluster-prod` is **pull**: the workload cluster runs its *own* slim Argo
   CD (root app → `envs/workload`) that pulls `stage/cluster-prod`, plus a
   **Kargo controller shard** ([sharded topology](https://docs.kargo.io/operator-guide/architecture))
@@ -139,12 +154,11 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
 
 ### Who reads what
 
-- **Hub workload appsets** (`infra-helm`, `infra-misc`, `infra-helm-local`)
-  are gated: their git generators and `$values`/source revisions point at
-  `stage/cluster-test`. A push to `wip` changes *nothing* on the hub until
-  auto-promotion lands it on the branch.
+- **Hub infra appsets** (`infra-helm`, `infra-misc`, `infra-helm-local`)
+  read `wip`, except `reflector`, which reads `stage/cluster-test`
+  (*Gate narrowed* below).
 - **Workload-cluster apps** (`envs/workload/`, plain Applications — a
-  deliberately slim subset: `ingress-nginx`, `orders`) are synced by the
+  deliberately slim subset: `orders`) are synced by the
   workload cluster's own Argo CD from `stage/cluster-prod`. Plain names are
   fine: they live in a different Argo CD, so they cannot collide with
   pipeline 1's `orders-prod` on the hub.
@@ -155,22 +169,26 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
   inline in `envs/workload/app-kargo-shard.yaml`) so a broken promotion can
   never take down the thing that would promote the fix.
 
-Break-glass: kargo's own values are gated like any workload. If a promoted
-change breaks kargo, it cannot promote the fix — push the fix directly to
-`stage/cluster-test` (the branches are machine-owned, but a human commit is a
-legitimate manual override; the next promotion overwrites it).
+### Gate narrowed
+
+Kargo is still an experiment, and the hub has to come up clean without it
+(no PAT, no `make kargo-setup`). So only one small hub app is gated:
+`reflector` reads `stage/cluster-test` (kind-helm and kind-olm; vind reads
+`wip`), every other hub app tracks `wip`, and the `cluster-test` stage's
+`argocd-update` step waits for `reflector` alone. A broken promotion can
+only hurt `reflector`. The branch exists before any promotion: GitHub keeps
+it, and a hub on Gitea gets it copied from GitHub on its first push.
+Gating more is a decision for when Kargo settles.
 
 ### Workload cluster lifecycle
 
 ```sh
-cd tf
-tofu workspace select -or-create workload
-tofu apply -var-file=workload.tfvars -target='kind_cluster.default[0]'  # first time
-tofu apply -var-file=workload.tfvars
+make cluster-workload-up
 ```
 
-(kind + cilium + Argo CD — no OLM. The two-phase apply works around the
-kubectl provider needing a reachable endpoint at plan time. opentofu
+(kind + cilium + Argo CD — no OLM. It selects the `workload` tofu workspace
+and runs `make -C tf apply TFVARS=workload.tfvars`, whose two-phase apply
+works around the kubectl provider needing a reachable endpoint at plan time. opentofu
 bootstraps Argo CD and the root app pointing at `envs/workload`; from there
 the cluster manages itself, including the `argo-cd` app taking over the helm
 release and the `kargo-shard` app installing the controller-only kargo
@@ -179,10 +197,11 @@ chart.)
 Wire the shard to the hub's Kargo control plane:
 
 ```sh
-tools/kargo-shard-kubeconfig.sh
+make kargo-connect
 ```
 
-The script mints a long-lived token for the hub's `kargo-controller`
+It runs `tools/kargo-shard-kubeconfig.sh` and restarts the shard controller
+so it picks the kubeconfig up. The script mints a long-lived token for the hub's `kargo-controller`
 ServiceAccount — reusing that SA means the per-Project secret RoleBindings
 Kargo maintains (git credentials!) apply to the shard as well — and stores
 it as kubeconfig secret `kargo-control-plane-kubeconfig` on the workload
@@ -193,6 +212,21 @@ drift.
 
 ### Running it
 
+On the default git server, the hub's in-cluster Gitea, the workload
+cluster reads `stage/cluster-prod` from it too: `make cluster-workload-up`
+takes the same `GIT_SERVER` as `make cluster-up`, and Gitea's one URL names
+the hub's node (`argocd-conductr-helm-control-plane:30300`), which every
+container and pod on the `kind` network resolves. The shard sends Gitea's
+login over plain http, as the hub's Kargo does.
+
+Gitea is the disposable Change loop: its repos live on the hub, so a hub
+rebuild starts it empty and `make gitea-push` copies `rendered` and
+`stage/*` from GitHub, which Kargo on Gitea never writes. Promotions
+therefore reset to GitHub's copies, and the workload cluster runs what
+GitHub's `stage/cluster-prod` holds until the next promotion (`make
+kargo-cluster-demo`). After a hub rebuild, run `make kargo-setup` and
+`make kargo-connect` again.
+
 ```sh
 make kargo-cluster-demo
 ```
@@ -200,20 +234,17 @@ make kargo-cluster-demo
 `tools/kargo-cluster-demo.sh` bumps `APP_VERSION` in the orders base (the
 same knob as pipeline 1 — both warehouses watch `wip`, so the bump feeds both
 pipelines; they are independent), waits for `cluster` Freight, auto-promotion
-into `cluster-test`, verification (hub gate apps `ingress-nginx` and
-`reflector` healthy at the new revision), then creates the `cluster-prod`
+into `cluster-test`, verification (the hub's gated app, `reflector`, healthy
+at the new revision), then creates the `cluster-prod`
 Promotion and waits until the workload cluster's `orders` deployment serves
 the new version.
 
 Notes:
 
-- The hub gate's `argocd-update` checks a representative subset — every hub
-  workload app reads the branch, but promotion health does not hinge on the
-  heavyweight monitoring stack.
 - `cluster-prod` Promotions execute on the workload cluster's shard
   controller, including their git steps — the shard reads the repo
-  credentials from the Project namespace on the hub and pushes to GitHub
-  itself. kubectl-created Promotions work unchanged: the hub's mutating
+  credentials from the Project namespace on the hub and pushes to the
+  hub's git server itself. kubectl-created Promotions work unchanged: the hub's mutating
   webhook stamps the Stage's shard label onto them.
 - A no-op promotion (apps/ tree unchanged on the branch) makes `git-commit`
   return `Skipped` — same caveat as pipeline 1.

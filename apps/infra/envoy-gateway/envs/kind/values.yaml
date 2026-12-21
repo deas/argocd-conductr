@@ -1,0 +1,2 @@
+# Nothing kind-specific: the Gateway's LoadBalancer Service gets its IP from
+# cloud-provider-kind on the host.

@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Ensures cloud-provider-kind runs: the host-side helper that gives
+# type=LoadBalancer Services (the Hub's Gateway) an IP on the kind network.
+# One instance serves every kind cluster on this Docker daemon, so a running
+# one, started by anybody, is reused. Only the load balancers: Envoy Gateway is
+# the Gateway API controller, so its own Gateway and Ingress controllers stay off.
+#
+#   tools/cloud-provider-kind [cluster]
+#
+# With a cluster name (after its apply), a helper that started before that
+# cluster's node existed is restarted once: it can lose its watch when a
+# cluster is deleted and re-created and then never serve the new one. Its
+# load balancers are containers of their own, so other clusters keep theirs.
+set -euo pipefail
+
+name=cloud-provider-kind
+image=registry.k8s.io/cloud-provider-kind/cloud-controller-manager:v0.12.0
+cluster=${1:-}
+
+running() {
+  grep -q '/cloud-provider-kind/' <<<"$(docker ps --format '{{.Image}}')"
+}
+
+start() {
+  if docker container inspect "$name" >/dev/null 2>&1; then
+    docker start "$name" >/dev/null
+  else
+    docker run -d --name "$name" --restart unless-stopped --network host \
+      -v /var/run/docker.sock:/var/run/docker.sock "$image" \
+      --gateway-channel=disabled --enable-default-ingress=false >/dev/null
+  fi
+}
+
+epoch() { # <docker inspect format> <container>
+  date -d "$(docker inspect -f "$1" "$2")" +%s
+}
+
+older_than_cluster() {
+  docker container inspect "$name" >/dev/null 2>&1 || return 1
+  [ "$(epoch '{{.State.StartedAt}}' "$name")" -lt "$(epoch '{{.Created}}' "$cluster-control-plane")" ]
+}
+
+if ! running; then
+  start
+elif [ -n "$cluster" ] && older_than_cluster; then
+  docker restart "$name" >/dev/null
+  echo "cloud-provider-kind: restarted, it predates cluster $cluster"
+fi
+echo "cloud-provider-kind: running"

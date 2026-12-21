@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Push the current branch to another git server the Hub reads from, as the
+# branch the Hub tracks (named in envs/, e.g. wip), with the repo URLs in
+# envs/* rewritten to REPO_URL (the URL Argo CD uses). The
+# rewrite is committed in a temporary clone and force pushed, so it exists
+# only on that server: the checkout and GitHub keep their URLs.
+#
+# Also seeds Kargo's branches (`rendered`, `stage/*`) there from origin when
+# missing; existing ones belong to that server (Kargo writes them) and are
+# left alone.
+#
+# Usage: tools/gitops-push PUSH_URL REPO_URL
+
+set -euo pipefail
+
+push_url=${1:?PUSH_URL (where to push) is required}
+repo_url=${2:?REPO_URL (what Argo CD reads) is required}
+repo_root=$(git rev-parse --show-toplevel)
+branch=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+# The branch the hub reads, named in envs/: the current branch lands there.
+tracked=$(yq '.spec.source.targetRevision' "$repo_root/envs/kind-helm/app-root.yaml")
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+
+log() { echo "==> $*"; }
+
+# No credential helper: the push URL carries what the server needs.
+git_quiet() { git -c credential.helper= "$@"; }
+
+clone_head() {
+  git clone -q --no-local --single-branch --branch "$branch" "$repo_root" "$workdir/repo"
+}
+
+rewrite_repo_urls() {
+  make -s -C "$workdir/repo" set-gitops-repo NEW_URL="$repo_url"
+  git -C "$workdir/repo" diff --quiet && return
+  git -C "$workdir/repo" -c user.name=gitops-push -c user.email=gitops-push@localhost \
+    commit -qam "gitops-push: read envs from $repo_url"
+}
+
+push_branch() {
+  git_quiet -C "$workdir/repo" push -q --force "$push_url" "HEAD:refs/heads/$tracked"
+}
+
+kargo_branches() {
+  git -C "$repo_root" ls-remote --heads origin rendered 'stage/*' | sed 's#.*refs/heads/##'
+}
+
+remote_has() { # <branch>
+  git_quiet ls-remote --exit-code --heads "$push_url" "$1" >/dev/null
+}
+
+seed() { # <branch>
+  log "Seeding $1 from origin"
+  git -C "$repo_root" fetch -q origin "$1"
+  git_quiet -C "$repo_root" push -q "$push_url" "refs/remotes/origin/$1:refs/heads/$1"
+}
+
+main() {
+  log "Pushing $branch as $tracked with envs reading $repo_url"
+  clone_head
+  rewrite_repo_urls
+  push_branch
+  for b in $(kargo_branches); do remote_has "$b" || seed "$b"; done
+  log "Done"
+}
+
+main

@@ -13,4 +13,4 @@ metadata:
     heritage: {{ .Release.Service | quote }}
     release: {{ .Release.Name | quote }}
     chart: {{ template "submariner.chart" . }}
-    app: {{ template "submariner.name" . }}
+    app: {{ template "submariner.fullname" . }}

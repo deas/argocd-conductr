@@ -1,0 +1,8 @@
+---
+# The Rollout (rollout.yml) owns the pods; the Deployment only lends its template
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: simple-deployment
+spec:
+  replicas: 0

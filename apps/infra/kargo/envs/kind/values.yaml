@@ -7,6 +7,9 @@ api:
 
 controller:
   logLevel: DEBUG
+  # The hub's in-cluster Gitea is plain http inside the cluster, with a local
+  # throwaway login (tools/kargo-setup)
+  allowCredentialsOverHTTP: true
 
 externalWebhooksServer:
   logLevel: DEBUG

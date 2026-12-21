@@ -19,7 +19,7 @@ spec:
   source:
     repoURL: ghcr.io/akuity/kargo-charts
     chart: kargo
-    targetRevision: 1.10.8
+    targetRevision: 1.12.10
     helm:
       releaseName: kargo
       valuesObject:
@@ -43,6 +43,9 @@ spec:
         controller:
           logLevel: DEBUG
           shardName: workload
+          # The hub's Gitea is plain http on the kind network, with a local
+          # throwaway login (as on the hub, apps/infra/kargo/envs/kind)
+          allowCredentialsOverHTTP: true
           rollouts:
             # No Argo Rollouts on this cluster - disable instead of relying
             # on the startup sanity check, so fewer permissions are granted

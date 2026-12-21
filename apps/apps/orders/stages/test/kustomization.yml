@@ -7,6 +7,8 @@ namespace: orders-test
 
 resources:
   - ../../base
+  - rollout.yml
 
 patches:
   - path: settings.yml
+  - path: workload.yml

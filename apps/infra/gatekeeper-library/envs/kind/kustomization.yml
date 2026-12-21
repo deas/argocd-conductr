@@ -10,5 +10,5 @@ resources:
 #- constraint-repo-must-not-be-k8s-gcr-io.yaml
 #- constraints.yaml
 #transformers:
-# TODO: kustomize order problem
+# Disabled: kustomize ran it in the wrong order
 #  - add-sync-wave-annotation.yaml

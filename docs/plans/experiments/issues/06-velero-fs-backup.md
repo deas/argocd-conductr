@@ -1,0 +1,53 @@
+# 06 — Velero backups on the Hub, without snapshots
+
+Status: ready-for-agent
+Blocked by: none
+
+**What to build:** Velero runs on the Hub as an Experiment. It backs up
+Kubernetes resources and volume contents to S3-compatible object storage in
+the cluster, and a backup restores. It needs no CSI snapshots, so kind's
+`local-path` storage is enough.
+
+Velero was introduced (2024-12) for Rook Ceph's CSI snapshots. Rook moved to
+its own repo (deas/k8s-ceph), so the leftover values in `apps/infra/velero`
+point at storage that is gone: no bucket, no credentials, region `dummy`, CSI
+snapshot data movement on. No env has ever deployed it. The Hub's only
+StorageClass is kind's `standard` (`rancher.io/local-path`), which cannot
+snapshot. The node agent's file-system backup (Kopia) works with it.
+
+- [ ] An S3-compatible store runs in the `velero` namespace as a single pod on
+      a `standard` PVC. Pick a maintained chart (e.g. Garage or SeaweedFS;
+      check MinIO's current state before choosing it). A bucket for Velero
+      exists after a sync with no manual step.
+- [ ] The store's credentials come from one SealedSecret (sealed with
+      `assets/kubeseal.pem`), which both the store and Velero read.
+- [ ] `apps/infra/velero` values drop the Rook bits: no CSI feature flag, no
+      snapshot data movement, no VolumeSnapshotLocation. The storage location
+      points at the in-cluster store (`s3Url`, `s3ForcePathStyle`, a real
+      region, the bucket and the credential). The node agent runs, and
+      `defaultVolumesToFsBackup` is on. The plugin image is a current
+      release that matches the Velero version.
+- [ ] Velero and the store are elements of `appset-infra-helm.yaml` in
+      `kind-helm` and `kind-olm`, with pinned current chart versions.
+      `tools/validate.sh` passes for both envs.
+- [ ] The Hub stays at its Baseline: `make test` passes with Velero and the
+      store Synced/Healthy, and the BackupStorageLocation is `Available`.
+- [ ] A backup of the `gitea` namespace (it has a 10Gi PVC with real data)
+      completes with its volume data. Restoring it into a new namespace
+      (`--namespace-mappings gitea:gitea-restore`) brings back the PVC
+      contents. Restoring beside the original does not touch the namespaces
+      Argo CD manages. Delete the restored namespace afterwards.
+- [ ] `apps/infra/velero/README.md` says what this setup is, how to run a
+      backup and a restore, and its limits.
+
+Out of scope: CSI snapshots and `snapshot-controller` (they need a CSI driver,
+such as Rook from k8s-ceph); a store outside the cluster; scheduled backups.
+
+## Comments
+
+2026-12-21 — Written from option 1 in a conversation with a human; option 2
+(revive the CSI-snapshot design) was not chosen. Known limit: the store lives
+inside the cluster, so `make cluster-down` deletes the backups with it.
+Backups that survive a rebuild need a store outside the cluster (e.g. a
+container on the host, which must not take a fixed host port, see AGENTS.md
+"Per machine"); add a Ticket for that if it is wanted.

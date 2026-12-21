@@ -22,9 +22,9 @@ keys/
 apps/infra/monitoring/prom-test-rules.yaml
 tf/examples/spoke/argocd-conductr-spoke-config
 tf/argocd-conductr-config
-.devenv/
 .aider.chat.history.md
 .aider.input.history
 .aider.tags.cache.v4
 secret-sealed-secrets.yaml
 tf/*-config
+apps/infra/openshift-user-workload-monitoring/prom-test-rules.yaml

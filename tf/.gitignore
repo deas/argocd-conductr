@@ -43,3 +43,7 @@ terraform.tfvars
 fn.zip
 .envrc
 scratch
+
+# Host ports kept per checkout (tools/host-port): never fixed, never shared.
+.argocd-port-*
+.registry-port

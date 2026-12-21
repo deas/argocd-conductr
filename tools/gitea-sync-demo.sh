@@ -7,7 +7,7 @@
 # namespace) is ephemeral demo state, removed on exit. The platform itself
 # stays declarative.
 #
-# Assumes: a running local/local-helm cluster with the gitea app synced,
+# Assumes: a running hub cluster (any flavor) with the gitea app synced,
 # kubectl pointing at it, and git + curl on the PATH.
 
 set -euo pipefail
@@ -15,7 +15,7 @@ set -euo pipefail
 gitea_ns=gitea
 gitea_user=gitea_admin
 gitea_pass='r8sA8CPHD9!bt6d' # chart default - local throwaway
-port=${GITEA_DEMO_PORT:-3000}
+port=${GITEA_DEMO_PORT:-$("$(dirname "$0")/host-port" --free)} # local end of the port-forward
 repo=sync-lab
 app=sync-lab
 app_ns=sync-lab

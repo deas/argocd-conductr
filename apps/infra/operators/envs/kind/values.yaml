@@ -18,9 +18,10 @@ subscriptions:
   #  channel: alpha
   #  source: operatorhubio-catalog
   #  sourceNamespace: openshift-operator-lifecycle-manager
-  - channel: stable
+  # OCM's empty state (multi-cluster-ocm 04)
+  - name: cluster-manager
     namespace: openshift-operators
-    name: cluster-manager
+    channel: stable
     source: operatorhubio-catalog
     sourceNamespace: openshift-operator-lifecycle-manager
   # We do not want helm wrapped in olm
@@ -29,6 +30,9 @@ subscriptions:
   #  channel: alpha
   #  source: operatorhubio-catalog
   #  sourceNamespace: openshift-operator-lifecycle-manager
+  # The newest on this channel can trail the Hub's jetstack chart by minor
+  # versions (2026-12-20: v1.16.5 here, v1.22.0 there) - accepted, getting
+  # operators from OLM is this flavor's point (olm-operators 05)
   - name: cert-manager
     namespace: openshift-operators
     channel: stable
