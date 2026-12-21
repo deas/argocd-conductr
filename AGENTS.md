@@ -125,7 +125,7 @@ never run `tofu workspace` directly.
 
 ## Workflow: the loops
 
-The root Makefile's workflow is six loops, each described in
+The root Makefile's workflow is seven loops, each described in
 [`docs/workflow.md`](docs/workflow.md) (what it acts on, needs, and when it
 is done); `make` lists every target.
 
@@ -136,6 +136,7 @@ is done); `make` lists every target.
 | Change | commit → `make gitea-push` → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to `wip`) | yes |
+| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 When you add, rename or remove a target a loop uses, update

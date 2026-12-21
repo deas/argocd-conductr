@@ -69,6 +69,8 @@ it later.
 - [ ] `tools/validate.sh kind-helm` and `kind-olm` pass, and `tofu plan`
       reads the chart and cilium versions as before.
 - [ ] Ticket 09's guard is narrowed to "no branch literal" (see there).
+- [ ] `tools/squash-to-main` (ticket 12) drops the branch switch: only
+      `read-tree` and commit remain.
 - [ ] README, AGENTS.md and `docs/workflow.md` no longer tell anyone to run
       `make set-gitops-rev` for a branch move.
 

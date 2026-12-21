@@ -199,6 +199,10 @@ gator-verify: target ## Gator verify templates and constraints
 
 ##@ GitOps repo settings
 
+.PHONY: squash-to-main
+squash-to-main: ## Make local main one commit holding wip's files, tracked-branch pins switched to main (never pushes)
+	tools/squash-to-main
+
 .PHONY: set-gitops-rev
 set-gitops-rev: ## Move every env off the tracked branch to REV (default: current branch); other pins stay
 	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \

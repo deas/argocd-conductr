@@ -1,6 +1,6 @@
 # 12 — Script the squash of `wip` onto `main`
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 **What to build:** one command, `tools/squash-to-main` with a make target
@@ -34,13 +34,24 @@ The rules this relies on (write them down in `docs/workflow.md`):
 - `main` is never merged into `wip`.
 
 Acceptance criteria:
-- [ ] The script refuses to run with a dirty working tree, or if `wip` is
+- [x] The script refuses to run with a dirty working tree, or if `wip` is
       not a local branch. It returns to the branch it started on.
-- [ ] Afterwards, `git diff wip main` touches only tracked-branch pins, and
+- [x] Afterwards, `git diff wip main` touches only tracked-branch pins, and
       the script fails if it touches anything else.
-- [ ] The commit message names the `wip` commit it squashes.
-- [ ] `docs/workflow.md` describes the round: squash, static checks,
+- [x] The commit message names the `wip` commit it squashes.
+- [x] `docs/workflow.md` describes the round: squash, static checks,
       validate, push `main`, return to `wip`. It also covers how to point a
       kept Hub at `main` and back.
-- [ ] Once Ticket 10 lands, the branch switch drops out and the script is
+- [ ] (moved to ticket 10) Once Ticket 10 lands, the branch switch drops out and the script is
       only `read-tree` and commit.
+
+## Comments
+
+2026-12-21: `tools/squash-to-main`, `make squash-to-main`, and the "Release
+to main" round in `docs/workflow.md` (also a row in AGENTS.md's loop
+index). Tried only in scratch clones, so the real local `main` did not move:
+it made one commit with the 43 pin changes and returned to `wip`. It
+refused a dirty tree and a missing local `main`. A planted non-pin line that
+`set-gitops-rev` also rewrites made it abort, print that line and leave
+`main` untouched. Run again with nothing new, it says so and commits
+nothing. The last criterion depends on ticket 10 and is listed there.
