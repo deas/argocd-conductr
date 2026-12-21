@@ -16,6 +16,26 @@ Every loop says:
 - **Needs** — what must be in place first.
 - **Done when** — the end state you can observe.
 
+## Static checks
+
+**Purpose:** catch mistakes before a commit, without a cluster.
+**Acts on:** nothing.
+**Main checkout only:** no — the one loop any checkout runs end to end.
+**Needs:** the tools (`make install-tools`).
+
+```sh
+make fmt                                    # tofu fmt --check
+make lint                                   # go vet + tflint
+make gator-verify                           # Gatekeeper constraint tests
+make test-prom-rules                        # promtool tests of the Prometheus rules
+go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
+for env in kind-helm kind-olm vind-helm; do tools/validate.sh "$env"; done
+```
+
+**Done when:** all of them pass — the same checks CI runs: the Pull
+Request workflow runs the first five, the test workflow runs
+`tools/validate.sh` (render what each env deploys and kubeconform it).
+
 ## Bring up
 
 **Purpose:** a cluster from nothing — kind node, cilium, Argo CD, root app —
@@ -133,6 +153,33 @@ All of these act on `HUB_CLUSTER` (default the Hub; `argocd-conductr` for
 kind-olm). Why the push rewrites URLs, and what a rebuild does to Gitea:
 README, *Choosing the Hub's git server*.
 
+## Promote
+
+**Purpose:** move a change through Kargo's stages — `test` → `prod` for
+`orders`, `cluster-test` (the Hub) → `cluster-prod` (the Workload Cluster)
+for the whole `apps/` tree. Kargo is an Experiment.
+**Acts on:** the Git server the Hub reads (Kargo writes the `rendered` and
+`stage/*` branches), the Hub and, for the cluster pipeline, the Workload
+Cluster. The demos also commit and push a version bump to the Tracked
+branch.
+**Main checkout only:** yes.
+**Needs:** a Hub; for the cluster pipeline the Workload Cluster and `make
+kargo-connect`. On a Hub that reads GitHub, `GITHUB_USERNAME` and
+`GITHUB_PAT` with push rights.
+
+```sh
+make kargo-setup          # Kargo project, stages and git credentials
+make kargo-demo           # orders: test -> prod
+make kargo-cluster-demo   # whole env: Hub -> Workload Cluster
+```
+
+**Done when:** the demo exits successfully: the new version runs in
+`orders-prod` on the Hub, or in `orders` on the Workload Cluster.
+
+Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
+How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
+and [ADR 0001](./adr/0001-stage-propagation.md).
+
 ## Tear down
 
 **Purpose:** remove a cluster and forget its OpenTofu state, so the next
@@ -156,3 +203,19 @@ make vind-down                     # vind: tofu state, vcluster, exported kubeco
 `cluster-down` runs `make -C tf quick-destroy` in the cluster's tofu
 workspace: it deletes the kind node, then the state — faster than a full
 `tofu destroy`, and nothing outside the node needs cleaning up.
+
+## Operate
+
+Not a loop: tools for looking at, or briefly holding, a running Hub (Main
+checkout only).
+
+- `make argocd-admin-login` — log the `argocd` CLI in as admin
+  (`make argocd-initial-admin-password` shows the password).
+- `make argocd-disable-sync` / `make argocd-enable-sync` — pause and
+  resume automated sync of every app, e.g. while debugging by hand.
+- `make show-alerts` — the alerts firing in Alertmanager.
+- `make image-summary` — the images running, by count.
+
+Every other target (keys and secrets, CA and OpenShift, repo URL
+rewrites, …) is one-off setup or for the secondary platform: `make` lists
+them with a line each.
