@@ -9,6 +9,10 @@ set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 assets=$here/../assets/kargo
 github_url=https://github.com/deas/argocd-conductr.git
+# The Hub's kube context (the Makefile exports it from HUB_CLUSTER), not the
+# current one: cluster-workload-up leaves that on the workload cluster.
+hub_context=${HUB_CONTEXT:-kind-${HUB_CLUSTER:-argocd-conductr-helm}}
+kubectl() { command kubectl --context "$hub_context" "$@"; }
 
 hub_repo_url() {
   kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}'

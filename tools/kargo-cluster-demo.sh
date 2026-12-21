@@ -19,7 +19,7 @@
 # Assumes: hub cluster with kargo synced, workload cluster
 # provisioned with its own Argo CD (tf/workload.tfvars) and its shard
 # controller wired to the hub (tools/kargo-shard-kubeconfig.sh),
-# `make kargo-setup` applied, kubectl pointing at the hub and, on GitHub,
+# `make kargo-setup` applied, the Hub reachable at HUB_CONTEXT and, on GitHub,
 # push rights on the repo.
 
 set -euo pipefail
@@ -30,6 +30,11 @@ repo_root=$(git rev-parse --show-toplevel)
 deployment_yml=apps/apps/orders/base/deployment.yml
 source_branch=wip
 workload_context=kind-argocd-conductr-workload
+# The Hub's kube context (the Makefile exports it from HUB_CLUSTER), not the
+# current one: cluster-workload-up leaves that on the workload cluster.
+hub_context=${HUB_CONTEXT:-kind-${HUB_CLUSTER:-argocd-conductr-helm}}
+kubectl() { command kubectl --context "$hub_context" "$@"; }
+workload_kubectl() { command kubectl --context "$workload_context" "$@"; }
 
 log() { echo "==> $*"; }
 
@@ -49,11 +54,11 @@ require() {
     { echo "project namespace '$project' missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl -n "$project" get warehouse "$warehouse" >/dev/null 2>&1 ||
     { echo "warehouse '$warehouse' missing - run 'make kargo-setup'" >&2; exit 1; }
-  kubectl --context "$workload_context" get nodes >/dev/null 2>&1 ||
+  workload_kubectl get nodes >/dev/null 2>&1 ||
     { echo "cannot reach workload cluster context $workload_context" >&2; exit 1; }
-  kubectl --context "$workload_context" -n argocd get app orders >/dev/null 2>&1 ||
+  workload_kubectl -n argocd get app orders >/dev/null 2>&1 ||
     { echo "workload-cluster apps missing - is its Argo CD up (tf/workload.tfvars, envs/workload)?" >&2; exit 1; }
-  kubectl --context "$workload_context" -n kargo get deploy kargo-controller >/dev/null 2>&1 ||
+  workload_kubectl -n kargo get deploy kargo-controller >/dev/null 2>&1 ||
     { echo "workload shard controller missing - run tools/kargo-shard-kubeconfig.sh and check envs/workload/app-kargo-shard.yaml" >&2; exit 1; }
 }
 
@@ -99,7 +104,7 @@ freight_verified_in() { # <freight> <stage>
 }
 
 workload_orders_version() { # <expected>
-  kubectl --context "$workload_context" -n orders get deploy simple-deployment \
+  workload_kubectl -n orders get deploy simple-deployment \
     -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="APP_VERSION")].value}' 2>/dev/null |
     grep -x "$1"
 }

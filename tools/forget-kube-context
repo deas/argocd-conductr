@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Remove a deleted cluster's kubeconfig entries (context, cluster, user):
+# a tofu destroy of a kind cluster leaves them, and a current context that
+# names a cluster gone makes every plain kubectl wait on "connection refused".
+#
+#   tools/forget-kube-context <context>
+
+set -euo pipefail
+
+context=${1:?usage: tools/forget-kube-context <context>}
+
+unset_if_current() {
+  if [ "$(kubectl config current-context 2>/dev/null || true)" = "$context" ]; then
+    kubectl config unset current-context >/dev/null
+    echo "current kube context was $context: now unset"
+  fi
+}
+
+forget() {
+  kubectl config delete-context "$context" >/dev/null 2>&1 || true
+  kubectl config delete-cluster "$context" >/dev/null 2>&1 || true
+  kubectl config delete-user "$context" >/dev/null 2>&1 || true
+}
+
+unset_if_current
+forget
+echo "forgot kube context $context"

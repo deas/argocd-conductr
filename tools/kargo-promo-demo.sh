@@ -16,7 +16,7 @@
 #
 # Assumes: a running hub with kargo + the rendered-apps ApplicationSet
 # synced, `make kargo-setup` applied (project, stages, git credentials),
-# kubectl pointing at the cluster and, on GitHub, push rights on the repo.
+# the Hub reachable at HUB_CONTEXT and, on GitHub, push rights on the repo.
 
 set -euo pipefail
 
@@ -25,6 +25,10 @@ repo_root=$(git rev-parse --show-toplevel)
 deployment_yml=apps/apps/orders/base/deployment.yml
 source_branch=wip
 rendered_branch=rendered
+# The Hub's kube context (the Makefile exports it from HUB_CLUSTER), not the
+# current one: cluster-workload-up leaves that on the workload cluster.
+hub_context=${HUB_CONTEXT:-kind-${HUB_CLUSTER:-argocd-conductr-helm}}
+kubectl() { command kubectl --context "$hub_context" "$@"; }
 
 log() { echo "==> $*"; }
 

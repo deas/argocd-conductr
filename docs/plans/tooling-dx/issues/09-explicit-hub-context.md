@@ -34,9 +34,21 @@ Acceptance criteria:
       one, `make kargo-setup`, `make kargo-demo`, `make kargo-cluster-demo`
       and `make test` still act on the Hub. `HUB_CLUSTER=argocd-conductr`
       makes them act on kind-olm.
-- [ ] `make test` against an unreachable cluster fails fast and names
+- [x] `make test` against an unreachable cluster fails fast and names
       the context it tried.
-- [ ] `make cluster-down CLUSTER=…` leaves no context for the deleted
+- [x] `make cluster-down CLUSTER=…` leaves no context for the deleted
       cluster.
-- [ ] `docs/workflow.md` says which context each loop uses.
-- [ ] Static checks pass. The live check is for the Main checkout, not a Lane.
+- [x] `docs/workflow.md` says which context each loop uses.
+- [x] Static checks pass. The live check is for the Main checkout, not a Lane.
+
+Notes (2026-12-21): `HUB_CONTEXT` (default `kind-$(HUB_CLUSTER)`) is exported
+by the Makefile and used by the Kargo scripts, `tools/argocd.sh`, the
+kubectl-driven `argocd-*` targets and the Go Baseline (empty: current
+context). A BeforeSuite checks the context answers within 10 s when cluster
+specs run. `cluster-down` calls `tools/forget-kube-context`. Verified live
+with the current context on the unreachable workload cluster: `make
+kargo-setup` applied to the Hub, `make test` passed against the Hub;
+`HUB_CONTEXT` on an unreachable or missing context fails in about 1 s,
+naming it. Not run live: `make kargo-demo` (pushes a bump to `wip`) and
+`make kargo-cluster-demo` (needs the Workload Cluster); both use the same
+`kubectl` wrapper as `kargo-setup`.

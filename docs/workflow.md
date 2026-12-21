@@ -16,6 +16,15 @@ Every loop says:
 - **Needs** — what must be in place first.
 - **Done when** — the end state you can observe.
 
+**Which kube context.** No loop relies on the current kube context, which
+`cluster-workload-up` moves to the Workload Cluster and a destroyed
+cluster can leave dangling. The Hub-side targets (`kargo-*`, `argocd-*`,
+`make test`) act on `HUB_CONTEXT`, which defaults to `kind-$HUB_CLUSTER`
+(`kind-argocd-conductr-helm`; `HUB_CLUSTER=argocd-conductr` for kind-olm).
+Set `HUB_CONTEXT` only for a Hub kind did not create. The Gitea and
+`gitops-switch` targets act on `kind-$HUB_CLUSTER`, the Workload Cluster's
+on `kind-argocd-conductr-workload`, and `cluster-*` on the cluster it names.
+
 ## Static checks
 
 **Purpose:** catch mistakes before a commit, without a cluster.
@@ -198,11 +207,14 @@ make cluster-down CLUSTER=workload # the Workload Cluster
 make vind-down                     # vind: tofu state, vcluster, exported kubeconfig
 ```
 
-**Done when:** `kind get clusters` no longer lists the cluster.
+**Done when:** `kind get clusters` no longer lists the cluster, and the
+kubeconfig has no context for it (`kubectl config get-contexts`).
 
 `cluster-down` runs `make -C tf quick-destroy` in the cluster's tofu
 workspace: it deletes the kind node, then the state — faster than a full
-`tofu destroy`, and nothing outside the node needs cleaning up.
+`tofu destroy`. It then drops the cluster's kubeconfig entries
+(`tools/forget-kube-context`), unsetting the current context if it named
+the cluster.
 
 ## Operate
 
