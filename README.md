@@ -91,6 +91,8 @@ The primary goal of this project is to exercise with Argo CD based [GitOps](http
 
 The change process starts at localhost. Hence, we consider `kind` experience very important. Given that, some elements may be useful in CI context. Most things, should play nice productive environments as well.
 
+The project started out using `kind` for fast iteration against OpenShift in production. OpenShift is less of a primary target these days: full cluster rebuild cycles there are/were too slow. `kind` (the Hub) is where things get built and verified; the OpenShift-specific bits (`openshift-*` namespaces, the OLM flavor, the [`openshift`](./docs/plans/openshift) Plan) stay, but no longer drive decisions.
+
 <!-- https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections -->
 <details>
 <summary>Demo using opentofu bootstrapping a single node kind cluster showing deployments,statefulsets and daemonsets as they enter their desired state 🪄🎩🐰
@@ -107,7 +109,7 @@ The change process starts at localhost. Hence, we consider `kind` experience ver
 - Scalability
 - Simplicity (yes, really)
 - Composability
-- Target `kind`, vanilla `Kubernetes` and Openshift including `crc`
+- Target `kind` first, and vanilla `Kubernetes`; Openshift (including `crc`) is secondary
 
 ### Non Goals
 
@@ -163,7 +165,7 @@ Beyond deployments, we feature:
 - Github Actions: OpenTofu fmt/lint, Gatekeeper and Prometheus rule unit
   tests, and [`tools/validate.sh`](./tools/validate.sh), which renders what
   each env deploys and validates it with kubeconform
-- An OLM flavor (`kind-olm`) standing in for OpenShift
+- An OLM flavor (`kind-olm`), originally the stand-in for OpenShift
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

@@ -4,8 +4,16 @@
 
 A self-managed **Argo CD GitOps** monorepo ("Argo CD Conductr") that deploys a
 Kubernetes platform and its workloads following the **App-of-Apps** pattern. It
-targets `kind`, vanilla Kubernetes, and OpenShift/`crc`. The change process
-starts on localhost; experimentation and production must not conflict.
+targets `kind` first, and vanilla Kubernetes. The change process starts on
+localhost; experimentation and production must not conflict.
+
+OpenShift (`crc`) is a secondary target. kind once served as the fast loop
+for an OpenShift production, but full cluster rebuild cycles there are/were
+too slow, so OpenShift no longer drives decisions: build and verify on the
+kind Hub, keep OpenShift-specific bits (`openshift-*` namespaces, OLM) working
+where they already are, and do not add OpenShift-only work unless a Ticket
+asks for it. The `openshift` Plan's Tickets wait on a human with a `crc`
+cluster.
 
 State is changed **declaratively**: edit manifests, commit, and let Argo CD
 sync. Do not `kubectl apply` to mutate cluster state except during initial
@@ -58,7 +66,8 @@ The `workload` env has no checked-in `app-root.yaml`; its root app is
 templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 
 `kind-helm` is the Hub and the only flavor with a Baseline. `kind-olm` is the
-local stand-in for OpenShift and shares its status: supported, kept in step
+OLM flavor, once the local stand-in for OpenShift, and shares its secondary
+status: supported, kept in step
 with `kind-helm` and validated statically (`tools/validate.sh kind-olm` in
 CI). It was last verified live on 2026-12-20 (`make cluster-olm-up`, on its
 own Gitea: every app Synced/Healthy); the Baseline is Hub-only (it expects the

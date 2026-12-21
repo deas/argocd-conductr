@@ -1,8 +1,10 @@
 # Copilot instructions
 
 Self-managed **Argo CD GitOps** monorepo deploying a Kubernetes platform and its
-workloads via the **App-of-Apps** pattern. Targets `kind`, vanilla Kubernetes,
-and OpenShift/`crc`. See `AGENTS.md` and `README.md` for full detail.
+workloads via the **App-of-Apps** pattern. Targets `kind` first (the Hub) and
+vanilla Kubernetes; OpenShift/`crc` is secondary now, because full cluster
+rebuild cycles there are too slow. See `AGENTS.md` and `README.md` for full
+detail.
 
 ## How change works
 
