@@ -101,7 +101,6 @@ vind-down: ## Tear down the vind cluster (tofu state + vcluster + exported kubec
 .PHONY: kargo-connect
 kargo-connect: ## Wire the workload cluster's Kargo shard to the hub control plane (see docs/kargo-promotion.md)
 	./tools/kargo-shard-kubeconfig.sh
-	$(KUBECTL) --context kind-argocd-conductr-workload -n kargo rollout restart deploy -l app.kubernetes.io/component=controller
 
 ##@ Argo CD operations
 
