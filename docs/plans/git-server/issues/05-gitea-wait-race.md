@@ -1,0 +1,34 @@
+# 05 — `tools/gitea wait` returns before Gitea is up, so `make cluster-up` fails
+
+Status: ready-for-agent
+Blocked by: none
+
+**What to build:** on a fresh Hub, `make cluster-up` runs `gitea-hub` to the end
+without a second try. `tools/gitea wait` returns only once Gitea's API answers.
+
+Seen on 2026-12-21 when the Hub was rebuilt from `main`. `tools/gitea wait`
+returned straight away. The `gitea-push` after it then failed with "Gitea
+is not reachable - is the gitea app synced?", and `cluster-up` stopped
+before `gitops-switch`. The Hub kept reading GitHub. At that point the
+`gitea` app was Synced/Progressing. Its pod became Ready about a minute
+later, and `make gitea-hub` then worked unchanged.
+
+Likely cause, not yet confirmed: `wait_for_gitea` only checks that the
+`gitea` Application's health is `Healthy`. Argo CD reports a newly created
+Application, one with no resources yet, as Healthy until its first sync
+creates them. So the check can pass before the Deployment exists. After
+that, `wait_for_api` gives the port-forward only 20 seconds.
+
+Possible fixes, pick the simplest that holds:
+- Also require `.status.sync.status` to be `Synced` and the Deployment to
+  exist and be ready (`kubectl -n gitea rollout status deploy/gitea`).
+- Or have `wait` poll Gitea's `/api/v1/version` through the port-forward
+  until the same 10-minute limit.
+
+Acceptance criteria:
+- [ ] `tools/gitea wait` does not return until a push would succeed. The
+      kind-olm path (`HUB_CLUSTER=argocd-conductr`, `cluster-olm-up`) works the same way.
+- [ ] Live, on the Main checkout: a cold `make cluster-down && make cluster-up`
+      finishes with the root app reading Gitea, and `make test` passes.
+      This step is for a human or the Main checkout, not a Lane.
+- [ ] A timeout still fails with a clear message, and not after more than 10 minutes.
