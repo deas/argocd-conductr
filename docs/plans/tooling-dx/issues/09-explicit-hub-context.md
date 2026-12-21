@@ -49,6 +49,6 @@ specs run. `cluster-down` calls `tools/forget-kube-context`. Verified live
 with the current context on the unreachable workload cluster: `make
 kargo-setup` applied to the Hub, `make test` passed against the Hub;
 `HUB_CONTEXT` on an unreachable or missing context fails in about 1 s,
-naming it. Not run live: `make kargo-demo` (pushes a bump to `wip`) and
-`make kargo-cluster-demo` (needs the Workload Cluster); both use the same
-`kubectl` wrapper as `kargo-setup`.
+naming it. `make kargo-demo` from the workload context also passed (bump to 9
+promoted test -> prod on the Hub). Not run live: `make kargo-cluster-demo`
+(needs the Workload Cluster); it uses the same `kubectl` wrapper.
