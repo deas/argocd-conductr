@@ -22,24 +22,24 @@ manifests committed to `wip` under `rendered/`. Env names began to mean two
 things: a cluster footprint and a pipeline position.
 
 **2026-07-11: the axes split.**
-- `da47f08` — a working `orders` pipeline, `test` → `prod`, on Kargo 1.x.
-- `b3c7d6b` — stage overlays moved from `apps/apps/orders/envs/{test,prod}`
+- `1402f13` — a working `orders` pipeline, `test` → `prod`, on Kargo 1.x.
+- `05b634e` — stage overlays moved from `apps/apps/orders/envs/{test,prod}`
   to `apps/apps/orders/stages/{test,prod}`; the rendered output moved to the
   machine-owned `rendered` branch, still one folder per stage.
-- `ed11b7f` — the whole-env pipeline, `cluster-test` → `cluster-prod`,
+- `a6ad927` — the whole-env pipeline, `cluster-test` → `cluster-prod`,
   between two kind clusters, on machine-owned `stage/cluster-*` branches.
-- `79d69cd` — envs renamed to cluster class + bootstrap flavor (`local` →
+- `c6b5ce0` — envs renamed to cluster class + bootstrap flavor (`local` →
   `kind-olm`/`kind`, `local-helm` → `kind-helm`); `envs/kargo`,
   `envs/localhost` and `envs/spoke` retired. "Stages and roles stay out of
   env names."
-- `472df24` — the workload cluster pulls: its own Argo CD plus a Kargo
+- `c33a101` — the workload cluster pulls: its own Argo CD plus a Kargo
   controller shard.
 
 **2026-12-20: gate narrowed.** All Hub infra appsets had read
 `stage/cluster-test`, so a fresh Hub without `make kargo-setup` ran
-months-old config. `28a4c5b` ungated the Hub (everything tracks `wip`);
-`617f1c5` re-gated one app, `reflector`, so `cluster-test` can verify
-Freight again (`promotion-gitops` 06). `0a3db4d` pinned each
+months-old config. `111b311` ungated the Hub (everything tracks `wip`);
+`e0b7cec` re-gated one app, `reflector`, so `cluster-test` can verify
+Freight again (`promotion-gitops` 06). `53a5e0b` pinned each
 `orders-<stage>` app to its own render commit (`promotion-gitops` 05).
 
 ## Decision

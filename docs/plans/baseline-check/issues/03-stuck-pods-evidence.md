@@ -24,7 +24,7 @@ because the Baseline's definition is Applications plus alerts.
 - Done in the "stuck pods as evidence" commit. A Running pod with a waiting
   container (CrashLoopBackOff) also counts as stuck; the classification is
   unit-tested apart from the verdict. Proven live: a missing metrics-server
-  image tag (bf7240b, reverted in 4513a99) failed with
+  image tag (86469fa, reverted in 6205c25) failed with
   `Application argocd/metrics-server is Synced/Progressing: ...` followed by
   `evidence: pod openshift-user-workload-monitoring/metrics-server-... is stuck: ErrImagePull`;
   after the revert `make test` passed in 135s.

@@ -26,10 +26,10 @@ job, namespace, Application name where present). Pending alerts are ignored.
 
 ## Comments
 
-- Done in 8581172. Discovery failures (none, two) are unit-tested with
+- Done in 55e8596. Discovery failures (none, two) are unit-tested with
   client-go's fake clientset; an unreachable alerts API surfaces as the read
-  error in the failure. Proven live: a temporary `vector(1)` rule (0c1ac40,
-  reverted in 8afa10a) failed the check with
+  error in the failure. Proven live: a temporary `vector(1)` rule (49a907f,
+  reverted in ddd3f2b) failed the check with
   `alert BaselineProbe is firing (job=baseline-probe)`; after the revert
   `make test` passed in 270s. The proxy uses the Service's port *name*
   (`http-web` on the Hub), read from the Service, not hard-coded.

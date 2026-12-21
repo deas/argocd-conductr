@@ -4,12 +4,12 @@ Status: done
 Blocked by: none
 
 **What to build:** the OCM components run again on the Hub and kind-olm, as
-before they were parked (aedc814), with no managed cluster yet: the
+before they were parked (cf6b7e2), with no managed cluster yet: the
 cluster-manager operator, submariner (broker and operator), csr-approver and
 the policy framework. Everything they bring in is Synced/Healthy.
 
 Asked for by a human on 2026-12-20 ("Bring back the empty state. Just ensure
-workloads are not failing."). The OpenTofu joining wiring removed in bd38675
+workloads are not failing."). The OpenTofu joining wiring removed in 7bf092d
 stays out: nothing joins yet. The `cluster` CMP sample stays out too (not OCM).
 
 - [x] The parked entries are back in the `kind-helm`, `kind-olm` and

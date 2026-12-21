@@ -34,9 +34,9 @@ evaluates, and asserts.
 
 ## Comments
 
-- Done in 1a43462. Proven on the live Hub: passed on the first poll; a
-  deliberately broken metrics-server chart version (d46d559, reverted in
-  001ea63) failed after `BASELINE_SETTLE_TIMEOUT=1m` with
+- Done in 4234b73. Proven on the live Hub: passed on the first poll; a
+  deliberately broken metrics-server chart version (7668aaf, reverted in
+  15e2f52) failed after `BASELINE_SETTLE_TIMEOUT=1m` with
   `Application argocd/metrics-server is Unknown/Healthy`. `go test` needed
   `-timeout 1h` (its 10m default is shorter than the settle timeout) and
   `-count=1` (a cached result says nothing about the live Hub). After the

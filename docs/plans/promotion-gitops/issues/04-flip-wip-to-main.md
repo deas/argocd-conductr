@@ -9,4 +9,4 @@ revision (`make set-gitops-rev REV=main` — mind its `rendered` bug,
 `tooling-dx` 05), Kargo Warehouse subscriptions, `envs/workload`, tf and docs.
 
 Decide first: `tf/argocd-conductr-spoke-config` (a kubeconfig with dead certs)
-sits in pushed history (79d69cd) — rewrite history or accept it.
+sits in pushed history (c6b5ce0) — rewrite history or accept it.

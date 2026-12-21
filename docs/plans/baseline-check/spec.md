@@ -96,6 +96,6 @@ Hub built in GitHub Actions (`ci-testing` Ticket 01).
 
 ## Further Notes
 
-- Origin: the 2026-12-20 settling session, which defined the Baseline in `CONTEXT.md` and verified it by hand on five rebuilds. The last rebuild (from `wip` at `5de2934`) met it: 19 Applications Synced/Healthy, only `Watchdog` firing, no stuck pods.
+- Origin: the 2026-12-20 settling session, which defined the Baseline in `CONTEXT.md` and verified it by hand on five rebuilds. The last rebuild (from `wip` at `8ccb66a`) met it: 19 Applications Synced/Healthy, only `Watchdog` firing, no stuck pods.
 - That session also showed the rule-level pitfalls the check must not hide: an alert rule that fired after every push (fixed, pinned by a promtool case), and `TargetDown` noise from kind's control plane (fixed in the tofu kind config). A Baseline check run after a push-heavy session would have caught the first one.
 - `ci-testing` Ticket 02 points here; it is resolved when this spec ships.

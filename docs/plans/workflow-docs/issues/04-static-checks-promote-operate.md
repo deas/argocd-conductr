@@ -23,7 +23,7 @@ Blocked by: 02
 2026-12-21 — Done. Static checks lists the five Pull Request checks, the
 unit tests and `tools/validate.sh` for the three envs the test workflow
 validates. Writing it showed that no workflow ran the unit tests (so 01's
-drift guard was not in CI); the Pull Request workflow now does (fad35a3).
+drift guard was not in CI); the Pull Request workflow now does (a78c298).
 Promote: `kargo-setup` and the two demos, what they push, and links to the
 Kargo promotion doc and ADR 0001. Operate: admin login, sync off/on,
 alerts, images, then one sentence leaving the rest to `make`. The drift
