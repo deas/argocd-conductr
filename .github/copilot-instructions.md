@@ -40,16 +40,21 @@ Kargo promotes between them (docs/adr/0001-stage-propagation.md).
 
 ## Commands
 
-Bootstrap a full `kind` environment from scratch with `make cluster-up`
-(default helm hub) or `make cluster-workload-up` (second cluster); both wrap the
-OpenTofu module in `tf/`. In a Lane (an agent's own worktree, see `AGENTS.md`)
-run only the static checks below — never the cluster, `tf`, `argocd-*`,
-`kargo-*` targets or `make test` (the Hub's Baseline check). Run `make` for
-the full list.
-CI (`pr.yml`) runs `make fmt`, `make lint`,
-`make gator-verify`, `make test-prom-rules`; the test workflow runs
-`tools/validate.sh` (`kubeconform`). Tools are pinned in `.tool-versions` and
-installed via `mise`.
+The root Makefile's workflow is six loops, described in `docs/workflow.md`;
+`make` lists every target. Loops marked "Main checkout only" act on a
+cluster or a git server: never run them from any other checkout (a
+worktree has no cluster state).
+
+| Loop | Core commands | Main checkout only |
+| --- | --- | --- |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `tools/validate.sh` (what CI runs) | no |
+| Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
+| Change | commit → `make gitea-push` → `make test` | yes |
+| Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
+| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to `wip`) | yes |
+| Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
+
+Tools are pinned in `.tool-versions` and installed via `mise`.
 
 ## Conventions
 

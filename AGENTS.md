@@ -123,34 +123,24 @@ never run `tofu workspace` directly.
 - There is no path without OpenTofu: the old install-into-an-existing-cluster
   targets are gone.
 
-## Common commands
+## Workflow: the loops
 
-| Command | Purpose |
-| --- | --- |
-| `make` | List available targets (root `Makefile`) |
-| `make cluster-up` | Bring up the default hub cluster (helm) - wraps OpenTofu in `tf/` |
-| `make cluster-olm-up` | Bring up the kind-olm flavor (`argocd-conductr`) on its own Gitea, like the hub |
-| `make cluster-workload-up` | Bring up the second "workload" cluster (pull model), from the same `GIT_SERVER` as the hub |
-| `make kargo-connect` | Wire the workload Kargo shard to the hub control plane |
-| `make cluster-down [CLUSTER=hub\|olm\|workload]` | Tear down a cluster, the hub by default (`make -C tf quick-destroy` acts on the selected tofu workspace) |
-| `make vind-up` / `make vind-down` | Experimental: the helm-flavor cluster on vind instead of kind |
-| `make gitea-push` / `make gitops-switch TO=…` | The Hub reads its in-cluster Gitea by default (`make cluster-up GIT_SERVER=github\|<repo URL>` otherwise); push the current branch there (envs rewritten to read it, only there); switch a running Hub (README) |
-| `make kargo-setup` | Apply the Kargo project + git credentials for the server the hub reads (Gitea; GitHub needs `GITHUB_USERNAME`/`GITHUB_PAT`) |
-| `make kargo-demo` / `make kargo-cluster-demo` | End-to-end promotion demos (commit and push to `wip`) |
-| `make install-tools` | Install pinned tools via `mise` |
-| `make test` | The Hub's Baseline check (`CONTEXT.md`): waits up to `BASELINE_SETTLE_TIMEOUT` (20m) for every Application Synced/Healthy and only `Watchdog` firing; needs the Main checkout's live Hub |
-| `make test-watch` | `ginkgo watch ./...` |
-| `make lint` | `go vet` + `tflint --recursive` |
-| `make fmt` | `tofu fmt --check --recursive` |
-| `make gator-verify` | OPA Gatekeeper constraint tests |
-| `make test-prom-rules` | `promtool` unit tests for Prometheus rules |
-| `make argocd-initial-admin-password` / `argocd-admin-login` | Argo CD admin access |
-| `make argocd-disable-sync` / `argocd-enable-sync` | Pause/resume sync for all apps |
+The root Makefile's workflow is six loops, each described in
+[`docs/workflow.md`](docs/workflow.md) (what it acts on, needs, and when it
+is done); `make` lists every target.
 
-CI: the **Pull Request** workflow (`.github/workflows/pr.yml`) runs `make fmt`,
-`make lint`, `make gator-verify`, and `make test-prom-rules`. The **test**
-workflow runs `tools/validate.sh` (`kubeconform` manifest validation). Tools
-are provisioned with `jdx/mise-action`.
+| Loop | Core commands | Main checkout only |
+| --- | --- | --- |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `tools/validate.sh` (what CI runs) | no |
+| Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
+| Change | commit → `make gitea-push` → `make test` | yes |
+| Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
+| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to `wip`) | yes |
+| Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
+
+When you add, rename or remove a target a loop uses, update
+`docs/workflow.md` in the same commit. A unit test fails when a doc names a
+`make` target that no Makefile documents with `##`.
 
 ## Tooling & environment
 
@@ -242,6 +232,9 @@ This repo's specifics:
   recreates the cluster on it). Port-forwards and `run-registry` take a free
   or kept port the same way; `tools/validate.sh` works in a fresh temp
   directory.
+- **A Lane is not the Main checkout**, so every loop marked "Main checkout
+  only" (the index above, `docs/workflow.md`) is off-limits; Static checks
+  is the Lane's loop.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
   `make gator-verify`, `make test-prom-rules`, `tools/validate.sh` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
