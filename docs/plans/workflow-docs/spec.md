@@ -1,5 +1,7 @@
 # The Makefile-driven workflow, documented as loops
 
+Status: done
+
 ## Problem Statement
 
 The root Makefile is the front door (`tooling-dx` 01, 05), and `make help`
