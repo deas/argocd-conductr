@@ -1,6 +1,6 @@
 # 05 — `tools/gitea wait` returns before Gitea is up, so `make cluster-up` fails
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 **What to build:** on a fresh Hub, `make cluster-up` runs `gitea-hub` to the end
@@ -28,7 +28,7 @@ Possible fixes, pick the simplest that holds:
 Acceptance criteria:
 - [x] `tools/gitea wait` does not return until a push would succeed. The
       kind-olm path (`HUB_CLUSTER=argocd-conductr`, `cluster-olm-up`) works the same way.
-- [ ] Live, on the Main checkout: a cold `make cluster-down && make cluster-up`
+- [x] Live, on the Main checkout: a cold `make cluster-down && make cluster-up`
       finishes with the root app reading Gitea, and `make test` passes.
       This step is for a human or the Main checkout, not a Lane.
 - [x] A timeout still fails with a clear message, and not after more than 10 minutes.
@@ -38,4 +38,8 @@ health. It polls the `gitea` Deployment for a ready pod (the Deployment may
 not exist yet), then checks `/api/v1/version` through the same
 port-forward `push` uses, all within 10 minutes. It returned in ~1 s on the
 running Hub, kept polling on a cluster without Gitea, and timed out with
-the namespace and context named. Left: the cold rebuild below.
+the namespace and context named.
+
+Live on 2026-12-21: a cold `make cluster-down && make cluster-up` ran
+`gitea-hub` to the end on the first try (about 4 minutes), the root app
+reads Gitea, and `make test` passed.
