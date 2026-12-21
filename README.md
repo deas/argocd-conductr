@@ -294,7 +294,7 @@ The Hub reads its own config (root app, infra ApplicationSets,
 `rendered-apps`) from the git server you pick when you create it:
 
 ```sh
-make cluster-up                          # the Hub's in-cluster Gitea (the default): the fast loop
+make cluster-up                          # the Hub's in-cluster Gitea (the default): the Change loop in seconds
 make cluster-up GIT_SERVER=github        # GitHub
 make cluster-up GIT_SERVER=<repo URL>    # another server (push to it first, see below)
 ```

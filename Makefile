@@ -15,7 +15,7 @@ ARGO_CLASS=kind
 ARGO_HELM_ENV=kind-helm
 AMTOOL_OUTPUT=simple
 # The git server the hub reads its config from, chosen at `make cluster-up`:
-# gitea (default: the hub's in-cluster Gitea, the fast loop), github or a repo URL
+# gitea (default: the hub's in-cluster Gitea, the Change loop in seconds), github or a repo URL
 GIT_SERVER ?= gitea
 # The kind cluster the Gitea and gitops-switch targets act on: the Hub
 # (kind-helm), or kind-olm's argocd-conductr. Read by tools/gitea.
@@ -208,7 +208,7 @@ gitea-hub: ## Move a running hub (HUB_CLUSTER) onto its in-cluster Gitea: wait f
 	$(MAKE) gitops-switch TO=gitea
 
 .PHONY: gitea-push
-gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it (the fast loop)
+gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it (the Change loop)
 	tools/gitea push
 
 .PHONY: gitops-push

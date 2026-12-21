@@ -7,7 +7,7 @@ Kubernetes platform and its workloads following the **App-of-Apps** pattern. It
 targets `kind` first, and vanilla Kubernetes. The change process starts on
 localhost; experimentation and production must not conflict.
 
-OpenShift (`crc`) is a secondary target. kind once served as the fast loop
+OpenShift (`crc`) is a secondary target. kind once served as the quick test bed
 for an OpenShift production, but full cluster rebuild cycles there are/were
 too slow, so OpenShift no longer drives decisions: build and verify on the
 kind Hub, keep OpenShift-specific bits (`openshift-*` namespaces, OLM) working

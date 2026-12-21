@@ -73,6 +73,66 @@ select it back afterwards); the nested `make -C tf apply` only prints.
 | Workload Cluster (`argocd-conductr-workload`) | `make cluster-workload-up`, then `make kargo-connect` | The pull-model second cluster, from the same `GIT_SERVER` as the Hub; `kargo-connect` wires its Kargo shard to the Hub. See [`kargo-promotion.md`](./kargo-promotion.md). |
 | vind (experimental) | `make vind-up` | The helm flavor on vCluster in Docker instead of kind: the `vcluster` CLI creates the cluster, the OpenTofu module consumes it in external-cluster mode; reads GitHub. Needs the `br_netfilter` kernel module. See [`vind.md`](./vind.md). |
 
+## Change
+
+**Purpose:** get a committed change onto a running cluster and check it —
+the Change loop.
+**Acts on:** the Git server the Hub reads (its Gitea by default), and
+through Argo CD the Hub itself.
+**Main checkout only:** yes: whatever lands on the Tracked branch of that
+Git server is what the Hub runs.
+**Needs:** a Hub from Bring up.
+
+```sh
+# edit manifests, commit, then:
+make gitea-push    # the Hub's Gitea (the default Git server)
+make test          # the Baseline still holds
+```
+
+On a Hub that reads GitHub (`make cluster-up GIT_SERVER=github`), push
+instead: `git push origin wip`. Argo CD then picks the commit up on its
+next poll rather than within seconds.
+
+**Done when:** the changed Applications are Synced at the new commit and
+`make test` passes.
+
+`gitea-push` pushes the current branch, whatever its name, as the Tracked
+branch (`wip`, named in `envs/`) through a temporary clone that rewrites the
+repo URLs under `envs/` to Gitea; your checkout and GitHub keep the GitHub
+URL. On first use it creates the repo, a push hook that tells Argo CD about
+each push, and seeds Gitea's `rendered` and `stage/*` branches from GitHub.
+Details: README, *Choosing the Hub's git server*. kind-olm has its own
+Gitea: add `HUB_CLUSTER=argocd-conductr`.
+
+State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
+To make every env follow another branch in git, `make set-gitops-rev
+REV=<branch>` rewrites the Tracked branch under `envs/`; it leaves the
+`rendered` branch, chart pins and the Workload Cluster's `stage/cluster-prod`
+alone.
+
+## Switch git server
+
+**Purpose:** point a running Hub at another Git server without rebuilding it.
+**Acts on:** the Hub's root Application (and the target Git server, when
+you push to it first).
+**Main checkout only:** yes.
+**Needs:** a running Hub; the target server holds the Tracked branch.
+
+```sh
+make gitops-switch TO=github   # back to GitHub (the checkout's repo URL)
+make gitops-switch TO=gitea    # back to the Hub's Gitea
+make gitea-hub                 # a Hub on GitHub onto its Gitea: wait, push, switch
+```
+
+**Done when:** the root Application shows the new repo URL and syncs.
+
+Another server takes two steps: push with `make gitops-push PUSH_URL=…
+REPO_URL=…` (`REPO_URL` is what Argo CD reads), then `make gitops-switch
+TO=<REPO_URL>`, or `make cluster-up GIT_SERVER=<REPO_URL>` for a new Hub.
+All of these act on `HUB_CLUSTER` (default the Hub; `argocd-conductr` for
+kind-olm). Why the push rewrites URLs, and what a rebuild does to Gitea:
+README, *Choosing the Hub's git server*.
+
 ## Tear down
 
 **Purpose:** remove a cluster and forget its OpenTofu state, so the next
