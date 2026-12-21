@@ -1,0 +1,24 @@
+# Velero's backup store on the Hub (apps/infra/velero/README.md): one
+# all-in-one SeaweedFS pod (master, volume, filer and S3 gateway) on a
+# local-path PVC. Its S3 identities come from the velero-s3 SealedSecret that
+# the velero app ships; the pod waits for it on a fresh sync.
+master:
+  enabled: false
+volume:
+  enabled: false
+filer:
+  enabled: false
+
+allInOne:
+  enabled: true
+  data:
+    type: persistentVolumeClaim
+    size: 10Gi
+    storageClass: standard
+  s3:
+    enabled: true
+    enableAuth: true
+    existingConfigSecret: velero-s3
+    # Made by a post-install hook (weed shell, no S3 credentials needed)
+    createBuckets:
+      - name: velero

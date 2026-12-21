@@ -1,90 +1,47 @@
+# File-system backups (Kopia, through the node agent) into the in-cluster
+# SeaweedFS store (apps/infra/seaweedfs). No CSI snapshots: kind's local-path
+# storage cannot take them. See README.md.
 initContainers:
   - name: velero-plugin-for-aws
-    image: velero/velero-plugin-for-aws:v1.11.0
+    # v1.14.x pairs with Velero v1.18.x (chart 12.2.6)
+    image: velero/velero-plugin-for-aws:v1.14.5
     volumeMounts:
       - mountPath: /target
         name: plugins
-
-configuration:
-  # Comma separated list of velero feature flags. default: empty
-  features: EnableCSI
-  defaultSnapshotMoveData: true
-
-  backupStorageLocation:
-    # name is the name of the backup storage location where backups should be stored. If a name is not provided,
-    # a backup storage location will be created with the name "default". Optional.
-    - name: default
-      # provider is the name for the backup storage location provider.
-      provider: aws
-      # bucket is the name of the bucket to store backups in. Required.
-      # bucket: dynamic at the moment - created by ObjectBucketClaim
-      # caCert defines a base64 encoded CA bundle to use when verifying TLS connections to the provider. Optional.
-      # caCert:
-      # prefix is the directory under which all Velero data should be stored within the bucket. Optional.
-      # prefix:
-      # default indicates this location is the default backup storage location. Optional.
-      # default:
-      # validationFrequency defines how frequently Velero should validate the object storage. Optional.
-      # validationFrequency:
-      # accessMode determines if velero can write to this backup storage location. Optional.
-      # default to ReadWrite, ReadOnly is used during migrations and restores.
-      accessMode: ReadWrite
-      #credential: dynamic at the moment - created by Rook
-      #  # name of the secret used by this backupStorageLocation.
-      #  name:
-      #  # name of key that contains the secret data to be used.
-      #  key:
-      # Additional provider-specific configuration. See link above
-      # for details of required/optional fields for your provider.
-      # config: {}
-      config:
-        # failureReason: 'error checking if backup already exists in object storage: rpc error: code = Unknown desc = operation error S3: HeadObject, resolve auth scheme: resolve endpoint: endpoint rule error, Invalid region: region was not a valid DNS name.'
-        region: dummy
-      #  s3ForcePathStyle: "true"
-      #  s3Url: "http://rgw-from-rook:9000"
-      #  kmsKeyId:
-      #  resourceGroup:
-      #  The ID of the subscription containing the storage account, if different from the cluster’s subscription. (Azure only)
-      #  subscriptionId:
-      #  storageAccount:
-      #  publicUrl:
-      #  Name of the GCP service account to use for this backup storage location. Specify the
-      #  service account here if you want to use workload identity instead of providing the key file.(GCP only)
-      #  serviceAccount:
-      #  Option to skip certificate validation or not if insecureSkipTLSVerify is set to be true, the client side should set the
-      #  flag. For Velero client Command like velero backup describe, velero backup logs needs to add the flag --insecure-skip-tls-verify
-      #  insecureSkipTLSVerify:
-
-      # annotations allows adding arbitrary annotations to this BackupStorageLocation resource. Optional.
-      # annotations: {}
-
-  # Parameters for the VolumeSnapshotLocation(s). Configure multiple by adding other element(s) to the volumeSnapshotLocation slice.
-  # See https://velero.io/docs/v1.6/api-types/volumesnapshotlocation/
-  volumeSnapshotLocation:
-    # name is the name of the volume snapshot location where snapshots are being taken. Required.
-    - name: default
-      # provider is the name for the volume snapshot provider.
-      provider: csi
-      #credential:
-      #  # name of the secret used by this volumeSnapshotLocation.
-      #  name:
-      #  # name of key that contains the secret data to be used.
-      #  key:
-      # Additional provider-specific configuration. See link above
-      # for details of required/optional fields for your provider.
-      # config: {}
-      #    region:
-      #    apiTimeout:
-      #    resourceGroup:
-      #    The ID of the subscription where volume snapshots should be stored, if different from the cluster’s subscription. If specified, also requires `configuration.volumeSnapshotLocation.config.resourceGroup`to be set. (Azure only)
-      #    subscriptionId:
-      #    incremental:
-      #    snapshotLocation:
-      #    project:
-
-      # annotations allows adding arbitrary annotations to this VolumeSnapshotLocation resource. Optional.
-      # annotations: {}
-
+# One secret for both sides: `cloud` (an AWS credentials file) for Velero,
+# `seaweedfs_s3_config` (the S3 identities) for the store.
+credentials:
+  useSecret: true
+  existingSecret: velero-s3
+snapshotsEnabled: false
 deployNodeAgent: true
-#nodeAgent:
-#  podVolumePath: /var/lib/kubelet/pods
+configuration:
+  defaultVolumesToFsBackup: true
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: velero
+      default: true
+      credential:
+        name: velero-s3
+        key: cloud
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: http://seaweedfs-all-in-one.velero.svc:8333
+  volumeSnapshotLocation: []
+# The store's and Velero's S3 credential, sealed with assets/kubeseal.pem
+extraObjects:
+  - apiVersion: bitnami.com/v1alpha1
+    kind: SealedSecret
+    metadata:
+      name: velero-s3
+      namespace: velero
+    spec:
+      encryptedData:
+        cloud: AgB90zYXbIBuhZ0Sjwo67KXrF7/zuaNX5buPyrbI8p6+n2jk2pe/sCREdlamEhy177oNvLmGCK+A72YlKy7Kqn8XcF+M4J1KDTC2fs+jyuVlpG1IMpR/Yw5ddSb8rrBMn9+BCHY6xX1DnEi+FZDyjbHDE0wrrhVGnzGJnWhpelagVTBllrS111Qj4nw4vhcQ9G9M2HH7zZe5OdFaz9jJ87KtLcXx56oQPedSmraHBxQn0of6SeB/YefPyXbVjc/18PRshjknmdSAi5RTDPE+YBtOr9Uh+0tK96ENYXSvY2yEc+CMnHRIro/X0s690lln1oFKtJ8WlRtsZSC2DJm4c4BU+AZhepVxvzKmGFBj9EIC+4BC6cAb615DTYTJD9xdwYdL+3ke9sHyxIVGkFQ5v+4IOBaqBbV02higl6qTXF8I9xLOyIWz6bMflh/0yjbtjVKwIrLE43SpUZKPCNuFrsERZiV6dCrjzRSl0MQw6YHBfGJ+U3izb8FcFyv469vJCi8OCU5qxtPJJuntbYnKxL/ODJ/SiKjm09lo31dxMBnXUM9ILbVl9EXhkrYgknc+VZYcT+8tbdkQFKOsIF/qquwkSAiE794VbqArnTjvyATKTqMo3m/YfPMktO3o0/QlYpUt+1Uyn8hDlFI50DBVWS48L75CnjMv8yyzTf2CcgplKffjogXzbxTiKmzpXWjDTABsdQyiaoTSTRiDnav57lU0Emc6uHqzR4jKK2l5TU2NvXiuLyWYMhDHGUUcjkhwXZOCzaQ+gAlM9MaXzBmtvwIyAkEYQgCIArjvZU6/CFq1jHXfGWY6FWgCuQBz9BoZJNcfsn00VYKvQljIKoxfo1k=
+        seaweedfs_s3_config: AgAeeIxFDbr3fL3GvGynA3tZPV+4caNVDiNsbQKjydMZ3LysqAqWP5AGtlpwCc6q1W23HNJgycDA7iaMSAnSmeiNFPST54uOTvHz3EnHEQROexCKqAGuKS1c+jCbUDaVoG8E4CawmnvYz7IAsSthra5Y6PwBbZMf4L5emBnMVPa1yQMzKGt34qAWYNSvGHgjelPACUBIkWVMJ1aWdj4zYvzESr3d5vaiT2hWCi06uq640mv+fp2KYWaEmWbWyFfej2MuMTtKndaqsvG9MoxCQKT9TMYwggitAkcJAI2EVYssK5QYeZzronDnRSFU+RqvKHtV/6eylfqtrdvHDLwBioNtN10ZYAaumMVcewz7kNNElocYcpa/1m/uyqNZ+f33NoNZSqKxZhcmRemTxmc+IytKmo8vzssVO4tIMQswTQIE+AJVsUOmqi+wncEVjXHfUnA5UxrjPzGOml64UTAI0mSsVCZ/KELytPsatoch7rmn9yLn1uMaJwNtborjscWxeE6ZmUEtjRLjDP5UI2iFi3kwVmxmc0SgS4I4cJVhURttHoY1B2pDEGFpvSNzENf59qPV3DaTE7RrLcttTvMeQ8DyQ/Nqta7y9y+UB9W3GSweVJeq7ZWkKAmWHrX8f1wXbvjc2UqgVUX+7ACe5m9SSmUhAfPFPbDOq8gKnkPd1cHtfAryn1hHYiWJw6Ig6ia0N3aXMjgAPV3R2lJrBF5ijxFwr6Tc1XXD3QafoatSq9LiMCt4bY3vobiwTflTZRdaoMJZ+D5oWqAdMKRb2IDni2A64Ozsegp/L2g+GJ/cu12yYLblm6LNksCeg81HKMSzpyS73WNi0a5Vun1oLB4R+/o7z2Rfh/SPvFmol375DgX4ecyfG+IDoWduJRNC7aE6q1xoOgyKCllIHhno3K8NtqEiCLTR8sbrc3B1BQ5PezGRqeLRw78Jm3SQ0kPElTDlp5yDkg==
+      template:
+        metadata:
+          name: velero-s3
+          namespace: velero

@@ -40,6 +40,16 @@ spec:
                   repoURL: https://dl.gitea.com/charts
                   namespace: gitea
                   targetRevision: "12.7.0"
+                # Trial: file-system backups into an in-cluster S3 store
+                # (apps/infra/velero/README.md)
+                - appName: seaweedfs
+                  repoURL: https://seaweedfs.github.io/seaweedfs/helm
+                  namespace: velero
+                  targetRevision: "4.59.0"
+                - appName: velero
+                  repoURL: https://vmware-tanzu.github.io/helm-charts
+                  namespace: velero
+                  targetRevision: "12.2.6"
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
