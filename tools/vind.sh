@@ -22,9 +22,22 @@ tfvars=${VIND_TFVARS:-vind-helm.tfvars}
 k8s_version=${VIND_K8S_VERSION:-} # e.g. v1.31.0; empty => vind default
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-kubeconfig="${repo_root}/tf/${name}-config"
+tf_dir="${repo_root}/tf"
+kubeconfig="${tf_dir}/${name}-config"
 
 driver=(--driver docker)
+
+tf() {
+  tofu -chdir="$tf_dir" "$@"
+}
+
+# Switches to the vind workspace until the script exits (also on failure or
+# Ctrl-C), so the cluster-* targets' workspace stays selected afterwards.
+enter_vind_workspace() {
+  previous_workspace=$(tf workspace show)
+  trap 'tf workspace select "$previous_workspace" >/dev/null' EXIT
+  tf workspace select "$@" "$workspace" >/dev/null
+}
 
 export_kubeconfig() {
   vcluster connect "$name" "${driver[@]}" --print --background-proxy=false >"$kubeconfig"
@@ -49,20 +62,20 @@ up)
   cluster_exists || create_cluster
   export_kubeconfig
   echo "vind kubeconfig -> $kubeconfig"
-  cd "${repo_root}/tf"
-  tofu workspace select -or-create "$workspace"
+  enter_vind_workspace -or-create
   # External-cluster mode: single-pass apply (kind_cluster is count=0, so the
   # two-pass '-target=kind_cluster.default' dance in tf/Makefile is a no-op).
   # The providers read the kubeconfig from kubeconfig_path (tf/providers.tf).
-  tofu apply -var-file="$tfvars" -var kubeconfig_path="$kubeconfig" -auto-approve
+  tf apply -var-file="$tfvars" -var kubeconfig_path="$kubeconfig" -auto-approve
   ;;
 kubeconfig)
   export_kubeconfig
   echo "$kubeconfig"
   ;;
 down)
-  if (cd "${repo_root}/tf" && tofu workspace select "$workspace" 2>/dev/null); then
-    (cd "${repo_root}/tf" && tofu state list | cut -f1 -d'[' | sort -u | xargs -r tofu state rm) || true
+  if grep -qw "$workspace" <<<"$(tf workspace list)"; then
+    enter_vind_workspace
+    (tf state list | cut -f1 -d'[' | sort -u | xargs -r tofu -chdir="$tf_dir" state rm) || true
   fi
   vcluster delete "$name" "${driver[@]}" || true
   rm -f "$kubeconfig"
