@@ -16,7 +16,8 @@ App-of-Apps chain: `root` (`envs/<env>/app-root.yaml`) → ApplicationSets
 `apps/infra`, plus `rendered-apps` → per-stage apps from the `rendered`
 branch. The whole hub, control plane and infra appsets, tracks a branch
 (currently `wip`; update with `make set-gitops-rev`). Kargo is an experiment
-and does not gate the hub (docs/kargo-promotion.md).
+and does not gate the hub (docs/kargo-promotion.md). Stages are never envs:
+Kargo promotes between them (docs/adr/0001-stage-propagation.md).
 
 ## Layout
 

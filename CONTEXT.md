@@ -37,6 +37,14 @@ Baseline; OpenShift (`crc`) is secondary, supported without one.
 
 **Stage**:
 A promotion step a change moves through (`test` → `prod`); never an env.
+Only Kargo moves a change between stages (docs/adr/0001-stage-propagation.md).
+
+**Freight**:
+A `wip` commit a Kargo Warehouse picked up; the unit a Stage is promoted to.
+
+**Rendered Config**:
+An app's flat YAML for one stage, written by a promotion to
+`rendered/apps/<app>/<stage>/` on the machine-owned `rendered` branch.
 
 **Core Component**:
 A component the Hub always runs because the platform needs it. Any other

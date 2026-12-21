@@ -92,6 +92,10 @@ Cluster's `stage/cluster-prod` stay. Makefile variables: `ARGO_HELM_ENV`
 (default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)
 the shared class overlay.
 
+Stage propagation is essential: read `docs/adr/0001-stage-propagation.md`
+before touching `envs/`, `stages/`, the `rendered`/`stage/*` branches or
+Kargo. Never add stage-named env folders.
+
 Promotion uses **Kargo** (docs/kargo-promotion.md): per-app Rendered Configs
 on the `rendered` branch (stages `test` → `prod`), and whole-env promotion
 between clusters via `stage/cluster-*` branches (`cluster-test` on the hub →

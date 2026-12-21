@@ -1,5 +1,8 @@
 # Kargo promotion
 
+How stage propagation works today. Why it works this way, how it got here
+and where it is heading: [ADR 0001](./adr/0001-stage-propagation.md).
+
 Two working promotion pipelines, both defined in
 `assets/kargo/manifest-kargo.yaml` (project `kargo-default`):
 
