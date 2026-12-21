@@ -153,9 +153,11 @@ fresh `make cluster-up` brings up Synced and Healthy:
 
 - Kargo promotion pipelines — per-app Rendered Configs and whole-env
   promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
+- Velero file-system backups to an in-cluster SeaweedFS store (see
+  [`apps/infra/velero/README.md`](./apps/infra/velero/README.md))
 
 Charts and overlays for more components (Loki, crossplane,
-kro, OCM/Submariner, Velero, Vault, …) live in [`apps/infra`](./apps/infra);
+kro, OCM/Submariner, Vault, …) live in [`apps/infra`](./apps/infra);
 they come back to the hub with a claimed Ticket in [`docs/plans`](./docs/plans).
 
 Beyond deployments, we feature:

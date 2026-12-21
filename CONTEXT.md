@@ -53,8 +53,9 @@ _Avoid_: default component, standard stack
 
 **Trial**:
 A component or flow on the Hub that a claimed Ticket backs but the Baseline
-does not depend on (e.g. Kargo promotion); off on a fresh clone. It may
-graduate to Core Component.
+does not depend on (e.g. Kargo promotion). It comes up with every cold
+rebuild, yet the Hub is healthy without it. It may graduate to Core
+Component.
 _Avoid_: optional, beta, experiment (the sibling ka0s uses that word for
 Litmus chaos experiments)
 
