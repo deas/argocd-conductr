@@ -25,15 +25,6 @@ kind-olm:
       31080), not on a port picked per checkout like the Hub
       (`publish_argocd`); two copies of the repo on one machine collide.
 
-Repo hygiene:
-
-- [ ] `tf/cilium-values.yaml` is read by nothing in `tf/` (cilium is
-      bootstrapped from the env's `appset-infra-helm.yaml`): delete it, or
-      say what it is for.
-- [ ] The `rendered/` tree on `wip` is a stale seed; the live Rendered
-      Configs are on the `rendered` branch and nothing reads this copy.
-      Delete it?
-
 ## Tickets waiting on a human
 
 Status `ready-for-human` (or claimed by a human) on 2026-12-20; each Ticket

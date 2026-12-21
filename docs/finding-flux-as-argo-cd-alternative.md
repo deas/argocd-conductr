@@ -17,7 +17,7 @@ tolerates both engines:
 | --- | --- |
 | `tools/validate.sh:8` | *"Copyright 2020 The Flux authors"* — it downloads `flux2` `crd-schemas.tar.gz` and validates "Flux custom resources". It is the script from `flux2-kustomize-helm-example`, currently validating schemas nothing here uses. |
 | `.github/workflows/e2e.yaml:17-49` | Fully commented-out `flux install` + `flux create source git` + `kustomization/infrastructure` e2e block. |
-| `tf/cilium-values.yaml:2` | `k8sServiceHost: flux-conductr-control-plane` |
+| `tf/cilium-values.yaml:2` | `k8sServiceHost: flux-conductr-control-plane` (file deleted 2026-12-22, read by nothing) |
 | `tf/main.tf:273-281` | *"Keep the flux bits around for reference"* (`id_rsa_fluxbot_ro`) |
 | `git log` `4ccfc34` | *"Catchup with **flux-conductor** — terraform, make, proxy support"* |
 

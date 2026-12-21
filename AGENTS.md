@@ -53,8 +53,8 @@ bootstrap.
 - `.github/workflows/` — CI.
 - `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
   cluster, plus unit tests (label `unit`) that need none.
-- `rendered/` on `wip` is a stale seed; the live Rendered Configs are on the
-  machine-owned `rendered` branch.
+- Rendered Configs live only on the machine-owned `rendered` branch, never
+  on `wip`.
 
 ## App-of-Apps chain
 
