@@ -1,6 +1,6 @@
 # 04 — The Static checks and Promote loops, and the Operate toolbox
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 02
 
 **What to build:** the workflow doc covers the rest of the workflow.
