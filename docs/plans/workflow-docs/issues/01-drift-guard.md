@@ -1,6 +1,6 @@
 # 01 — Drift guard: make targets named in the docs exist
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** a cluster-free unit test that fails, naming the file and
