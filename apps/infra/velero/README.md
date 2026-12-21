@@ -16,7 +16,8 @@ All in the `velero` namespace, as two elements of `appset-infra-helm.yaml`
 - `velero` (this folder): the server with the AWS object-store plugin and
   the node agent, which copies volume contents with Kopia.
   `defaultVolumesToFsBackup` is on, so every pod volume in a backed-up
-  namespace is included without annotations.
+  namespace is included without Velero annotations (but see Limits: the
+  PVC itself needs one).
 
 Both read the `velero-s3` Secret, which the `velero` app ships as a
 SealedSecret (in `envs/kind/values.yaml`, sealed with `assets/kubeseal.pem`):
@@ -56,6 +57,12 @@ its sync: Argo CD wins.
 
 ## Limits
 
+- Only `local` PVs are backed up, not hostPath ones. kind's local-path
+  provisioner makes hostPath PVs unless the PVC carries the annotation
+  `volumeType: local` (Gitea's does, `apps/infra/gitea/envs/kind`). The
+  annotation only counts when the PVC is created. Without it a backup still
+  completes, with a warning that the volume "is a hostPath volume which is
+  not supported for pod volume backup".
 - The store lives in the cluster: `make cluster-down` deletes the backups
   with it. Backups that survive a rebuild need a store outside the cluster.
 - No CSI snapshots and no `snapshot-controller`: those need a CSI driver

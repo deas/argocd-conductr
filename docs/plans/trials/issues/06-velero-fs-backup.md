@@ -51,3 +51,17 @@ inside the cluster, so `make cluster-down` deletes the backups with it.
 Backups that survive a rebuild need a store outside the cluster (e.g. a
 container on the host, which must not take a fixed host port, see AGENTS.md
 "Per machine"); add a Ticket for that if it is wanted.
+
+2026-12-21 (agent): Velero 1.18.2 and SeaweedFS run on the Hub (commit
+`0222a93`): both apps Synced/Healthy, the BackupStorageLocation `Available`
+(its first check fails while the store starts; the next one, a minute later,
+passes). Blocker for the gitea criterion: Velero's file-system backup skips
+hostPath PVs ("is a hostPath volume which is not supported for pod volume
+backup"), and kind's local-path provisioner makes hostPath PVs by default,
+Gitea's included. A backup of `gitea` completes without its data. A PVC
+annotated `volumeType: local` gets a `local` PV from the same provisioner,
+and that one works: a probe namespace backed up and restored into another
+namespace with its file intact. Gitea's PVC needs that annotation, which
+only takes effect when the PVC is created (a cold rebuild, or deleting the
+Hub's Gitea data).
+The human chose the annotation on Gitea's PVC plus a cold Hub rebuild.
