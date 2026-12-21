@@ -1,7 +1,7 @@
 # 0001 — Stage propagation: Kargo promotes, folders no longer map stages
 
 Status: accepted (2026-07-11), recorded 2026-12-21. Kargo itself is still an
-Experiment (`promotion-gitops` 01), so parts of this may change; see
+Trial (`promotion-gitops` 01), so parts of this may change; see
 *Direction*.
 
 ## Context: how we got here
@@ -62,7 +62,7 @@ Freight again (`promotion-gitops` 06). `53a5e0b` pinned each
 5. **The control plane is never promoted.** `envs/**`, root, argo-cd, the
    appsets and the Kargo shard track `wip` on every cluster, so a broken
    promotion cannot disable the machinery that would promote the fix.
-6. **While Kargo is an Experiment, the Hub's gate stays narrow**: only
+6. **While Kargo is a Trial, the Hub's gate stays narrow**: only
    `reflector` reads `stage/cluster-test`, and the Hub must reach its
    Baseline without Kargo.
 
@@ -89,7 +89,7 @@ Decided:
   (`promotion-gitops` 04).
 
 Open, for a human to decide (not yet Tickets unless linked):
-- Whether Kargo graduates from Experiment to Core Component
+- Whether Kargo graduates from Trial to Core Component
   (`promotion-gitops` 01), and then how far to widen the Hub's gate beyond
   `reflector`.
 - Whether more apps than `orders` get stage overlays and Rendered Configs,

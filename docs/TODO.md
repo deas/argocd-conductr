@@ -46,11 +46,11 @@ holds its own status and decisions.
   [05 Blue-green](./plans/argo-cd-rollouts/issues/05-blue-green.md) (tbd)
 - auth-security:
   [01 Keycloak + SSO](./plans/auth-security/issues/01-keycloak-sso.md)
-- experiments:
-  [01 kro](./plans/experiments/issues/01-try-kro.md),
-  [02 Crossplane](./plans/experiments/issues/02-crossplane.md),
-  [04 Chaos demo](./plans/experiments/issues/04-chaos-demo.md),
-  [05 Flux spike](./plans/experiments/issues/05-flux-spike.md)
+- trials:
+  [01 kro](./plans/trials/issues/01-try-kro.md),
+  [02 Crossplane](./plans/trials/issues/02-crossplane.md),
+  [04 Chaos demo](./plans/trials/issues/04-chaos-demo.md),
+  [05 Flux spike](./plans/trials/issues/05-flux-spike.md)
 - multi-cluster-ocm:
   [05 Run the OCM hub](./plans/multi-cluster-ocm/issues/05-run-the-ocm-hub.md) (needs triage)
 - observability:
@@ -62,7 +62,7 @@ holds its own status and decisions.
   [02 Naming / namespaces](./plans/openshift/issues/02-harmonization-naming-namespaces.md)
   (01, 03-07 parked as `wontfix` on 2026-12-21: OpenShift is secondary)
 - promotion-gitops:
-  [01 Kargo](./plans/promotion-gitops/issues/01-kargo.md) (claimed, an Experiment),
+  [01 Kargo](./plans/promotion-gitops/issues/01-kargo.md) (claimed, a Trial),
   [02 argocd-diff-preview](./plans/promotion-gitops/issues/02-argocd-diff-preview.md),
   [04 `main` as the tracked branch](./plans/promotion-gitops/issues/04-flip-wip-to-main.md),
   [10 Bootstrap picks the tracked branch](./plans/promotion-gitops/issues/10-templated-tracked-revision.md) (needs info: pick the mechanism)

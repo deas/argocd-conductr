@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Blocked by: none
 
-**What to build:** Velero runs on the Hub as an Experiment. It backs up
+**What to build:** Velero runs on the Hub as a Trial. It backs up
 Kubernetes resources and volume contents to S3-compatible object storage in
 the cluster, and a backup restores. It needs no CSI snapshots, so kind's
 `local-path` storage is enough.

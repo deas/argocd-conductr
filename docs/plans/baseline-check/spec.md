@@ -25,7 +25,7 @@ for the Hub to settle, then passes or fails. A failure names exactly what is
 wrong: which Applications are not Synced or not Healthy (and their state),
 which alerts are firing, and which pods are stuck. The check knows the
 Baseline's *definition*, not the Hub's component list. Adding a Core
-Component, or bringing an Experiment back with a claimed Ticket, never
+Component, or bringing a Trial back with a claimed Ticket, never
 requires changing the check. The same check is what a future CI job runs on a
 Hub built in GitHub Actions (`ci-testing` Ticket 01).
 
@@ -89,7 +89,7 @@ Hub built in GitHub Actions (`ci-testing` Ticket 01).
 
 - Building a Hub in GitHub Actions and running the check there: `ci-testing` Ticket 01, skipped for now (the sealing key would have to live in GitHub as an Actions secret).
 - A Baseline for `kind-olm`, OpenShift or the Workload Cluster. They are Target Platforms or clusters without one.
-- Checking that Experiments work (Kargo promotions, Rendered Configs). The Baseline does not depend on them.
+- Checking that Trials work (Kargo promotions, Rendered Configs). The Baseline does not depend on them.
 - Timing or performance assertions, such as how fast the Hub settles (`observability` Ticket 02 is waiting on a definition of "too long").
 - Fixing whatever the check finds. Failures become Tickets or fixes in their own right.
 - Replacing `tools/validate.sh`. That static check stays the every-push layer; this is the live layer.

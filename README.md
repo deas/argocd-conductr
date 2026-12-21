@@ -117,7 +117,7 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 
 Stage propagation is hard. Folders, branches, repos, ... you name it. All those come with pros and cons and it ends up being a tradeoff. Apparently, it is so hard that a dedicated project [kargo](https://kargo.io) was born to solve it. Long story short:
 
-We started out mapping stages to folders (`envs/<env>`) on a single long lived branch. That no longer holds: an env now names a cluster class and bootstrap flavor, never a stage, and [kargo](https://kargo.io) moves changes between stages. We follow [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663): humans still edit a single long lived branch, stage overlays live in `apps/apps/<app>/stages/<stage>`, and Kargo writes promotion output to machine-owned branches only — per-app Rendered Configs on `rendered` (stages `test` → `prod`) and whole-env promotion to a second cluster on `stage/cluster-*`. It runs on the hub as an experiment. History, decision and direction: [ADR 0001](./docs/adr/0001-stage-propagation.md); mechanics: [`docs/kargo-promotion.md`](./docs/kargo-promotion.md).
+We started out mapping stages to folders (`envs/<env>`) on a single long lived branch. That no longer holds: an env now names a cluster class and bootstrap flavor, never a stage, and [kargo](https://kargo.io) moves changes between stages. We follow [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663): humans still edit a single long lived branch, stage overlays live in `apps/apps/<app>/stages/<stage>`, and Kargo writes promotion output to machine-owned branches only — per-app Rendered Configs on `rendered` (stages `test` → `prod`) and whole-env promotion to a second cluster on `stage/cluster-*`. It runs on the hub as a Trial. History, decision and direction: [ADR 0001](./docs/adr/0001-stage-propagation.md); mechanics: [`docs/kargo-promotion.md`](./docs/kargo-promotion.md).
 
 We use single level environment staging with one cluster per environment (the per-app `orders` stages, two namespaces on the hub, are the one exception — see the ADR). We do not use names and namespaces in this context, and we don't even dare to do multi-tenancy in a single cluster (OLMv1 drops it). This should help with isolation, loose coupling, support the cattle model and keep things simpler. We want cluster scoped staging. Using another nested level introduces issues ("Matrjoschka Architecture").
 
@@ -149,7 +149,7 @@ fresh `make cluster-up` brings up Synced and Healthy:
 - Gitea: an in-cluster git remote for the fast edit-push-sync loop (see
   [below](#quick-sync-experiments-with-the-in-cluster-gitea))
 
-**Experiments** on the hub:
+**Trials** on the hub:
 
 - Kargo promotion pipelines — per-app Rendered Configs and whole-env
   promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))

@@ -166,7 +166,7 @@ README, *Choosing the Hub's git server*.
 
 **Purpose:** move a change through Kargo's stages — `test` → `prod` for
 `orders`, `cluster-test` (the Hub) → `cluster-prod` (the Workload Cluster)
-for the whole `apps/` tree. Kargo is an Experiment.
+for the whole `apps/` tree. Kargo is a Trial.
 **Acts on:** the Git server the Hub reads (Kargo writes the `rendered` and
 `stage/*` branches), the Hub and, for the cluster pipeline, the Workload
 Cluster. The demos also commit and push a version bump to the Tracked

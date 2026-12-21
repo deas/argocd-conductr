@@ -171,7 +171,7 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
 
 ### Gate narrowed
 
-Kargo is still an experiment, and the hub has to come up clean without it
+Kargo is still a Trial, and the hub has to come up clean without it
 (no PAT, no `make kargo-setup`). So only one small hub app is gated:
 `reflector` reads `stage/cluster-test` (kind-helm and kind-olm; vind reads
 `wip`), every other hub app tracks `wip`, and the `cluster-test` stage's

@@ -51,14 +51,16 @@ A component the Hub always runs because the platform needs it. Any other
 component is on the Hub only while a claimed Ticket backs it.
 _Avoid_: default component, standard stack
 
-**Experiment**:
+**Trial**:
 A component or flow on the Hub that a claimed Ticket backs but the Baseline
-does not depend on (e.g. Kargo promotion).
-_Avoid_: optional, beta
+does not depend on (e.g. Kargo promotion); off on a fresh clone. It may
+graduate to Core Component.
+_Avoid_: optional, beta, experiment (the sibling ka0s uses that word for
+Litmus chaos experiments)
 
 **Gate**:
 A branch only promotions write, which a cluster reads instead of `wip`.
-Narrowed on the Hub while Kargo is an Experiment: only `reflector` reads
+Narrowed on the Hub while Kargo is a Trial: only `reflector` reads
 `stage/cluster-test`.
 
 ### Workflow
