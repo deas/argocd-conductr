@@ -47,9 +47,15 @@ velero backup-location get                     # default: Available
 velero backup create gitea-1 --include-namespaces gitea --wait
 velero backup describe gitea-1 --details       # Pod Volume Backups: Completed
 velero restore create --from-backup gitea-1 \
-  --namespace-mappings gitea:gitea-restore --wait
+  --namespace-mappings gitea:gitea-restore \
+  --exclude-resources services,ciliumendpoints.cilium.io --wait
 kubectl delete ns gitea-restore                # when done
 ```
+
+Leave Services out of a restore beside the original: Gitea's `gitea-http`
+pins NodePort 30300, which the original holds, so restoring it fails the
+restore (`PartiallyFailed`). CiliumEndpoints belong to the original pods and
+only add warnings.
 
 Restoring into a new namespace leaves the original, and everything else Argo
 CD manages, untouched. Restoring over a namespace Argo CD manages would fight
@@ -60,7 +66,9 @@ its sync: Argo CD wins.
 - Only `local` PVs are backed up, not hostPath ones. kind's local-path
   provisioner makes hostPath PVs unless the PVC carries the annotation
   `volumeType: local` (Gitea's does, `apps/infra/gitea/envs/kind`). The
-  annotation only counts when the PVC is created. Without it a backup still
+  annotation only counts when the PVC is created. `make cluster-up` syncs
+  the Hub from GitHub before it switches to Gitea, so a change to Gitea's
+  PVC must be on GitHub before the cold rebuild that should pick it up. Without it a backup still
   completes, with a warning that the volume "is a hostPath volume which is
   not supported for pod volume backup".
 - The store lives in the cluster: `make cluster-down` deletes the backups
