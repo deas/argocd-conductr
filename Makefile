@@ -23,6 +23,8 @@ export HUB_CLUSTER ?= argocd-conductr-helm
 # The kube context the Hub-side targets (kargo-*, argocd-*, test) act on,
 # whatever the current context is. Set it for a Hub kind did not create.
 export HUB_CONTEXT ?= kind-$(HUB_CLUSTER)
+# The Env HUB_CLUSTER runs: kind-olm on argocd-conductr, else the helm flavor
+HUB_ENV = $(if $(filter argocd-conductr,$(HUB_CLUSTER)),kind-olm,$(ARGO_HELM_ENV))
 # Kubectl on the Hub
 HUB_KUBECTL = $(KUBECTL) --context $(HUB_CONTEXT)
 
@@ -227,7 +229,8 @@ gitea-hub: ## Move a running hub (HUB_CLUSTER) onto its in-cluster Gitea: wait f
 	$(MAKE) gitops-switch TO=gitea
 
 .PHONY: gitea-push
-gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it (the Change loop)
+gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it, once its Env's Sync Rehearsal passes (REHEARSAL=skip overrides)
+	tools/rehearse-commit $(HUB_ENV)
 	tools/gitea push
 
 .PHONY: gitops-push

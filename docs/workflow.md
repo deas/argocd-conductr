@@ -131,7 +131,7 @@ Git server is what the Hub runs.
 
 ```sh
 # edit manifests, commit, then:
-make gitea-push    # the Hub's Gitea (the default Git server)
+make gitea-push    # Sync Rehearsal of the commit, then the Hub's Gitea
 make test          # the Baseline still holds
 ```
 
@@ -149,6 +149,14 @@ URL. On first use it creates the repo, a push hook that tells Argo CD about
 each push, and seeds Gitea's `rendered` and `stage/*` branches from GitHub.
 Details: README, *Choosing the Hub's git server*. kind-olm has its own
 Gitea: add `HUB_CLUSTER=argocd-conductr`.
+
+Before anything leaves the checkout, `gitea-push` runs the Sync Rehearsal
+of the Env that Hub runs (kind-helm, or kind-olm on `argocd-conductr`) on the
+committed HEAD (`tools/rehearse-commit`): uncommitted changes are not what
+gets pushed, so they are not what it checks. A failing Rehearsal stops the
+push with its report. `REHEARSAL=skip make gitea-push` pushes anyway and
+says so. `make cluster-up` and the Kargo demos push through `gitea-push`,
+so they are gated too.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
 To make every env follow another branch in git, `make set-gitops-rev

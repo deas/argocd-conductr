@@ -49,7 +49,7 @@ worktree has no cluster state).
 | --- | --- | --- |
 | Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
-| Change | commit → `make gitea-push` → `make test` | yes |
+| Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |

@@ -318,7 +318,8 @@ make gitea-push
 make gitops-switch TO=github    # back to GitHub (TO=gitea to return)
 ```
 
-`make gitea-push` pushes the current branch as the branch the Hub tracks
+`make gitea-push` first runs the Sync Rehearsal of the committed HEAD and
+refuses to push when it fails (`REHEARSAL=skip` overrides). It then pushes the current branch as the branch the Hub tracks
 (`wip`, named in `envs/`), through a temporary clone in which every repo URL
 under `envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
 checkout and GitHub keep the GitHub URL. On first use it creates the repo, a
