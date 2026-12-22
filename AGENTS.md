@@ -147,7 +147,7 @@ When you add, rename or remove a target a loop uses, update
 
 - Tool versions are pinned in `.tool-versions` and installed with **`mise`**,
   the only tool manager (`sops`, `tflint`, `opentofu`, `gator`, `kyverno`, the envtest API server,
-  `kustomize`, `yq`, `promtool`, `helm`, `argocd`).
+  `kustomize`, `yq`, `jq`, `promtool`, `helm`, `argocd`).
 - Languages present: Go (`test/`), Clojure
   (`apps/infra/monitoring-webhook/src/server.clj`, `apps/infra/olmv1`), and Bash.
 - Image pulls are a large part of a cold kind start. Pull-through registry caches are

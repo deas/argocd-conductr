@@ -40,7 +40,7 @@ Kargo promotes between them (docs/adr/0001-stage-propagation.md).
 
 ## Commands
 
-The root Makefile's workflow is six loops, described in `docs/workflow.md`;
+The root Makefile's workflow is seven loops, described in `docs/workflow.md`;
 `make` lists every target. Loops marked "Main checkout only" act on a
 cluster or a git server: never run them from any other checkout (a
 worktree has no cluster state).
@@ -52,6 +52,7 @@ worktree has no cluster state).
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
+| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 Tools are pinned in `.tool-versions` and installed via `mise`.

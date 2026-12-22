@@ -142,8 +142,8 @@ fresh `make cluster-up` brings up Synced and Healthy:
   which `make cluster-up` starts on the host)
 - cert-manager
 - Sealed Secrets (SOPS is supported too)
-- Kyverno (a Trial) on the helm flavors, guarding the `orders` stages;
-  Gatekeeper with the gatekeeper-library on `kind-olm`
+- Gatekeeper with the gatekeeper-library on `kind-olm`; the helm flavors run
+  Kyverno instead (a Trial, below)
 - kube-prometheus-stack, grafana-operator and metrics-server
 - reflector
 - Argo Rollouts: `orders` runs as a canary Rollout in stage `test`
@@ -158,6 +158,8 @@ fresh `make cluster-up` brings up Synced and Healthy:
   [`apps/infra/velero/README.md`](./apps/infra/velero/README.md))
 - Tetragon runtime security in the orders namespaces, kind-helm only (see
   [`apps/infra/tetragon/README.md`](./apps/infra/tetragon/README.md))
+- Kyverno admission policies on the helm flavors, guarding the `orders`
+  stages (`apps/infra/kyverno-policies`)
 
 Charts and overlays for more components (Loki, crossplane,
 kro, OCM/Submariner, Vault, …) live in [`apps/infra`](./apps/infra);
@@ -168,7 +170,8 @@ Beyond deployments, we feature:
 - `mise` aiming at a more uniform environment locally and in CI
 - `make` based tasks
 - Github Actions: OpenTofu fmt/lint, Gatekeeper and Prometheus rule unit
-  tests, the Kyverno policies against the rendered manifests, and the Sync Rehearsal (`make rehearsal`), which renders what
+  tests, the Kyverno policies against the rendered manifests, the Shared
+  Component pins against flux-conductr's (`make shared-pins`), and the Sync Rehearsal (`make rehearsal`), which renders what
   each env deploys and applies it to a throwaway API server the way Argo CD
   would sync it
 - An OLM flavor (`kind-olm`), originally the stand-in for OpenShift
