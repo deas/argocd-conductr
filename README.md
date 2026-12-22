@@ -87,7 +87,7 @@ Here's a blank template to get started: To avoid retyping too much info. Do a se
 
 -->
 
-The primary goal of this project is to exercise with Argo CD based [GitOps](https://gitops.tech) deployment covering the full cycle - up to production via promotion, if you want to. Experimentation and production should not conflict.
+The primary goal of this project is a fast feedback cycle for Argo CD based [GitOps](https://gitops.tech) development, covering the full cycle from a change on localhost up to production via promotion, if you want to. Observability follows from that goal: it is how issues get detected early. It also supports security, the other major goal. Experimentation and production should not conflict.
 
 The change process starts at localhost. Hence, we consider `kind` experience very important. Given that, some elements may be useful in CI context. Most things, should play nice productive environments as well.
 
@@ -104,8 +104,9 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 
 ### Goals
 
-- Speed : A fast cycle from localhost to production 🚀
-- Fail early and loud (notifications)
+- Fast feedback: a short cycle from localhost to production 🚀 (the primary goal)
+- Security
+- Observability, serving both: fail early and loud (notifications), and see what security needs to see
 - Scalability
 - Simplicity (yes, really)
 - Composability

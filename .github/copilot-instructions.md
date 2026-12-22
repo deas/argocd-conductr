@@ -6,6 +6,10 @@ vanilla Kubernetes; OpenShift/`crc` is secondary now, because full cluster
 rebuild cycles there are too slow. See `AGENTS.md` and `README.md` for full
 detail.
 
+The primary goal is a fast feedback cycle for Argo CD based development.
+Observability follows from it, detecting issues early, and supports
+security, the other major goal.
+
 ## How change works
 
 State is **declarative**: edit manifests, commit, let Argo CD sync. Do not

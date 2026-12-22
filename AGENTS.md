@@ -7,6 +7,11 @@ Kubernetes platform and its workloads following the **App-of-Apps** pattern. It
 targets `kind` first, and vanilla Kubernetes. The change process starts on
 localhost; experimentation and production must not conflict.
 
+**Goals.** The primary goal is a fast feedback cycle for Argo CD based
+development, from a change on localhost to production. Observability follows
+from it: it is how issues get detected early. It also supports security, the
+other major goal. Weigh every change against these goals.
+
 OpenShift (`crc`) is a secondary target. kind once served as the quick test bed
 for an OpenShift production, but full cluster rebuild cycles there are/were
 too slow, so OpenShift no longer drives decisions: build and verify on the
