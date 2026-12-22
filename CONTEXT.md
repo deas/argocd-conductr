@@ -91,3 +91,10 @@ The state a fresh clone plus only the documented out-of-git inputs reaches by
 itself: every Argo CD app Synced and Healthy and no alert firing except
 `Watchdog`, with no accepted stragglers.
 _Avoid_: known stragglers, mostly green
+
+**Sync Rehearsal**:
+Applying everything an Env's Argo CD apps deploy, the way Argo CD would sync
+them from scratch, to a throwaway API server with no controllers. Passing
+proves the API server accepts the Env, not that it runs: evidence short of
+the Baseline, never a substitute for it.
+_Avoid_: dry-run, e2e test, integration test

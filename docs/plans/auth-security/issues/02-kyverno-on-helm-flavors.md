@@ -76,3 +76,7 @@ stays on `kind-olm` only; policies ported from flux-conductr's auth-security
 minus cilium (docs/vind.md); it is checked statically only. This is a
 deliberate split between the flavors, against the usual "kind-olm in step"
 rule (AGENTS.md).
+
+2026-12-22 — The shift-left policy check reads the per-app render directory
+that `tools/validate.sh` leaves (sync-rehearsal 01) instead of rendering on
+its own; the Sync Rehearsal deliberately evaluates no admission policies.
