@@ -1,7 +1,7 @@
 # Two Kargo pipelines in one project (see docs/kargo-promotion.md):
 #
 # 1. orders (test -> prod): Rendered Configs for a single app. Humans edit
-#    kustomize sources on wip, Kargo renders them per stage to
+#    kustomize sources on the tracked branch, Kargo renders them per stage to
 #    rendered/apps/orders/<stage> on the machine-owned `rendered` branch, and
 #    Argo CD only ever deploys that flat YAML (envs/*/appset-rendered-apps.yaml).
 #    Drive it with tools/kargo-promo-demo.sh.
@@ -150,17 +150,18 @@ spec:
         commitSelectionStrategy: NewestFromBranch
         # Everything the workload appsets read lives under apps/. The control
         # plane (envs/, root, argo-cd, the appsets themselves) is deliberately
-        # NOT promoted - it tracks wip directly.
+        # NOT promoted - it tracks the branch directly.
         includePaths:
           - apps
 ---
-# The stage branches only ever differ from wip's apps/ tree by promotion lag:
-# clear the branch, copy the Freight's apps/ tree, commit, push, then let the
-# stage's Argo CD apps sync to the new commit. Promotion is a plain copy.
+# The stage branches only ever differ from the tracked branch's apps/ tree by
+# promotion lag: clear the branch, copy the Freight's apps/ tree, commit, push,
+# then let the stage's Argo CD apps sync to the new commit. Promotion is a
+# plain copy.
 #
 # Two near-identical tasks because argocd-update needs the per-stage app
 # names: the hub gate checks the one hub app that reads its branch
-# (reflector; everything else on the hub tracks wip), the workload-cluster
+# (reflector; everything else on the hub tracks the branch), the workload-cluster
 # gate checks everything it runs.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: PromotionTask

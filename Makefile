@@ -20,6 +20,11 @@ GIT_SERVER ?= gitea
 # The kind cluster the Gitea and gitops-switch targets act on: the Hub
 # (kind-helm), or kind-olm's argocd-conductr. Read by tools/gitea.
 export HUB_CLUSTER ?= argocd-conductr-helm
+# The kube context the Hub-side targets (kargo-*, argocd-*, test) act on,
+# whatever the current context is. Set it for a Hub kind did not create.
+export HUB_CONTEXT ?= kind-$(HUB_CLUSTER)
+# Kubectl on the Hub
+HUB_KUBECTL = $(KUBECTL) --context $(HUB_CONTEXT)
 
 .DEFAULT_GOAL := help
 
@@ -74,12 +79,16 @@ cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer)
 tofu_workspace_hub = default
 tofu_workspace_olm = olm
 tofu_workspace_workload = workload
+kind_cluster_hub = argocd-conductr-helm
+kind_cluster_olm = argocd-conductr
+kind_cluster_workload = argocd-conductr-workload
 
 .PHONY: cluster-down
 cluster-down: ## Tear down CLUSTER: hub (default), olm or workload (kind node + tofu state)
 	@workspace="$(tofu_workspace_$(or $(CLUSTER),hub))" ; \
 	if [ -z "$$workspace" ]; then echo "CLUSTER must be hub, olm or workload, not '$(CLUSTER)'"; exit 1; fi ; \
 	tools/in-tofu-workspace "$$workspace" $(MAKE) -C tf quick-destroy
+	@tools/forget-kube-context "kind-$(kind_cluster_$(or $(CLUSTER),hub))"
 
 .PHONY: vind-up
 vind-up: ## Bring up the helm-flavor default cluster on vind (vCluster in Docker) instead of kind (see docs/vind.md)
@@ -92,7 +101,6 @@ vind-down: ## Tear down the vind cluster (tofu state + vcluster + exported kubec
 .PHONY: kargo-connect
 kargo-connect: ## Wire the workload cluster's Kargo shard to the hub control plane (see docs/kargo-promotion.md)
 	./tools/kargo-shard-kubeconfig.sh
-	$(KUBECTL) --context kind-argocd-conductr-workload -n kargo rollout restart deploy -l app.kubernetes.io/component=controller
 
 ##@ Argo CD operations
 
@@ -104,7 +112,7 @@ argocd-admin-login:  ## ArgoCD admin login
 	./tools/argocd.sh login
 
 argocd-ensure-cluster-admin: ## Ensure ArgoCD sa can do anything
-	$(KUBECTL) auth can-i create pod --as=system:serviceaccount:argocd:argocd-application-controller -n kube-system
+	$(HUB_KUBECTL) auth can-i create pod --as=system:serviceaccount:argocd:argocd-application-controller -n kube-system
 
 argocd-deploy: ## ArgoCD deploy guestbook
 	argocd app create guestbook --repo https://github.com/argoproj/argocd-example-apps.git --path guestbook --dest-server https://kubernetes.default.svc --dest-namespace default
@@ -114,8 +122,8 @@ argocd-disable-sync: ## Disable sync for all argo cd apps
 	for app in argo-cd root; do \
 		argocd app set $$app --sync-policy none; \
 	done
-	for appset in $$(kubectl get applicationsets -n argocd -o name); do \
-		$(KUBECTL) patch $$appset -n argocd --type merge -p '{"spec":{"template":{"spec":{"syncPolicy":{"automated": null}}}}}'; \
+	for appset in $$($(HUB_KUBECTL) get applicationsets -n argocd -o name); do \
+		$(HUB_KUBECTL) patch $$appset -n argocd --type merge -p '{"spec":{"template":{"spec":{"syncPolicy":{"automated": null}}}}}'; \
 	done
 
 .PHONY: argocd-enable-sync
@@ -127,10 +135,10 @@ argocd-enable-sync: ## Enable sync for all argo cd apps
 
 .PHONY: argocd-remove-appsets-only
 argocd-remove-appsets-only: ## Remove appsets only
-	$(KUBECTL) -n $(ARGOCD_NS) patch argocd argocd --type=merge -p='{"spec":{"applicationSet":{"enabled":false}}}'
-	$(KUBECTL) -n $(ARGOCD_NS) wait --for=jsonpath='{.status.applicationSetController}'=Unknown argocd/argocd
-	$(KUBECTL) -n $(ARGOCD_NS) get applicationset -o name | xargs -r -I {} $(KUBECTL) -n $(ARGOCD_NS) patch {} --type=json -p='{"metadata":{"ownerReferences":null}}' --type merge
-	$(KUBECTL) -n $(ARGOCD_NS) get applicationset -o name | xargs -r $(KUBECTL) -n $(ARGOCD_NS) delete
+	$(HUB_KUBECTL) -n $(ARGOCD_NS) patch argocd argocd --type=merge -p='{"spec":{"applicationSet":{"enabled":false}}}'
+	$(HUB_KUBECTL) -n $(ARGOCD_NS) wait --for=jsonpath='{.status.applicationSetController}'=Unknown argocd/argocd
+	$(HUB_KUBECTL) -n $(ARGOCD_NS) get applicationset -o name | xargs -r -I {} $(HUB_KUBECTL) -n $(ARGOCD_NS) patch {} --type=json -p='{"metadata":{"ownerReferences":null}}' --type merge
+	$(HUB_KUBECTL) -n $(ARGOCD_NS) get applicationset -o name | xargs -r $(HUB_KUBECTL) -n $(ARGOCD_NS) delete
 
 .PHONY: argocd-generate-monitor-manifests
 argocd-generate-monitor-manifests: ## Generate ArgoCD monitor manifests
@@ -189,6 +197,10 @@ gator-verify: target ## Gator verify templates and constraints
 	gator verify apps/infra/gatekeeper-library/...
 
 ##@ GitOps repo settings
+
+.PHONY: squash-to-main
+squash-to-main: ## Make local main one commit holding wip's files, tracked-branch pins switched to main (never pushes)
+	tools/squash-to-main
 
 .PHONY: set-gitops-rev
 set-gitops-rev: ## Move every env off the tracked branch to REV (default: current branch); other pins stay
@@ -280,8 +292,8 @@ $(CA_FILES_ROOT)/base/configmap-user-ca-bundle.yaml: target ## Create openshift 
 
 .PHONY: argocd-recreate-ca-res
 argocd-recreate-ca-res: target/manifest-ca-certs.yaml ## Re-create ArgoCD ca certs
-	$(KUBECTL) -n $(ARGOCD_NS) delete configmap ca-certs || true
-	$(KUBECTL) -n $(ARGOCD_NS) create -f target/manifest-ca-certs.yaml
+	$(HUB_KUBECTL) -n $(ARGOCD_NS) delete configmap ca-certs || true
+	$(HUB_KUBECTL) -n $(ARGOCD_NS) create -f target/manifest-ca-certs.yaml
 
 .PHONY: argocd-patch-openshift-auth
 argocd-patch-openshift-auth: ## Patch ArgoCD to use OpenShift auth

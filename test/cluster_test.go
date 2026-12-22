@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -19,12 +21,57 @@ var applicationsResource = schema.GroupVersionResource{
 	Group: "argoproj.io", Version: "v1alpha1", Resource: "applications",
 }
 
-// restConfig loads the current kubeconfig context, like kubectl does.
-func restConfig() (*rest.Config, error) {
+// hubContextEnv names the kubeconfig context of the Hub (the Makefile sets it
+// from HUB_CLUSTER); unset, the current context is used, like kubectl does.
+const hubContextEnv = "HUB_CONTEXT"
+
+// reachTimeout bounds the one call that proves the cluster answers at all.
+const reachTimeout = 10 * time.Second
+
+func kubeconfig() clientcmd.ClientConfig {
 	return clientcmd.NewNonInteractiveDeferredLoadingClientConfig(
 		clientcmd.NewDefaultClientConfigLoadingRules(),
-		&clientcmd.ConfigOverrides{},
-	).ClientConfig()
+		&clientcmd.ConfigOverrides{CurrentContext: os.Getenv(hubContextEnv)},
+	)
+}
+
+// contextName is the context the clients use, for error messages.
+func contextName() string {
+	if name := os.Getenv(hubContextEnv); name != "" {
+		return name
+	}
+	raw, err := kubeconfig().RawConfig()
+	if err != nil {
+		return "(current context)"
+	}
+	return raw.CurrentContext
+}
+
+func restConfig() (*rest.Config, error) {
+	config, err := kubeconfig().ClientConfig()
+	if err != nil {
+		return nil, fmt.Errorf("kube context %q: %w", contextName(), err)
+	}
+	return config, nil
+}
+
+// requireReachable fails within seconds when the cluster does not answer,
+// instead of letting a settle loop retry "connection refused" for minutes.
+func requireReachable() error {
+	config, err := restConfig()
+	if err != nil {
+		return err
+	}
+	config = rest.CopyConfig(config)
+	config.Timeout = reachTimeout
+	kube, err := kubernetes.NewForConfig(config)
+	if err != nil {
+		return err
+	}
+	if _, err := kube.Discovery().ServerVersion(); err != nil {
+		return fmt.Errorf("cannot reach kube context %q: %w", contextName(), err)
+	}
+	return nil
 }
 
 func newClientset() (*kubernetes.Clientset, error) {

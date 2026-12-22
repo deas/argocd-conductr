@@ -1,6 +1,6 @@
 # 09 — Fail when the tracked-branch pins do not match the branch
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 **What to build:** a static check that fails when a long-lived branch
@@ -34,11 +34,18 @@ When ticket 10 lands, the pins it removes leave this check with nothing to
 compare. Then narrow it to "no `main`/`wip` literal remains in those
 places" rather than delete it.
 
-- [ ] The test fails on a `main` checkout that has `wip` pins (show it with a
+- [x] The test fails on a `main` checkout that has `wip` pins (show it with a
       scratch branch named `main` in a temp clone, or a table test over
       fixtures), and passes on today's `wip`.
-- [ ] It skips with a clear message on any other branch.
-- [ ] A PR into `main` is checked against `main`.
-- [ ] `docs/workflow.md` (Static checks) mentions it.
+- [x] It skips with a clear message on any other branch.
+- [x] A PR into `main` is checked against `main`.
+- [x] `docs/workflow.md` (Static checks) mentions it.
 
 ## Comments
+
+2026-12-21: `test/tracked_branch.go` and `tracked_branch_test.go`. It finds
+the 43 pins `make set-gitops-rev` moves, commented-out ones included (two
+on kind-olm), and passes on `wip`. With `GITHUB_REF_NAME=main` it lists all
+43 with file and line, and with `feature-x` it skips. A table test covers
+the branch choice (PR target, push, checkout). In a scratch clone, `main`
+after `make squash-to-main` passes it.

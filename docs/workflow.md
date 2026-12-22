@@ -16,6 +16,15 @@ Every loop says:
 - **Needs** — what must be in place first.
 - **Done when** — the end state you can observe.
 
+**Which kube context.** No loop relies on the current kube context, which
+`cluster-workload-up` moves to the Workload Cluster and a destroyed
+cluster can leave dangling. The Hub-side targets (`kargo-*`, `argocd-*`,
+`make test`) act on `HUB_CONTEXT`, which defaults to `kind-$HUB_CLUSTER`
+(`kind-argocd-conductr-helm`; `HUB_CLUSTER=argocd-conductr` for kind-olm).
+Set `HUB_CONTEXT` only for a Hub kind did not create. The Gitea and
+`gitops-switch` targets act on `kind-$HUB_CLUSTER`, the Workload Cluster's
+on `kind-argocd-conductr-workload`, and `cluster-*` on the cluster it names.
+
 ## Static checks
 
 **Purpose:** catch mistakes before a commit, without a cluster.
@@ -35,6 +44,12 @@ for env in kind-helm kind-olm vind-helm; do tools/validate.sh "$env"; done
 **Done when:** all of them pass — the same checks CI runs: the Pull
 Request workflow runs the first five, the test workflow runs
 `tools/validate.sh` (render what each env deploys and kubeconform it).
+
+The unit tests include the tracked-branch guard. On `main` or `wip` (in
+CI, a PR's target branch), every tracked-branch pin must name that branch:
+`revision:`/`targetRevision:` under `envs/`, its `app-root.tmpl.yaml` and
+the Kargo Warehouses' `branch:`. A raw `wip` → `main` merge fails it
+instead of re-pointing a Hub that tracks `main`. Any other branch skips it.
 
 ## Bring up
 
@@ -157,7 +172,7 @@ README, *Choosing the Hub's git server*.
 
 **Purpose:** move a change through Kargo's stages — `test` → `prod` for
 `orders`, `cluster-test` (the Hub) → `cluster-prod` (the Workload Cluster)
-for the whole `apps/` tree. Kargo is an Experiment.
+for the whole `apps/` tree. Kargo is a Trial.
 **Acts on:** the Git server the Hub reads (Kargo writes the `rendered` and
 `stage/*` branches), the Hub and, for the cluster pipeline, the Workload
 Cluster. The demos also commit and push a version bump to the Tracked
@@ -180,6 +195,51 @@ Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
 How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
 and [ADR 0001](./adr/0001-stage-propagation.md).
 
+## Release to main
+
+**Purpose:** make `main` the latest `wip`, as one commit, without `main`
+ever naming `wip`.
+**Acts on:** local `main` only; the push is a separate, deliberate step.
+**Main checkout only:** no for the squash and its checks; yes for pointing
+a Hub at `main`.
+**Needs:** a clean working tree on `wip`, local `wip` and `main` branches.
+
+```sh
+make squash-to-main      # one commit on local main: wip's files, pins switched to main
+git switch main          # then the Static checks, the guard included
+git push origin main
+git switch wip
+```
+
+**Done when:** `git diff wip main` shows only tracked-branch pins, the
+Static checks pass on `main`, and `origin/main` is that commit.
+
+`make squash-to-main` (`tools/squash-to-main`) takes `wip`'s files with
+`git read-tree`, which cannot conflict, unlike `git merge --squash` against
+the previous squash. It runs `make set-gitops-rev REV=main`, switches the
+Kargo Warehouses' `branch:`, and commits only if nothing but those pins
+differs from `wip`. The commit names the `wip` commit it squashes. The
+script never pushes, and returns to the branch it started on.
+
+Two rules keep this working:
+
+- Nothing is committed to `main` but these squashes: the next squash
+  overwrites anything else. Fix on `wip`, then squash again.
+- `main` is never merged into `wip`.
+
+To validate `main` on a kept Hub, push it and re-point the root app; the
+root then keeps itself on `main`, because `main`'s `app-root.yaml` names it:
+
+```sh
+git switch main && make gitea-push && make kargo-setup
+kubectl --context kind-argocd-conductr-helm -n argocd patch application root \
+  --type merge -p '{"spec":{"source":{"targetRevision":"main"}}}'
+```
+
+Back: the same from `wip`, with `"targetRevision":"wip"`. A Hub that reads
+GitHub needs `git push origin main` instead of `make gitea-push`. A new Hub
+brought up from a `main` checkout tracks `main` from the start.
+
 ## Tear down
 
 **Purpose:** remove a cluster and forget its OpenTofu state, so the next
@@ -198,11 +258,14 @@ make cluster-down CLUSTER=workload # the Workload Cluster
 make vind-down                     # vind: tofu state, vcluster, exported kubeconfig
 ```
 
-**Done when:** `kind get clusters` no longer lists the cluster.
+**Done when:** `kind get clusters` no longer lists the cluster, and the
+kubeconfig has no context for it (`kubectl config get-contexts`).
 
 `cluster-down` runs `make -C tf quick-destroy` in the cluster's tofu
 workspace: it deletes the kind node, then the state — faster than a full
-`tofu destroy`, and nothing outside the node needs cleaning up.
+`tofu destroy`. It then drops the cluster's kubeconfig entries
+(`tools/forget-kube-context`), unsetting the current context if it named
+the cluster.
 
 ## Operate
 

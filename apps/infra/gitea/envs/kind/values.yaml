@@ -1,2 +1,6 @@
-# No local-specific overrides - shared values.yaml carries the full setup.
-{}
+# kind's local-path provisioner makes hostPath PVs by default, which Velero's
+# file-system backup skips (apps/infra/velero/README.md). This annotation asks
+# it for a `local` PV instead. It only applies when the PVC is created.
+persistence:
+  annotations:
+    volumeType: local

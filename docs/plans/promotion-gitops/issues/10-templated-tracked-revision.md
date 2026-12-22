@@ -54,6 +54,17 @@ Candidates:
    is a string), but it adds a sidecar to argo-cd on both flavors (helm
    chart and the operator's ArgoCD CR on kind-olm).
 
+4. **Kustomize `replacements` (added 2026-12-22).** Each `envs/<env>` gets
+   a `kustomization.yaml` with one ConfigMap marked
+   `config.kubernetes.io/local-config: "true"` (never deployed) that holds
+   the revision. `replacements` copy it into every
+   `revision`/`targetRevision`/`branch` field, with `*` wildcards over the
+   generator list items. The root app (written by tofu) carries one small
+   patch that sets the ConfigMap's value. No sidecar, no `{{ }}` escaping,
+   short patches, and the same ConfigMap could carry `repoURL` later. Not yet
+   checked: that the kustomize bundled with the pinned Argo CD supports `*`
+   in those field paths; without it this falls back to option 2.
+
 The choice changes the bootstrap shape, so record it in
 `docs/adr/0001-stage-propagation.md`.
 
@@ -69,7 +80,12 @@ it later.
 - [ ] `tools/validate.sh kind-helm` and `kind-olm` pass, and `tofu plan`
       reads the chart and cilium versions as before.
 - [ ] Ticket 09's guard is narrowed to "no branch literal" (see there).
+- [ ] `tools/squash-to-main` (ticket 12) drops the branch switch: only
+      `read-tree` and commit remain.
 - [ ] README, AGENTS.md and `docs/workflow.md` no longer tell anyone to run
       `make set-gitops-rev` for a branch move.
 
 ## Comments
+
+2026-12-22: Option 4 added. An agent recommended it; the human left the
+decision open, so the Ticket stays `needs-info`.

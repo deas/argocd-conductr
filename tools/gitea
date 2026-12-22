@@ -5,7 +5,7 @@
 #                      creating the public repo and its Argo CD push hook
 #                      on first use
 #   tools/gitea url    print the repo URL Argo CD and Kargo read
-#   tools/gitea wait   wait until Argo CD has Gitea up (after a bootstrap)
+#   tools/gitea wait   wait until Gitea's API answers (after a bootstrap)
 #   tools/gitea active succeed when the hub's root app reads Gitea
 #   tools/gitea login  print the admin user and password, one per line
 #
@@ -76,17 +76,23 @@ ensure_push_hook() {
     "{\"type\": \"gitea\", \"active\": true, \"events\": [\"push\"], \"config\": {\"url\": \"$argocd_webhook_url\", \"content_type\": \"json\"}}" >/dev/null
 }
 
-gitea_healthy() {
-  [ "$(kc -n argocd get application gitea -o jsonpath='{.status.health.status}' 2>/dev/null)" = Healthy ]
+# Not the gitea Application's health: Argo CD reports an Application with
+# no resources yet as Healthy, before its first sync creates the Deployment.
+gitea_pod_ready() {
+  local ready
+  ready=$(kc -n "$gitea_ns" get deploy gitea -o jsonpath='{.status.readyReplicas}' 2>/dev/null || true)
+  [ "${ready:-0}" -ge 1 ]
 }
 
 wait_for_gitea() {
-  for _ in $(seq 120); do
-    gitea_healthy && return 0
+  until gitea_pod_ready; do
+    if [ "$SECONDS" -ge 600 ]; then
+      echo "Gitea in $gitea_ns on kind-$cluster had no ready pod within 10 minutes" >&2
+      return 1
+    fi
     sleep 5
   done
-  echo "Gitea did not become Healthy within 10 minutes" >&2
-  return 1
+  start_port_forward
 }
 
 hub_reads_gitea() {

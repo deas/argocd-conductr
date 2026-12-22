@@ -53,8 +53,8 @@ bootstrap.
 - `.github/workflows/` — CI.
 - `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
   cluster, plus unit tests (label `unit`) that need none.
-- `rendered/` on `wip` is a stale seed; the live Rendered Configs are on the
-  machine-owned `rendered` branch.
+- Rendered Configs live only on the machine-owned `rendered` branch, never
+  on `wip`.
 
 ## App-of-Apps chain
 
@@ -85,7 +85,7 @@ The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
 appsets — tracks a branch directly (currently `wip`; update across `envs`
 with `make set-gitops-rev`), by default on the hub's in-cluster Gitea: a push
 to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
-Hub's git server"). Kargo is an experiment, so it gates one hub app
+Hub's git server"). Kargo is a Trial, so it gates one hub app
 only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. `make set-gitops-rev`
 moves only the tracked branch: `rendered`, chart pins and the Workload
 Cluster's `stage/cluster-prod` stay. Makefile variables: `ARGO_HELM_ENV`
@@ -125,7 +125,7 @@ never run `tofu workspace` directly.
 
 ## Workflow: the loops
 
-The root Makefile's workflow is six loops, each described in
+The root Makefile's workflow is seven loops, each described in
 [`docs/workflow.md`](docs/workflow.md) (what it acts on, needs, and when it
 is done); `make` lists every target.
 
@@ -135,7 +135,8 @@ is done); `make` lists every target.
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
-| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to `wip`) | yes |
+| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
+| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 When you add, rename or remove a target a loop uses, update
@@ -241,7 +242,7 @@ This repo's specifics:
   from a Lane, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
   `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
-  demos also push to `wip`), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
+  demos also push to the tracked branch), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
   state and `tf/terraform.tfvars` stay there on purpose, so there is no

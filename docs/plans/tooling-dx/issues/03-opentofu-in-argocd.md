@@ -1,6 +1,6 @@
 # 03 — opentofu within Argo CD
 
-Status: wontfix — overlaps experiments 02
+Status: wontfix — overlaps trials 02
 Blocked by: none
 
 `opentofu` within Argo CD (à la `tf-controller`).
@@ -8,4 +8,4 @@ Blocked by: none
 ## Comments
 
 2026-12-20 — wontfix: provisioning infrastructure from the cluster is the crossplane
-Ticket's territory (`experiments` 02).
+Ticket's territory (`trials` 02).

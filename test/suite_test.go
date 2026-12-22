@@ -13,7 +13,9 @@ func TestClusters(t *testing.T) {
 }
 
 var _ = BeforeSuite(func() {
-	By("bootstrapping test environment")
+	if Label("cluster").MatchesLabelFilter(GinkgoLabelFilter()) {
+		Expect(requireReachable()).To(Succeed())
+	}
 })
 
 var _ = AfterSuite(func() {

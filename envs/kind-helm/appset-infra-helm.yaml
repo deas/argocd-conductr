@@ -40,6 +40,16 @@ spec:
                   repoURL: https://dl.gitea.com/charts
                   namespace: gitea
                   targetRevision: "12.7.0"
+                # Trial: file-system backups into an in-cluster S3 store
+                # (apps/infra/velero/README.md)
+                - appName: seaweedfs
+                  repoURL: https://seaweedfs.github.io/seaweedfs/helm
+                  namespace: velero
+                  targetRevision: "4.59.0"
+                - appName: velero
+                  repoURL: https://vmware-tanzu.github.io/helm-charts
+                  namespace: velero
+                  targetRevision: "12.2.6"
                 - appName: kargo
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
@@ -98,7 +108,7 @@ spec:
         - resources-finalizer.argocd.argoproj.io
       annotations:
         notifications.argoproj.io/subscribe.on-sync-succeeded.slack: local-ops
-        # Lets the Kargo experiment's cluster-test stage update this app (unused while the gate is suspended, docs/kargo-promotion.md)
+        # Lets the Kargo Trial's cluster-test stage update this app (unused while the gate is suspended, docs/kargo-promotion.md)
         kargo.akuity.io/authorized-stage: "kargo-default:cluster-test"
       #  argocd.argoproj.io/sync-options: Prune=false
     spec:

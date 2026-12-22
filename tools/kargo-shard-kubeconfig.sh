@@ -19,6 +19,22 @@ workload_context=${WORKLOAD_CONTEXT:-kind-argocd-conductr-workload}
 # (unlike the container IP)
 hub_server=https://argocd-conductr-helm-control-plane:6443
 
+# wait_for <description> <command...>: Argo CD creates both sides some
+# minutes after a cluster comes up
+wait_for() {
+  local what=$1
+  shift
+  for _ in $(seq 1 60); do
+    "$@" >/dev/null 2>&1 && return
+    sleep 10
+  done
+  echo "timed out waiting for $what" >&2
+  exit 1
+}
+
+wait_for "the hub's kargo-controller ServiceAccount" \
+  kubectl --context "$hub_context" -n kargo get serviceaccount kargo-controller
+
 kubectl --context "$hub_context" -n kargo apply -f - <<'EOF' >/dev/null
 apiVersion: v1
 kind: Secret
@@ -71,3 +87,10 @@ kubectl --context "$workload_context" -n kargo create secret generic kargo-contr
   --from-file=kubeconfig.yaml="$kubeconfig" --dry-run=client -o yaml |
   kubectl --context "$workload_context" apply -f - >/dev/null
 echo "wired: workload shard controller -> $hub_server"
+
+# A controller that started before the secret existed keeps no connection:
+# restart it once it exists
+wait_for "the workload cluster's kargo-controller" \
+  kubectl --context "$workload_context" -n kargo get deploy kargo-controller
+kubectl --context "$workload_context" -n kargo rollout restart deploy kargo-controller
+kubectl --context "$workload_context" -n kargo rollout status deploy kargo-controller --timeout=300s

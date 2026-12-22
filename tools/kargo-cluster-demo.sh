@@ -2,7 +2,8 @@
 # End-to-end demo of whole-env promotion between clusters (pipeline 2 in
 # assets/kargo/manifest-kargo.yaml, see docs/kargo-promotion.md):
 #
-#   1. bump APP_VERSION in apps/apps/orders/base and push to wip
+#   1. bump APP_VERSION in apps/apps/orders/base and push to the
+#      branch the Warehouse watches
 #   2. the `cluster` Warehouse turns that commit into Freight (any apps/**
 #      change qualifies - the whole env is the unit of promotion)
 #   3. auto-promotion copies the apps/ tree to stage/cluster-test and the
@@ -14,12 +15,12 @@
 #      Argo CD pulls the branch (pull model, envs/workload).
 #
 # The same bump also feeds the per-app orders pipeline (both warehouses watch
-# wip) - that is expected; the pipelines are independent.
+# the same branch) - that is expected; the pipelines are independent.
 #
 # Assumes: hub cluster with kargo synced, workload cluster
 # provisioned with its own Argo CD (tf/workload.tfvars) and its shard
 # controller wired to the hub (tools/kargo-shard-kubeconfig.sh),
-# `make kargo-setup` applied, kubectl pointing at the hub and, on GitHub,
+# `make kargo-setup` applied, the Hub reachable at HUB_CONTEXT and, on GitHub,
 # push rights on the repo.
 
 set -euo pipefail
@@ -28,8 +29,12 @@ project=kargo-default
 warehouse=cluster
 repo_root=$(git rev-parse --show-toplevel)
 deployment_yml=apps/apps/orders/base/deployment.yml
-source_branch=wip
 workload_context=kind-argocd-conductr-workload
+# The Hub's kube context (the Makefile exports it from HUB_CLUSTER), not the
+# current one: cluster-workload-up leaves that on the workload cluster.
+hub_context=${HUB_CONTEXT:-kind-${HUB_CLUSTER:-argocd-conductr-helm}}
+kubectl() { command kubectl --context "$hub_context" "$@"; }
+workload_kubectl() { command kubectl --context "$workload_context" "$@"; }
 
 log() { echo "==> $*"; }
 
@@ -44,16 +49,29 @@ wait_for() {
   return 1
 }
 
+# The branch the Warehouse watches (set by make kargo-setup from the checkout):
+# the bump commit must land there to become Freight.
+watched_branch() {
+  kubectl -n "$project" get warehouse "$warehouse" -o jsonpath='{.spec.subscriptions[0].git.branch}'
+}
+
+require_on_source_branch() {
+  local current
+  current=$(git -C "$repo_root" rev-parse --abbrev-ref HEAD)
+  [ "$current" = "$source_branch" ] ||
+    { echo "Warehouse '$warehouse' watches '$source_branch' but the checkout is on '$current' - switch branch or rerun 'make kargo-setup'" >&2; exit 1; }
+}
+
 require() {
   kubectl get ns "$project" >/dev/null 2>&1 ||
     { echo "project namespace '$project' missing - run 'make kargo-setup'" >&2; exit 1; }
   kubectl -n "$project" get warehouse "$warehouse" >/dev/null 2>&1 ||
     { echo "warehouse '$warehouse' missing - run 'make kargo-setup'" >&2; exit 1; }
-  kubectl --context "$workload_context" get nodes >/dev/null 2>&1 ||
+  workload_kubectl get nodes >/dev/null 2>&1 ||
     { echo "cannot reach workload cluster context $workload_context" >&2; exit 1; }
-  kubectl --context "$workload_context" -n argocd get app orders >/dev/null 2>&1 ||
+  workload_kubectl -n argocd get app orders >/dev/null 2>&1 ||
     { echo "workload-cluster apps missing - is its Argo CD up (tf/workload.tfvars, envs/workload)?" >&2; exit 1; }
-  kubectl --context "$workload_context" -n kargo get deploy kargo-controller >/dev/null 2>&1 ||
+  workload_kubectl -n kargo get deploy kargo-controller >/dev/null 2>&1 ||
     { echo "workload shard controller missing - run tools/kargo-shard-kubeconfig.sh and check envs/workload/app-kargo-shard.yaml" >&2; exit 1; }
 }
 
@@ -79,7 +97,7 @@ bump_version() {
   log "Pushed APP_VERSION=$next as $commit"
 }
 
-# Both warehouses watch wip, so a commit can yield two Freight - filter by
+# Both warehouses watch the same branch, so a commit can yield two Freight - filter by
 # origin
 freight_for_commit() { # <commit>
   kubectl -n "$project" get freight \
@@ -99,7 +117,7 @@ freight_verified_in() { # <freight> <stage>
 }
 
 workload_orders_version() { # <expected>
-  kubectl --context "$workload_context" -n orders get deploy simple-deployment \
+  workload_kubectl -n orders get deploy simple-deployment \
     -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="APP_VERSION")].value}' 2>/dev/null |
     grep -x "$1"
 }
@@ -134,6 +152,8 @@ EOF
 }
 
 require
+source_branch=$(watched_branch)
+require_on_source_branch
 bump_version
 
 log "Refreshing Warehouse (default poll interval is several minutes)"
@@ -158,5 +178,5 @@ promote cluster-prod "$freight" promote-cluster-prod
 wait_for "Promotion cluster-prod/$freight Succeeded" 60 10 promotion_phase cluster-prod "$freight"
 wait_for "workload-cluster orders runs APP_VERSION=$next" 30 10 workload_orders_version "$next"
 
-log "Done: APP_VERSION=$next promoted wip -> cluster-test (hub) -> cluster-prod (workload cluster)"
+log "Done: APP_VERSION=$next promoted $source_branch -> cluster-test (hub) -> cluster-prod (workload cluster)"
 kubectl -n "$project" get freight,stages,promotions

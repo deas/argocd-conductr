@@ -7,6 +7,9 @@
 set -e
 
 action=$1
+# The Hub's kube context (the Makefile exports HUB_CONTEXT), not the current one
+hub_context=${HUB_CONTEXT:-kind-${HUB_CLUSTER:-argocd-conductr-helm}}
+kubectl() { command kubectl --context "$hub_context" "$@"; }
 
 if kubectl get ns openshift-gitops >/dev/null 2>&1; then
   ns=openshift-gitops

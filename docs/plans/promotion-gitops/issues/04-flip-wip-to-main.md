@@ -15,3 +15,11 @@ sits in pushed history (c6b5ce0) — rewrite history or accept it.
 
 2026-12-21 — Tickets 09 (guard) and 10 (bootstrap picks the branch) make
 the flip a one-time change rather than one redone on every merge; do 10 first if possible.
+
+2026-12-21 — `main` is `ee47291`, a squash of `wip` at `d0284c3`, with
+the tracked branch switched to `main` (pushed). It was validated from `main`:
+static checks; Hub rebuilt and Baseline met; Change, Switch and Promote loops;
+workload cluster with `kargo-cluster-demo`; kind-olm on its own Gitea; vind.
+The squash leaves `c6b5ce0` out of `main`'s history. Gaps found:
+git-server 05, tooling-dx 09, promotion-gitops 11. Ticket 12 scripts the
+round. Work continues on `wip`, so the Hub goes back to `wip`.
