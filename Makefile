@@ -181,6 +181,9 @@ test-prom-rules: target ## Unit test prometheus rules
 	| yq 'select(.kind == "PrometheusRule")' \
 	| yq eval-all '.spec.groups[] as $$item ireduce ({"groups": []}; .groups += [$$item])' - > apps/infra/openshift-user-workload-monitoring/prom-test-rules.yaml
 	cd apps/infra/openshift-user-workload-monitoring && promtool test rules test.yaml
+	yq '.spec' apps/infra/tetragon-policies/envs/kind/monitoring/prometheusrule.yaml > target/tetragon-rules.yaml
+	cp apps/infra/tetragon-policies/envs/kind/monitoring/prom-test.yaml target/tetragon-prom-test.yaml
+	cd target && promtool test rules tetragon-prom-test.yaml
 
 .PHONY: fmt
 fmt: ## Format

@@ -155,6 +155,8 @@ fresh `make cluster-up` brings up Synced and Healthy:
   promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
 - Velero file-system backups to an in-cluster SeaweedFS store (see
   [`apps/infra/velero/README.md`](./apps/infra/velero/README.md))
+- Tetragon runtime security in the orders namespaces, kind-helm only (see
+  [`apps/infra/tetragon/README.md`](./apps/infra/tetragon/README.md))
 
 Charts and overlays for more components (Loki, crossplane,
 kro, OCM/Submariner, Vault, …) live in [`apps/infra`](./apps/infra);

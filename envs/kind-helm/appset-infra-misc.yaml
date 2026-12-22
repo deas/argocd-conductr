@@ -16,6 +16,9 @@ spec:
                   revision: wip
                 - appName: gatekeeper-library
                   revision: wip
+                # Trial: Tetragon's policies, kind-helm only (trials 07)
+                - appName: tetragon-policies
+                  revision: wip
                 # Gated: Kargo's cluster-test stage promotes it (docs/kargo-promotion.md)
                 - appName: reflector
                   revision: stage/cluster-test

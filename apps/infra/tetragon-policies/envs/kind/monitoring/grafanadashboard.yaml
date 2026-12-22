@@ -1,0 +1,44 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: tetragon
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: "grafana"
+  json: |
+    {
+      "title": "Tetragon policies",
+      "uid": "tetragon-policies",
+      "time": {"from": "now-6h", "to": "now"},
+      "panels": [
+        {
+          "type": "timeseries",
+          "title": "Policy matches by policy (per 5m)",
+          "gridPos": {"x": 0, "y": 0, "w": 24, "h": 9},
+          "targets": [{
+            "expr": "sum by (policy) (increase(tetragon_policy_events_total[5m]))",
+            "legendFormat": "{{policy}}"
+          }]
+        },
+        {
+          "type": "table",
+          "title": "Matches by policy, namespace and binary (6h)",
+          "gridPos": {"x": 0, "y": 9, "w": 24, "h": 9},
+          "targets": [{
+            "expr": "sum by (policy, namespace, binary) (increase(tetragon_policy_events_total[6h])) > 0",
+            "format": "table",
+            "instant": true
+          }]
+        },
+        {
+          "type": "timeseries",
+          "title": "Tetragon CPU and memory",
+          "gridPos": {"x": 0, "y": 18, "w": 24, "h": 8},
+          "targets": [
+            {"expr": "sum by (container) (rate(container_cpu_usage_seconds_total{namespace=\"kube-system\", pod=~\"tetragon-.*\", container!=\"\"}[5m]))", "legendFormat": "cpu {{container}}"},
+            {"expr": "sum by (container) (container_memory_working_set_bytes{namespace=\"kube-system\", pod=~\"tetragon-.*\", container!=\"\"}) / 1048576", "legendFormat": "MiB {{container}}"}
+          ]
+        }
+      ]
+    }

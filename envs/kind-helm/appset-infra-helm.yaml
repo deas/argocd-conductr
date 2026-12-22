@@ -54,6 +54,12 @@ spec:
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
                   targetRevision: "1.12.10"
+                # Trial: runtime security, kind-helm only
+                # (docs/plans/trials/issues/07-tetragon-runtime-security.md)
+                - appName: tetragon
+                  repoURL: https://helm.cilium.io
+                  namespace: kube-system
+                  targetRevision: "1.8.0"
                 - appName: gatekeeper
                   repoURL: https://open-policy-agent.github.io/gatekeeper/charts
                   namespace: gatekeeper-system

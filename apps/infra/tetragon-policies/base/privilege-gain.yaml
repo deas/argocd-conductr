@@ -1,0 +1,43 @@
+# A process asking to become root: setuid(0) or setgid(0), whether or not
+# the kernel allows it. runc does the same on every `kubectl exec`, so it is
+# left out.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: privilege-gain
+spec:
+  kprobes:
+    - call: __sys_setuid
+      syscall: false
+      args:
+        - index: 0
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values:
+                - "0"
+          matchBinaries:
+            - operator: NotIn
+              values:
+                - /usr/local/sbin/runc
+                - /usr/sbin/runc
+                - /usr/bin/runc
+    - call: __sys_setgid
+      syscall: false
+      args:
+        - index: 0
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values:
+                - "0"
+          matchBinaries:
+            - operator: NotIn
+              values:
+                - /usr/local/sbin/runc
+                - /usr/sbin/runc
+                - /usr/bin/runc

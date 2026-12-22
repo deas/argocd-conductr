@@ -1,0 +1,26 @@
+# Trial: runtime security on the Hub (docs/plans/trials/issues/07-tetragon-runtime-security.md).
+# Policies live in the tetragon-policies app. Raw events:
+#   kubectl -n kube-system logs ds/tetragon -c export-stdout
+tetragon:
+  # Export only what a policy matched. A match can carry no pod (a shell
+  # started by `kubectl exec` is still runc when the policy sees it), so
+  # events without a namespace stay; the chart's default drops them.
+  exportAllowList: |-
+    {"event_set":["PROCESS_KPROBE"]}
+  exportDenyList: |-
+    {"health_check":true}
+    {"namespace":["cilium", "kube-system"]}
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+  prometheus:
+    serviceMonitor:
+      enabled: true
+tetragonOperator:
+  prometheus:
+    serviceMonitor:
+      enabled: true
+# CRDs from the chart, so Argo CD owns them, not the operator at runtime
+crds:
+  installMethod: helm
