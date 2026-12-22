@@ -10,6 +10,12 @@ The primary goal is a fast feedback cycle for Argo CD based development.
 Observability follows from it, detecting issues early, and supports
 security, the other major goal.
 
+The cycle: commit → `make gitea-push` (Sync Rehearsal first, refuses a
+commit that would not sync) → Argo CD syncs from the Hub's Gitea →
+`make test` checks the Baseline (apps Synced/Healthy, no alert firing but
+`Watchdog`). A firing alert fails the Baseline; alerts are not routed out of
+the cluster yet.
+
 ## How change works
 
 State is **declarative**: edit manifests, commit, let Argo CD sync. Do not

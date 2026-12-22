@@ -12,6 +12,24 @@ development, from a change on localhost to production. Observability follows
 from it: it is how issues get detected early. It also supports security, the
 other major goal. Weigh every change against these goals.
 
+**How the feedback cycle works.** `make cluster-up` builds the Hub (kind,
+Cilium, Argo CD, root app); Argo CD then deploys everything from git. A
+change goes edit → commit → `make gitea-push`, which runs the Sync Rehearsal
+(the Hub's render applied to a throwaway API server) and refuses a commit
+that would not sync, then pushes to the Hub's in-cluster Gitea; Argo CD syncs
+in seconds. `make test` then checks the Baseline: every app Synced/Healthy,
+no alert firing but `Watchdog`. Kargo promotion onward is a Trial.
+
+- **Observability:** kube-prometheus-stack, Grafana, metrics-server;
+  components ship their own ServiceMonitors, alert rules and dashboards. A
+  firing alert fails the Baseline. Alerts do not leave the cluster yet
+  (Alertmanager's receiver is `null`; Argo CD Notifications has no
+  subscriptions).
+- **Security:** Sealed Secrets (one out-of-git key); Kyverno admission
+  policies on the helm flavors (a Trial), Gatekeeper on kind-olm, and
+  `make policy-check` against the render; Tetragon runtime policies (a
+  Trial).
+
 OpenShift (`crc`) is a secondary target. kind once served as the quick test bed
 for an OpenShift production, but full cluster rebuild cycles there are/were
 too slow, so OpenShift no longer drives decisions: build and verify on the
