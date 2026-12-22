@@ -52,7 +52,7 @@ bootstrap.
   `Makefile`'s `cluster-*` targets are the human front door that wrap these.
 - `.github/workflows/` — CI.
 - `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
-  cluster, plus unit tests (label `unit`) that need none.
+  cluster, plus unit tests (label `unit`) that need none; `test/README.md` says what belongs there.
 - Rendered Configs live only on the machine-owned `rendered` branch, never
   on `wip`.
 
