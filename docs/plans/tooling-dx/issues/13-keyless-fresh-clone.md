@@ -32,3 +32,12 @@ Slack token for Argo CD Notifications.
       aside, `make cluster-down && make cluster-up && make test` passes;
       `velero-s3` and `custom-ca` exist, the ClusterIssuer `cluster` is
       Ready, and a Velero backup completes. Then the same with the key back.
+
+2026-12-22 — Keyless cold rebuild proven in the Main checkout: Baseline
+passes, `custom-ca` and the ClusterIssuer `cluster` Ready, the Job made
+`velero-s3`, a backup of `orders-test` Completed (35/35). The keyed rebuild
+then found a transition bug: the Hub boots from GitHub's older `wip`, so the
+old SealedSecret `velero-s3` unsealed first; the Job saw that Secret and
+kept it, and pruning the SealedSecret then deleted it. The Job now releases
+a `velero-s3` that something still owns (ownerReferences removed, Role gains
+`patch`), so a Hub moving from the old commit keeps its credential.

@@ -31,7 +31,9 @@ configuration:
         s3Url: http://seaweedfs-all-in-one.velero.svc:8333
   volumeSnapshotLocation: []
 # The store's and Velero's S3 credential (velero-s3): a PreSync Job makes it
-# with a random key pair if it is missing, so nothing secret lives in git.
+# with a random key pair if it is missing, so nothing secret lives in git. A
+# velero-s3 that the old SealedSecret still owns is released, so pruning that
+# SealedSecret does not take the credential with it.
 extraObjects:
   - apiVersion: v1
     kind: ServiceAccount
@@ -55,7 +57,7 @@ extraObjects:
       - apiGroups: [""]
         resources: [secrets]
         resourceNames: [velero-s3]
-        verbs: [get]
+        verbs: [get, patch]
       - apiGroups: [""]
         resources: [secrets]
         verbs: [create]
@@ -112,7 +114,11 @@ extraObjects:
               command: [/bin/sh, -euc]
               args:
                 - |
-                  if kubectl -n velero get secret velero-s3 >/dev/null 2>&1; then
+                  if owners=$(kubectl -n velero get secret velero-s3 -o jsonpath='{.metadata.ownerReferences}' 2>/dev/null); then
+                    if [ -n "$owners" ]; then
+                      kubectl -n velero patch secret velero-s3 --type json -p '[{"op":"remove","path":"/metadata/ownerReferences"}]'
+                      echo "velero-s3 released from its owner"
+                    fi
                     echo "velero-s3 exists"; exit 0
                   fi
                   ak=$(tr -dc A-Z0-9 </dev/urandom | head -c 20)
