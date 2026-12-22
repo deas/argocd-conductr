@@ -80,3 +80,14 @@ rule (AGENTS.md).
 2026-12-22 — The shift-left policy check reads the per-app render directory
 that `tools/validate.sh` leaves (sync-rehearsal 01) instead of rendering on
 its own; the Sync Rehearsal deliberately evaluates no admission policies.
+
+2026-12-22 — From flux-conductr (auth-security 04, proven there): removing
+Kyverno from a running cluster left its 10 self-registered admission
+webhooks and 20 CRDs behind. The chart's webhooksCleanup hook did not run,
+most likely because the `kyverno` namespace was pruned together with the
+release. Ordinary objects are still admitted (the webhooks only match
+Kyverno's own kinds and objects labelled `generate.kyverno.io/policy-name`).
+Argo CD's prune may do the same here, so this Ticket should also prove a
+removal: take Kyverno out of the appset on a running Hub, check the
+Baseline still holds, and say how the leftover webhooks and CRDs go (or
+why they may stay).
