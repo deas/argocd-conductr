@@ -14,7 +14,8 @@ spec:
               elements:
                 - appName: private
                   revision: wip
-                - appName: gatekeeper-library
+                # Trial: Kyverno's policies (auth-security 02)
+                - appName: kyverno-policies
                   revision: wip
                 # Trial: Tetragon's policies, kind-helm only (trials 07)
                 - appName: tetragon-policies

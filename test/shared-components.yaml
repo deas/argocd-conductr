@@ -43,6 +43,13 @@ components:
     sibling:
       file: apps/infra/gitea/release-gitea.yaml
       yq: 'select(.kind == "HelmRelease") | .spec.chart.spec.version'
+  - name: Kyverno
+    here:
+      file: envs/kind-helm/appset-infra-helm.yaml
+      yq: '.spec.generators[0].matrix.generators[0].list.elements[] | select(.appName == "kyverno") | .targetRevision'
+    sibling:
+      file: apps/infra/kyverno/release-kyverno.yaml
+      yq: 'select(.kind == "HelmRelease") | .spec.chart.spec.version'
   - name: kind node image
     here:
       file: tf/variables.tf

@@ -142,7 +142,8 @@ fresh `make cluster-up` brings up Synced and Healthy:
   which `make cluster-up` starts on the host)
 - cert-manager
 - Sealed Secrets (SOPS is supported too)
-- Gatekeeper with the gatekeeper-library
+- Kyverno (a Trial) on the helm flavors, guarding the `orders` stages;
+  Gatekeeper with the gatekeeper-library on `kind-olm`
 - kube-prometheus-stack, grafana-operator and metrics-server
 - reflector
 - Argo Rollouts: `orders` runs as a canary Rollout in stage `test`
@@ -167,7 +168,7 @@ Beyond deployments, we feature:
 - `mise` aiming at a more uniform environment locally and in CI
 - `make` based tasks
 - Github Actions: OpenTofu fmt/lint, Gatekeeper and Prometheus rule unit
-  tests, and the Sync Rehearsal (`make rehearsal`), which renders what
+  tests, the Kyverno policies against the rendered manifests, and the Sync Rehearsal (`make rehearsal`), which renders what
   each env deploys and applies it to a throwaway API server the way Argo CD
   would sync it
 - An OLM flavor (`kind-olm`), originally the stand-in for OpenShift

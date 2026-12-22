@@ -1,6 +1,6 @@
 # 02 — Kyverno replaces Gatekeeper on the helm flavors
 
-Status: ready-for-agent
+Status: in progress — built and checked statically; the proofs on the Hub (Main checkout) remain
 Blocked by: none
 
 **What to build:** on `kind-helm` (the Hub) and `vind-helm`, Kyverno is the
@@ -22,18 +22,18 @@ Workload Cluster, Flux's tenant lock-down (it has no Argo CD equivalent
 worth porting), image signature checks for the orders image (it is not
 signed), and a Ginkgo spec.
 
-- [ ] Kyverno is an element of `appset-infra-helm.yaml` in `kind-helm` and
+- [x] Kyverno is an element of `appset-infra-helm.yaml` in `kind-helm` and
       `vind-helm`, with a pinned current chart version (check: the sibling
       used chart 3.10.0, Kyverno v1.20.0), deployed on every cold rebuild.
       Its values live in `apps/infra/kyverno`.
-- [ ] `gatekeeper` and `gatekeeper-library` leave the `kind-helm` and
+- [x] `gatekeeper` and `gatekeeper-library` leave the `kind-helm` and
       `vind-helm` appsets. `kind-olm` keeps both, and `make gator-verify`
       keeps checking `gatekeeper-library` for it.
-- [ ] A separate `kyverno-policies` app, a Kustomize `base/` + `envs/kind/`
+- [x] A separate `kyverno-policies` app, a Kustomize `base/` + `envs/kind/`
       in `apps/infra/kyverno-policies`, is an element of
       `appset-infra-misc.yaml` tracking `wip`, like `gatekeeper-library`.
       It holds only the CEL policy types.
-- [ ] The policies, scoped to `orders-test` and `orders-prod` (by a
+- [x] The policies, scoped to `orders-test` and `orders-prod` (by a
       namespace label set through the `rendered-apps` ApplicationSet, or by
       name; read `docs/adr/0001-stage-propagation.md` before touching
       `envs/`):
@@ -46,16 +46,16 @@ signed), and a Ginkgo spec.
         missing;
       - `orders-namespace` (generate, synchronized): a default-deny ingress
         `NetworkPolicy` and a `ResourceQuota`, which orders must still fit.
-- [ ] Cluster-wide, a Deny policy keeps Gatekeeper's one rule: no images
+- [x] Cluster-wide, a Deny policy keeps Gatekeeper's one rule: no images
       from `k8s.gcr.io`.
-- [ ] Prometheus scrapes Kyverno's controllers (`ServiceMonitor`), and the
+- [x] Prometheus scrapes Kyverno's controllers (`ServiceMonitor`), and the
       chart's Grafana dashboard runs as a `GrafanaDashboard` CR. Audit-mode
       reports raise no alerts.
-- [ ] Shift left: the Kyverno CLI is pinned in `.tool-versions`. A `make`
+- [x] Shift left: the Kyverno CLI is pinned in `.tool-versions`. A `make`
       target runs the Deny policies against the rendered manifests of the
       guarded apps. It joins the Static checks in `docs/workflow.md` and
       CI, in the same commit that adds it.
-- [ ] `make rehearsal` passes for `kind-helm` and `kind-olm`.
+- [x] `make rehearsal` passes for `kind-helm` and `kind-olm`.
 - [ ] After a cold Hub rebuild, Kyverno and `kyverno-policies` are
       Synced/Healthy, no Gatekeeper is left on the Hub, and `make test`
       passes.
@@ -65,7 +65,7 @@ signed), and a Ginkgo spec.
 - [ ] Deleting the generated `ResourceQuota` in `orders-test` brings it
       back.
 - [ ] `make kargo-demo` still promotes through `test` and `prod`.
-- [ ] README names Kyverno for the helm flavors and Gatekeeper for
+- [x] README names Kyverno for the helm flavors and Gatekeeper for
       `kind-olm`.
 
 ## Comments
@@ -94,3 +94,33 @@ why they may stay).
 
 2026-12-22 — `tools/validate.sh` is now `tools/render-env.sh`, which only
 renders (sync-rehearsal 03); the render directory is unchanged.
+
+2026-12-22 — Built in a Lane. Kyverno chart 3.10.0 (v1.20.0, current, the
+sibling's pin) replaces `gatekeeper` in the kind-helm and vind-helm
+`infra-helm` appsets, and `kyverno-policies` replaces `gatekeeper-library`
+in their `infra-misc`; kind-olm is unchanged. Both are marked Trials.
+- Scope is by namespace name (`kubernetes.io/metadata.name` in
+  `orders-test`, `orders-prod`), so `envs/` and the stage ADR are untouched.
+  Nothing routes into orders from outside its namespace, so the generated
+  default-deny ingress breaks no traffic.
+- `disallow-k8s-gcr-io` is cluster-wide with `failurePolicy: Ignore`, so an
+  unready Kyverno never blocks the Hub's own pods.
+- The chart's own options give the four ServiceMonitors and the
+  GrafanaDashboard (from its ConfigMap, next to the Hub's Grafana); it ships
+  no PrometheusRules, so Audit results raise no alerts.
+- `make policy-check` (`tools/policy-check`, Kyverno CLI 1.20.0 in
+  `.tool-versions`) renders the Hub's Env and runs the Deny policies against
+  all of it: 60 checks pass. Planted and reverted: a `k8s.gcr.io/...:latest`
+  image on orders failed both rules in both stages; an allowed image at
+  `:latest` failed `restrict-images` with its message. In the Pull Request
+  workflow, after `gator-verify`, which stays for kind-olm.
+- The Sync Rehearsal passes for kind-helm, vind-helm and kind-olm; the helm
+  flavors' runtime-CRD lists (the Gatekeeper constraint) are gone.
+- Kyverno joins `test/shared-components.yaml`; `make shared-pins` passes.
+
+Left for the Hub, in the Main checkout: the cold rebuild, denial through
+git, the ResourceQuota coming back, `make kargo-demo`, and the removal
+proof. Watch for, on the first sync: Argo CD drift on Kyverno's
+aggregated ClusterRoles, and what Gatekeeper leaves when its app is pruned
+from a running Hub (its constraint CRD is created at runtime, so the prune
+won't remove it).

@@ -45,7 +45,7 @@ make vind-down    # tofu state rm + vcluster delete + drop the kubeconfig
 the first. There is no Gateway either (nothing gives it a LoadBalancer IP on
 vind): `envs/vind-helm` omits `envoy-gateway`, `gateway-api` and the Argo CD
 HTTPRoute. Everything else
-(monitoring, kargo, gatekeeper, …) is identical to `kind-helm`, pulled from
+(monitoring, kargo, kyverno, …) is identical to `kind-helm`, pulled from
 the same `wip` overlays.
 
 Cilium *can* run on vind (Loft publishes a guide), but it is experimental with

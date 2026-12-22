@@ -1,0 +1,50 @@
+# New pods in the orders stages get what they leave out: the label
+# app.kubernetes.io/part-of (their namespace) and small requests, so the
+# stage's ResourceQuota admits them.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+metadata:
+  name: pod-defaults
+spec:
+  # Pods only: mutating the Deployment would fight Argo CD's diff.
+  autogen:
+    podControllers:
+      controllers: []
+  # At admission only: pods that predate Kyverno are not reported as unmutated.
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [orders-test, orders-prod]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE]
+        resources: [pods]
+  mutations:
+    - patchType: ApplyConfiguration
+      applyConfiguration:
+        expression: >-
+          Object{
+            metadata: Object.metadata{
+              labels: {
+                "app.kubernetes.io/part-of":
+                  object.metadata.?labels[?"app.kubernetes.io/part-of"].orValue(request.namespace)
+              }
+            },
+            spec: Object.spec{
+              containers: object.spec.containers.map(c, Object.spec.containers{
+                name: c.name,
+                resources: Object.spec.containers.resources{
+                  requests: {
+                    "cpu": c.?resources.?requests[?"cpu"].orValue("10m"),
+                    "memory": c.?resources.?requests[?"memory"].orValue("32Mi")
+                  }
+                }
+              })
+            }
+          }

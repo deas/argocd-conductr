@@ -48,6 +48,8 @@ jobs:
         run: make lint
       - name: Verify Constraints
         run: make gator-verify
+      - name: Kyverno Policies
+        run: make policy-check
       - name: Test Prometheus Rules
         run: make test-prom-rules
       - name: Unit Tests

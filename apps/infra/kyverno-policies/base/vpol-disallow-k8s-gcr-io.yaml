@@ -1,0 +1,37 @@
+# Cluster-wide, the rule Gatekeeper's one constraint kept: no images from
+# k8s.gcr.io, which no longer serves them. Ignore when Kyverno is not
+# answering, so an unready Kyverno never stops the Hub's own pods.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-k8s-gcr-io
+spec:
+  validationActions:
+    - Deny
+  failurePolicy: Ignore
+  autogen:
+    podControllers:
+      controllers:
+        - deployments
+        - statefulsets
+        - daemonsets
+        - jobs
+        - cronjobs
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        object.spec.?initContainers.orValue([]).map(c, c.image) +
+        object.spec.?ephemeralContainers.orValue([]).map(c, c.image)
+  validations:
+    - expression: "!variables.images.exists(i, i.startsWith('k8s.gcr.io/'))"
+      message: images must not come from k8s.gcr.io

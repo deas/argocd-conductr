@@ -35,7 +35,8 @@ on `kind-argocd-conductr-workload`, and `cluster-*` on the cluster it names.
 ```sh
 make fmt                                    # tofu fmt --check
 make lint                                   # go vet + tflint
-make gator-verify                           # Gatekeeper constraint tests
+make gator-verify                           # Gatekeeper constraint tests (kind-olm)
+make policy-check                           # Kyverno Deny policies against the Hub's render
 make test-prom-rules                        # promtool tests of the Prometheus rules
 go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
 make shared-pins                            # Shared Component pins match flux-conductr's
@@ -43,8 +44,14 @@ make rehearsal REHEARSAL_ENV=<env>          # Sync Rehearsal, default the Hub's 
 ```
 
 **Done when:** all of them pass — the same checks CI runs: the Pull
-Request workflow runs the first six, the test workflow rehearses
+Request workflow runs the first seven, the test workflow rehearses
 kind-helm, kind-olm, vind-helm and workload, one job each.
+
+`make policy-check` renders the Hub's Env and runs the Kyverno Deny
+policies (`apps/infra/kyverno-policies`) against every object, with the
+Kyverno CLI: what admission would refuse at sync, before the push. The
+helm flavors run Kyverno; kind-olm keeps Gatekeeper, which
+`make gator-verify` checks.
 
 `make shared-pins` reads each Shared Component's pin here and in
 flux-conductr's `wip` on GitHub, as `test/shared-components.yaml` locates

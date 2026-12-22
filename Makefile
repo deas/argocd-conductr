@@ -204,8 +204,12 @@ lint: ## Lint go/opentofu
 	go vet ./...
 	tflint --recursive
 
+.PHONY: policy-check
+policy-check: ## Kyverno Deny policies against everything the helm flavor's apps render (Kyverno CLI)
+	tools/policy-check $(ARGO_HELM_ENV)
+
 .PHONY: gator-verify
-gator-verify: target ## Gator verify templates and constraints
+gator-verify: target ## Gator verify kind-olm's Gatekeeper templates and constraints
 	kustomize build apps/infra/gatekeeper-library/envs/$(ARGO_CLASS) | yq 'select(.kind == "ConstraintTemplate")' > target/template.yaml
 	gator verify apps/infra/gatekeeper-library/...
 

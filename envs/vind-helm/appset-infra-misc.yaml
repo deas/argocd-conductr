@@ -13,7 +13,7 @@ spec:
           - list:
               elements:
                 - appName: private
-                - appName: gatekeeper-library
+                - appName: kyverno-policies
                 - appName: reflector
                 - appName: openshift-config
           - git:
