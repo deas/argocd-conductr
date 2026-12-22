@@ -22,9 +22,9 @@ locals {
   ]
   argocd_chart_version = try(yamldecode(file("${path.module}/../envs/${var.argo_env}/app-argo-cd.yaml")).spec.sources[0].targetRevision, null)
   argo_bootstrap_files = [for f in tolist(fileset(path.module, "../apps/infra/argo-cd/envs/${var.argo_env}/configmap-**.yaml")) : format("%s/%s", abspath(path.module), f)]
-  # Applied before the root app: the out-of-git inputs plus the flavor's
-  # configmaps Argo CD needs at start
-  bootstrap_manifests = concat(var.bootstrap_path, local.argo_bootstrap_files)
+  # Applied before the root app: the optional out-of-git inputs that exist,
+  # plus the flavor's configmaps Argo CD needs at start
+  bootstrap_manifests = concat([for p in var.bootstrap_path : p if fileexists(p)], local.argo_bootstrap_files)
 }
 
 # kubeadm binds control-plane metrics to 127.0.0.1; Prometheus needs them on

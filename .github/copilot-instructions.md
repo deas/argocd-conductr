@@ -72,4 +72,5 @@ Tools are pinned in `.tool-versions` and installed via `mise`.
 - Functional style: pure functions, immutability, composition, declarative code.
   No OOP. Small, well-named functions; handle errors via exceptions.
 - Secrets: prefer **Sealed Secrets** (`kubeseal`); SOPS/`age` also supported.
-  Never commit plaintext secrets or private keys.
+  Never commit plaintext secrets or private keys. A fresh clone must reach
+  the Baseline with no key: what the Hub needs secret is made in the cluster.

@@ -89,6 +89,18 @@ Here's a blank template to get started: To avoid retyping too much info. Do a se
 
 The primary goal of this project is a fast feedback cycle for Argo CD based [GitOps](https://gitops.tech) development, covering the full cycle from a change on localhost up to production via promotion, if you want to. Observability follows from that goal: it is how issues get detected early. It also supports security, the other major goal. Experimentation and production should not conflict.
 
+**Try it now.** Every `kind` cluster here is fully functional on your
+machine alone: no cloud account, external git server, DNS or load balancer,
+and no key or secret to ask anyone for. All it needs is Docker, the tools and
+internet access to pull images and charts:
+
+```sh
+git clone https://github.com/deas/argocd-conductr && cd argocd-conductr
+mise install
+make cluster-up   # a single-node kind Hub, Argo CD deploying everything from git
+make test         # the Baseline: every app Synced/Healthy, no alert firing
+```
+
 The change process starts at localhost. Hence, we consider `kind` experience very important. Given that, some elements may be useful in CI context. Most things, should play nice productive environments as well.
 
 The project started out using `kind` for fast iteration against OpenShift in production. OpenShift is less of a primary target these days: full cluster rebuild cycles there are/were too slow. `kind` (the Hub) is where things get built and verified; the OpenShift-specific bits (`openshift-*` namespaces, the OLM flavor, the [`openshift`](./docs/plans/openshift) Plan) stay, but no longer drive decisions.
@@ -140,8 +152,9 @@ but no subscriptions.
 
 **Security**:
 
-- Secrets: Sealed Secrets in git; the one key to unseal them stays out of
-  git ([Secrets](#secrets)).
+- Secrets: nothing secret lives in git. The Hub makes its own CA and
+  credentials in the cluster; Sealed Secrets is there for yours
+  ([Secrets](#secrets)).
 - Admission: Kyverno policies guard the `orders` stages on the helm flavors
   (a Trial), Gatekeeper on `kind-olm`. `make policy-check` runs the Kyverno
   Deny policies against what the Hub renders, in CI too.
@@ -284,7 +297,7 @@ gh repo deploy-key add ...
 
 Our preferred approach to secrets is sealed-secrets (have a look at [`gen-keys.sh`](./tools/gen-keys.sh) in case you'd like to use `sops` instead).
 
-The hub needs one out-of-git input: the sealed-secrets key, a `kube-system` Secret at `secret-sealed-secrets.yaml` in the repo root (gitignored). `make cluster-up` refuses to start without it. The [SealedSecrets](./apps/infra/private/) in git are sealed for that key (`assets/kubeseal.pem`), and we won't be sharing it: on a fork, generate your own key pair, replace `assets/kubeseal.pem` and reseal them.
+The Hub needs no key and no secret from outside git: the CA behind cert-manager's `cluster` ClusterIssuer and Velero's S3 credentials are made in the cluster, and the sealed-secrets controller makes its own key. To keep SealedSecrets of your own across rebuilds, put your key, a `kube-system` Secret, at `secret-sealed-secrets.yaml` in the repo root (gitignored): `make cluster-up` applies it when it exists. `assets/kubeseal.pem` is the maintainer's certificate; on a fork, replace it with yours.
 
 We want lifecycle of things (Create/Destroy) to be as fast as possible, and pulling images is a big part of a cold start: a fresh hub pulls about 40 images from the internet (roughly 2.5 minutes of pulls, Grafana, Cilium and Argo CD being the largest). No cluster uses an image cache by default, because a cache is a property of your machine, not of this repo.
 

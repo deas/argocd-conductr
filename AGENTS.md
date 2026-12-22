@@ -25,7 +25,8 @@ no alert firing but `Watchdog`. Kargo promotion onward is a Trial.
   firing alert fails the Baseline. Alerts do not leave the cluster yet
   (Alertmanager's receiver is `null`; Argo CD Notifications has no
   subscriptions).
-- **Security:** Sealed Secrets (one out-of-git key); Kyverno admission
+- **Security:** nothing secret in git (the Hub makes its own CA and
+  credentials in the cluster); Sealed Secrets for anything else; Kyverno admission
   policies on the helm flavors (a Trial), Gatekeeper on kind-olm, and
   `make policy-check` against the render; Tetragon runtime policies (a
   Trial).
@@ -182,10 +183,12 @@ When you add, rename or remove a target a loop uses, update
 ## Secrets
 
 Prefer **Sealed Secrets** (`kubeseal`, cert at `assets/kubeseal.pem`); **SOPS**
-with `age`/GPG is also supported (`tools/gen-keys.sh`). The hub's one
-out-of-git input is the sealed-secrets key, `secret-sealed-secrets.yaml` at
-the repo root (gitignored), applied at bootstrap via `bootstrap_path` in
-`tf/sample-helm.tfvars`; `make cluster-up` refuses to start without it.
+with `age`/GPG is also supported (`tools/gen-keys.sh`). A fresh clone needs
+no key: what the Hub needs secret (the `custom-ca` CA, Velero's `velero-s3`
+credentials) is made in the cluster, and the sealed-secrets controller makes
+its own key. An owner's key at `secret-sealed-secrets.yaml` (repo root,
+gitignored) is applied at bootstrap when it exists (`bootstrap_path`). Keep
+it that way: anything the Hub needs must work from a fresh clone alone.
 Never commit plaintext secrets or private keys.
 
 ## Coding principles

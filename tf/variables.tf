@@ -67,12 +67,7 @@ variable "bootstrap_path" {
   type        = list(string)
   default     = []
   nullable    = false
-  description = "Paths to additional bootstrap manifests. Use this to inject decryption secrets and other resources Argo CD depends on."
-
-  validation {
-    condition     = alltrue([for path in var.bootstrap_path : fileexists(path)])
-    error_message = "A bootstrap_path file is missing (paths are relative to tf/). The hub needs the out-of-git sealed-secrets key at ../secret-sealed-secrets.yaml - see README 'Secrets'."
-  }
+  description = "Paths to additional bootstrap manifests, relative to tf/, such as your own sealed-secrets key. A missing file is skipped: without a key, the sealed-secrets controller makes its own."
 }
 
 variable "cilium_appset_path" {

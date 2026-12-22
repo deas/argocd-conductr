@@ -30,18 +30,97 @@ configuration:
         s3ForcePathStyle: "true"
         s3Url: http://seaweedfs-all-in-one.velero.svc:8333
   volumeSnapshotLocation: []
-# The store's and Velero's S3 credential, sealed with assets/kubeseal.pem
+# The store's and Velero's S3 credential (velero-s3): a PreSync Job makes it
+# with a random key pair if it is missing, so nothing secret lives in git.
 extraObjects:
-  - apiVersion: bitnami.com/v1alpha1
-    kind: SealedSecret
+  - apiVersion: v1
+    kind: ServiceAccount
     metadata:
-      name: velero-s3
+      name: velero-s3-credential
       namespace: velero
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/sync-wave: "-1"
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: velero-s3-credential
+      namespace: velero
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/sync-wave: "-1"
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    rules:
+      - apiGroups: [""]
+        resources: [secrets]
+        resourceNames: [velero-s3]
+        verbs: [get]
+      - apiGroups: [""]
+        resources: [secrets]
+        verbs: [create]
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: velero-s3-credential
+      namespace: velero
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/sync-wave: "-1"
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: velero-s3-credential
+    subjects:
+      - kind: ServiceAccount
+        name: velero-s3-credential
+        namespace: velero
+  - apiVersion: batch/v1
+    kind: Job
+    metadata:
+      name: velero-s3-credential
+      namespace: velero
+      annotations:
+        argocd.argoproj.io/hook: PreSync
+        argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     spec:
-      encryptedData:
-        cloud: AgB90zYXbIBuhZ0Sjwo67KXrF7/zuaNX5buPyrbI8p6+n2jk2pe/sCREdlamEhy177oNvLmGCK+A72YlKy7Kqn8XcF+M4J1KDTC2fs+jyuVlpG1IMpR/Yw5ddSb8rrBMn9+BCHY6xX1DnEi+FZDyjbHDE0wrrhVGnzGJnWhpelagVTBllrS111Qj4nw4vhcQ9G9M2HH7zZe5OdFaz9jJ87KtLcXx56oQPedSmraHBxQn0of6SeB/YefPyXbVjc/18PRshjknmdSAi5RTDPE+YBtOr9Uh+0tK96ENYXSvY2yEc+CMnHRIro/X0s690lln1oFKtJ8WlRtsZSC2DJm4c4BU+AZhepVxvzKmGFBj9EIC+4BC6cAb615DTYTJD9xdwYdL+3ke9sHyxIVGkFQ5v+4IOBaqBbV02higl6qTXF8I9xLOyIWz6bMflh/0yjbtjVKwIrLE43SpUZKPCNuFrsERZiV6dCrjzRSl0MQw6YHBfGJ+U3izb8FcFyv469vJCi8OCU5qxtPJJuntbYnKxL/ODJ/SiKjm09lo31dxMBnXUM9ILbVl9EXhkrYgknc+VZYcT+8tbdkQFKOsIF/qquwkSAiE794VbqArnTjvyATKTqMo3m/YfPMktO3o0/QlYpUt+1Uyn8hDlFI50DBVWS48L75CnjMv8yyzTf2CcgplKffjogXzbxTiKmzpXWjDTABsdQyiaoTSTRiDnav57lU0Emc6uHqzR4jKK2l5TU2NvXiuLyWYMhDHGUUcjkhwXZOCzaQ+gAlM9MaXzBmtvwIyAkEYQgCIArjvZU6/CFq1jHXfGWY6FWgCuQBz9BoZJNcfsn00VYKvQljIKoxfo1k=
-        seaweedfs_s3_config: AgAeeIxFDbr3fL3GvGynA3tZPV+4caNVDiNsbQKjydMZ3LysqAqWP5AGtlpwCc6q1W23HNJgycDA7iaMSAnSmeiNFPST54uOTvHz3EnHEQROexCKqAGuKS1c+jCbUDaVoG8E4CawmnvYz7IAsSthra5Y6PwBbZMf4L5emBnMVPa1yQMzKGt34qAWYNSvGHgjelPACUBIkWVMJ1aWdj4zYvzESr3d5vaiT2hWCi06uq640mv+fp2KYWaEmWbWyFfej2MuMTtKndaqsvG9MoxCQKT9TMYwggitAkcJAI2EVYssK5QYeZzronDnRSFU+RqvKHtV/6eylfqtrdvHDLwBioNtN10ZYAaumMVcewz7kNNElocYcpa/1m/uyqNZ+f33NoNZSqKxZhcmRemTxmc+IytKmo8vzssVO4tIMQswTQIE+AJVsUOmqi+wncEVjXHfUnA5UxrjPzGOml64UTAI0mSsVCZ/KELytPsatoch7rmn9yLn1uMaJwNtborjscWxeE6ZmUEtjRLjDP5UI2iFi3kwVmxmc0SgS4I4cJVhURttHoY1B2pDEGFpvSNzENf59qPV3DaTE7RrLcttTvMeQ8DyQ/Nqta7y9y+UB9W3GSweVJeq7ZWkKAmWHrX8f1wXbvjc2UqgVUX+7ACe5m9SSmUhAfPFPbDOq8gKnkPd1cHtfAryn1hHYiWJw6Ig6ia0N3aXMjgAPV3R2lJrBF5ijxFwr6Tc1XXD3QafoatSq9LiMCt4bY3vobiwTflTZRdaoMJZ+D5oWqAdMKRb2IDni2A64Ozsegp/L2g+GJ/cu12yYLblm6LNksCeg81HKMSzpyS73WNi0a5Vun1oLB4R+/o7z2Rfh/SPvFmol375DgX4ecyfG+IDoWduJRNC7aE6q1xoOgyKCllIHhno3K8NtqEiCLTR8sbrc3B1BQ5PezGRqeLRw78Jm3SQ0kPElTDlp5yDkg==
+      backoffLimit: 3
       template:
-        metadata:
-          name: velero-s3
-          namespace: velero
+        spec:
+          serviceAccountName: velero-s3-credential
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: make-credential
+              image: dtzar/helm-kubectl:4.3.3
+              env:
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+              command: [/bin/sh, -euc]
+              args:
+                - |
+                  if kubectl -n velero get secret velero-s3 >/dev/null 2>&1; then
+                    echo "velero-s3 exists"; exit 0
+                  fi
+                  ak=$(tr -dc A-Z0-9 </dev/urandom | head -c 20)
+                  sk=$(tr -dc A-Za-z0-9 </dev/urandom | head -c 40)
+                  kubectl -n velero create secret generic velero-s3 \
+                    --from-literal=seaweedfs_s3_config="$(printf '{"identities":[{"name":"velero","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$ak" "$sk")" \
+                    --from-literal=cloud="$(printf '[default]\naws_access_key_id=%s\naws_secret_access_key=%s\n' "$ak" "$sk")"
+                  echo "velero-s3 created"
+          volumes:
+            - name: tmp
+              emptyDir: {}

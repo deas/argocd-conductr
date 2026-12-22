@@ -82,9 +82,9 @@ that then manages itself from git.
 **Acts on:** a new kind cluster; with the default Git server, also the
 Hub's in-cluster Gitea.
 **Main checkout only:** yes.
-**Needs:** the tools (`make install-tools`), Docker, and the sealed-secrets
-key at `secret-sealed-secrets.yaml` in the repo root (gitignored; see the
-README, *Secrets*). `make cluster-up` refuses to start without it.
+**Needs:** the tools (`make install-tools`) and Docker. No key: an owner's
+sealed-secrets key at `secret-sealed-secrets.yaml` (repo root, gitignored)
+is applied when it exists (README, *Secrets*).
 
 ```sh
 make cluster-up    # the Hub (helm flavor), reading its in-cluster Gitea

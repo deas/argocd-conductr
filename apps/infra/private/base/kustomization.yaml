@@ -1,6 +1,6 @@
-resources:
-  - ./sealedsecret-custom-ca.yaml
-  #  - sealedsecret-argocd-repo.yaml
-
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+
+resources:
+  - ./clusterissuer-custom-ca-bootstrap.yaml
+  - ./certificate-custom-ca.yaml

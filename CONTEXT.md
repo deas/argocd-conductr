@@ -98,8 +98,9 @@ itself: every Argo CD app Synced and Healthy and no alert firing except
 _Avoid_: known stragglers, mostly green
 
 **Out-of-git Input**:
-Something the Baseline needs that a clone cannot carry: only the
-sealed-secrets key (`secret-sealed-secrets.yaml`). Never a cloud account.
+Something a cluster can use that a clone cannot carry, such as an owner's
+sealed-secrets key (`secret-sealed-secrets.yaml`). The Baseline needs none:
+a fresh clone reaches it alone. Never a cloud account.
 _Avoid_: prerequisite, credentials (when you mean the whole set)
 
 **Sync Rehearsal**:

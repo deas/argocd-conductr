@@ -16,7 +16,7 @@
 env      = "vind-helm" # root app path envs/vind-helm (kind-helm minus cilium)
 argo_env = "kind-helm" # reuse the kind-helm class's argo-cd values + bootstrap
 
-# The sealed-secrets key: the hub's one out-of-git input (gitignored).
+# Your own sealed-secrets key, optional (gitignored): used when the file exists.
 bootstrap_path = ["../secret-sealed-secrets.yaml"]
 
 argocd_install = "helm"

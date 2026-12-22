@@ -10,7 +10,7 @@ bootstrap_olm      = false
 cilium_appset_path = "../envs/kind-helm/appset-infra-helm.yaml"
 kind_cluster_name  = "argocd-conductr-helm"
 
-# The sealed-secrets key: the hub's one out-of-git input (gitignored).
+# Your own sealed-secrets key, optional (gitignored): used when the file exists.
 bootstrap_path = ["../secret-sealed-secrets.yaml"]
 
 # The Argo CD server goes on a host port `make apply` picks once per checkout

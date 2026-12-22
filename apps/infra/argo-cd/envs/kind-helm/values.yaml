@@ -287,8 +287,10 @@ server:
     nodePortHttp: 31080
 
 notifications:
+  # An empty argocd-notifications-secret: nothing subscribes yet, so the Slack
+  # service has no token. Wiring alerts out of the cluster adds one.
   secret:
-    create: false
+    create: true
   notifiers:
     service.slack: |
       token: $slack-token

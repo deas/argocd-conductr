@@ -61,9 +61,8 @@ the PVs remain — Prometheus then crash-loops on a root-owned empty dir, and
 Gitea's repo is gone. To change the cluster itself (e.g.
 `VIND_K8S_VERSION`), `make vind-down` first.
 
-Like the hub, vind needs the sealed-secrets key at
-`secret-sealed-secrets.yaml` (`bootstrap_path` in `tf/vind-helm.tfvars`);
-without it the controller makes its own key and `custom-ca` never decrypts.
+Like the hub, vind needs no key: `secret-sealed-secrets.yaml`
+(`bootstrap_path` in `tf/vind-helm.tfvars`) is applied only when it exists.
 
 ## Host prerequisite: `br_netfilter` (this box)
 
