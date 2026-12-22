@@ -38,12 +38,15 @@ make lint                                   # go vet + tflint
 make gator-verify                           # Gatekeeper constraint tests
 make test-prom-rules                        # promtool tests of the Prometheus rules
 go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
-for env in kind-helm kind-olm vind-helm; do tools/validate.sh "$env"; done
+for env in kind-helm kind-olm vind-helm workload; do tools/validate.sh "$env"; done
 ```
 
 **Done when:** all of them pass — the same checks CI runs: the Pull
 Request workflow runs the first five, the test workflow runs
-`tools/validate.sh` (render what each env deploys and kubeconform it).
+`tools/validate.sh` (render what each env deploys, from the working tree,
+and kubeconform it). `tools/validate.sh <env> <dir>` keeps the renders in
+`<dir>`, one per Argo CD app with its sync options; the format is in the
+script's header.
 
 The unit tests include the tracked-branch guard. On `main` or `wip` (in
 CI, a PR's target branch), every tracked-branch pin must name that branch:

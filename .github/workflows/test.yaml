@@ -33,6 +33,6 @@ jobs:
           # working_directory: app # [default: .] directory to run mise in
       - name: Validate manifests
         run: |
-          for env in kind-helm kind-olm vind-helm; do
+          for env in kind-helm kind-olm vind-helm workload; do
             ./tools/validate.sh "$env"
           done
