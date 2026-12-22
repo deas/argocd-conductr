@@ -270,7 +270,25 @@ Beyond deployments, we feature:
 
 ### Usage
 
-For basic demo purposes, you can use this public repo. If you want to run against your own, replace the git server reference with your own.
+#### Bring up the local Hub
+
+1. Install the [prerequisites](#prerequisites), then the pinned tools:
+   `mise install`.
+2. Run `make cluster-up`. OpenTofu creates the single-node kind cluster
+   `argocd-conductr-helm` (kubectl context `kind-argocd-conductr-helm`),
+   installs Cilium and Argo CD and applies the root app. Argo CD then
+   deploys everything else from git, Gitea included, and `cluster-up`
+   pushes your current branch to that Gitea and points the Hub at it. It
+   ends by printing the Argo CD URL, `Argo CD: http://localhost:<port>`
+   (a free port, kept per checkout).
+3. Log in to Argo CD as `admin`; `make argocd-initial-admin-password` shows
+   the password.
+4. Wait until every app is Synced and Healthy: about 10 minutes from
+   scratch, most of it image pulls. Then `make test` checks the Baseline.
+5. `make cluster-down` removes the cluster again.
+
+Your edits reach the Hub through its in-cluster Gitea (`make gitea-push`),
+so you need no GitHub repo of your own.
 
 The root [`Makefile`](./Makefile) is the front door; run `make` for every
 target. The usual loop, from nothing to a checked Hub and back:
