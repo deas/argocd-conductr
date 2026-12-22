@@ -8,27 +8,27 @@ writes to sensitive files and privilege gain in the orders namespaces,
 alerts through the Hub's Prometheus, and kills shells in `orders-test`. The
 spike ends in a finding that says whether Tetragon should graduate.
 
-The Hub has admission control (Gatekeeper) and network visibility (Hubble),
+The Hub has admission control and network visibility (Hubble),
 but nothing watches what a process does once its pod runs. Tetragon was
 chosen over Falco, KubeArmor and Tracee because it both detects and enforces
 in the kernel, comes from the Cilium project the Hub already runs, and keeps
 its policies in CRDs Argo CD can sync.
 
-Out of scope: the Workload Cluster, Loki or any logs pipeline
+Out of scope: `kind-olm` and `vind-helm`, the Workload Cluster, Loki or any logs pipeline
 (observability 06), namespaces other than `orders-test` and `orders-prod`,
 Override (making a syscall fail instead of killing), a `make` demo target
 and a Ginkgo spec.
 
-- [ ] Tetragon is an element of `appset-infra-helm.yaml` in `kind-helm` and
-      `kind-olm`, with a pinned current chart version, deployed on every
-      cold rebuild. Its values live in `apps/infra/tetragon`.
+- [ ] Tetragon is an element of `appset-infra-helm.yaml` in `kind-helm`
+      only, with a pinned current chart version, deployed on every cold
+      rebuild. Its values live in `apps/infra/tetragon`.
 - [ ] Prometheus scrapes Tetragon's metrics (`ServiceMonitor`). A
       `PrometheusRule` raises an alert when one of the policies below
       matches. A `GrafanaDashboard` CR shows the event counts by policy and
       namespace.
 - [ ] A separate `tetragon-policies` app, a Kustomize `base/` +
       `envs/kind/` in `apps/infra/tetragon-policies`, is an element of
-      `appset-infra-misc.yaml` tracking `wip`, like `gatekeeper-library`.
+      `kind-helm`'s `appset-infra-misc.yaml` tracking `wip`, like `gatekeeper-library`.
       It holds only `TracingPolicyNamespaced` resources, so no policy
       reaches beyond its namespace.
 - [ ] In `orders-test` and `orders-prod` the policies detect:
@@ -38,7 +38,8 @@ and a Ginkgo spec.
       - privilege gain (`setuid` to root, new capabilities).
 - [ ] In `orders-test` only, a starting shell is killed (`Sigkill`).
       `orders-prod` detects it and lets it run.
-- [ ] `tools/validate.sh` passes for both envs.
+- [ ] `tools/validate.sh` passes for `kind-helm` and `kind-olm`
+      (unchanged).
 - [ ] After a cold Hub rebuild, Tetragon and `tetragon-policies` are
       Synced/Healthy and `make test` passes.
 - [ ] `kubectl exec ... -- sh` in `orders-prod` shows an event in Tetragon's
@@ -62,3 +63,7 @@ rebuild; metrics and alerts, raw events via `kubectl logs`; shell, sensitive
 files and privilege gain in the orders namespaces; Sigkill in `orders-test`
 only; policies in a separate `tetragon-policies` app; done means the ticket's
 results plus a finding document.
+2026-12-22 — Narrowed with the human to `kind-helm` only, like Kyverno
+(auth-security 02): a deliberate split from `kind-olm`. `vind-helm` is left
+out too: it runs in vCluster on Docker, and Tetragon's eBPF there is
+untested.
