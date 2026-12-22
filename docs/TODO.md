@@ -46,7 +46,6 @@ holds its own status and decisions.
   [05 Run the OCM hub](./plans/multi-cluster-ocm/issues/05-run-the-ocm-hub.md) (needs triage)
 - observability:
   [03 Notifications to Slack / Matrix](./plans/observability/issues/03-notifications-slack-matrix.md),
-  [04 Tracing + OpenTelemetry](./plans/observability/issues/04-tracing-otel.md),
   [05 More Grafana dashboards](./plans/observability/issues/05-more-grafana-dashboards.md),
   [06 Logs pipeline](./plans/observability/issues/06-logs-pipeline.md)
 - openshift:
