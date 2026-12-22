@@ -131,7 +131,7 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `make rehearsal` for every Env (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
@@ -237,7 +237,7 @@ This repo's specifics:
   only" (the index above, `docs/workflow.md`) is off-limits; Static checks
   is the Lane's loop.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
-  `make gator-verify`, `make test-prom-rules`, `make rehearsal` and the
+  `make gator-verify`, `make test-prom-rules`, `make shared-pins`, `make rehearsal` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a Lane, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,

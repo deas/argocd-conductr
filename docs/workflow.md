@@ -38,12 +38,18 @@ make lint                                   # go vet + tflint
 make gator-verify                           # Gatekeeper constraint tests
 make test-prom-rules                        # promtool tests of the Prometheus rules
 go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
+make shared-pins                            # Shared Component pins match flux-conductr's
 make rehearsal REHEARSAL_ENV=<env>          # Sync Rehearsal, default the Hub's Env
 ```
 
 **Done when:** all of them pass — the same checks CI runs: the Pull
-Request workflow runs the first five, the test workflow rehearses
+Request workflow runs the first six, the test workflow rehearses
 kind-helm, kind-olm, vind-helm and workload, one job each.
+
+`make shared-pins` reads each Shared Component's pin here and in
+flux-conductr's `wip` on GitHub, as `test/shared-components.yaml` locates
+them, and fails on any that differ or are gone. This repo is the reference,
+so a mismatch is a Ticket in flux-conductr unless the bump belongs here.
 
 `make rehearsal` is the Sync Rehearsal (`CONTEXT.md`): it renders the Env
 with `tools/render-env.sh`, applies it to a throwaway API server (envtest,

@@ -170,11 +170,15 @@ kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workloa
 
 .PHONY: test
 test: ## The Hub's Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
-	go test ./... -count=1 -timeout 1h -coverprofile cover.out -ginkgo.label-filter='!rehearsal'
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out -ginkgo.label-filter='!rehearsal && !pins'
 
 .PHONY: rehearsal
 rehearsal: ## Sync Rehearsal of one Env on a throwaway API server (REHEARSAL_ENV, default ARGO_HELM_ENV)
 	REHEARSAL_ENV=$(or $(REHEARSAL_ENV),$(ARGO_HELM_ENV)) go test ./test -v -count=1 -timeout 20m -ginkgo.label-filter=rehearsal
+
+.PHONY: shared-pins
+shared-pins: ## Check the Shared Components' pins match flux-conductr's wip on GitHub (test/shared-components.yaml)
+	go test ./test -count=1 -ginkgo.label-filter=pins
 
 .PHONY: test-watch
 test-watch: ## Watch tests

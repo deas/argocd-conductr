@@ -1,6 +1,6 @@
 # 10 — Shared Component pins are checked, not promised
 
-Status: ready-for-agent
+Status: done — CI not yet seen running it (the Pull Request workflow runs on PRs and main)
 Blocked by: none
 
 **What to build:** a static check that fails when a Shared Component
@@ -13,20 +13,20 @@ Nothing checks it, and new ones (Kyverno, auth-security 02) join by memory.
 
 This repo is the reference: flux-conductr follows its pins.
 
-- [ ] The list of Shared Components lives in one checked-in place in this
+- [x] The list of Shared Components lives in one checked-in place in this
       repo, each with where its pin sits on both sides (appset element or
       `envs/*/app-*.yaml` here; `HelmRelease` / `.tool-versions` / tf
       there).
-- [ ] The check reads this repo's pins from the working tree and
+- [x] The check reads this repo's pins from the working tree and
       flux-conductr's from its `wip` on GitHub (no sibling checkout
       needed), and reports every mismatch with both versions.
-- [ ] Deciding the verdict is a pure function with table-driven unit tests
+- [x] Deciding the verdict is a pure function with table-driven unit tests
       (label `unit`); reading the pins is a thin shell around it.
-- [ ] A listed component that no longer exists on either side fails, so the
+- [x] A listed component that no longer exists on either side fails, so the
       list cannot go stale.
-- [ ] It runs in CI and in a Lane, and joins the Static checks in
+- [x] It runs in CI and in a Lane, and joins the Static checks in
       `docs/workflow.md` in the same commit.
-- [ ] Passes today, or each mismatch it finds is a Ticket in the repo that
+- [x] Passes today, or each mismatch it finds is a Ticket in the repo that
       has to move.
 
 ## Comments
@@ -34,3 +34,14 @@ This repo is the reference: flux-conductr follows its pins.
 2026-12-22 — Filed from the grill-with-docs session that adopted Shared
 Component into this repo's glossary; until then the term existed only in the
 siblings.
+
+2026-12-22 — `test/shared-components.yaml` lists cilium,
+kube-prometheus-stack, metrics-server, Envoy Gateway, Gitea and the kind
+node image, each side located by a yq expression or a regex.
+`make shared-pins` (label `pins`) reads this working tree and
+flux-conductr's `wip` from raw.githubusercontent.com; `EvaluateSharedPins`
+is the pure verdict. All six match today. Proven failing on a planted
+mismatch (`cilium: 1.20.5 here, 1.20.6 in deas/flux-conductr`) and a pin
+that disappears (`kind node image: no pin found here`). It's a step in the
+Pull Request workflow; `make test` leaves it out. Kyverno joins the list
+when auth-security 02 brings it here.

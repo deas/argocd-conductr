@@ -1,0 +1,52 @@
+# The Shared Components (CONTEXT.md): run here and in flux-conductr, pinned
+# to the same exact version in both. This repo is the reference: a bump here
+# is a Ticket there. `make shared-pins` checks every entry; one that no
+# longer exists on either side fails, so retire it here when a side drops it.
+#
+# Each side names a file (here: the working tree; flux-conductr: its wip on
+# GitHub) and either a yq expression or a regex whose first group is the pin.
+sibling: deas/flux-conductr
+siblingRef: wip
+components:
+  - name: cilium
+    here:
+      file: envs/kind-helm/appset-infra-helm.yaml
+      yq: '.spec.generators[0].matrix.generators[0].list.elements[] | select(.appName == "cilium") | .targetRevision'
+    sibling:
+      file: apps/infra/cilium/release-cilium.yaml
+      yq: 'select(.kind == "HelmRelease") | .spec.chart.spec.version'
+  - name: kube-prometheus-stack
+    here:
+      file: envs/kind-helm/appset-infra-helm.yaml
+      yq: '.spec.generators[0].matrix.generators[0].list.elements[] | select(.appName == "kube-prometheus-stack") | .targetRevision'
+    sibling:
+      file: apps/infra/observability/release-kube-prometheus.yaml
+      yq: 'select(.kind == "HelmRelease") | .spec.chart.spec.version'
+  - name: metrics-server
+    here:
+      file: envs/kind-helm/appset-infra-helm.yaml
+      yq: '.spec.generators[0].matrix.generators[0].list.elements[] | select(.appName == "metrics-server") | .targetRevision'
+    sibling:
+      file: apps/infra/metrics-server/release-metrics-server.yaml
+      yq: 'select(.kind == "HelmRelease") | .spec.chart.spec.version'
+  - name: Envoy Gateway
+    here:
+      file: envs/kind-helm/appset-infra-helm.yaml
+      yq: '.spec.generators[0].matrix.generators[0].list.elements[] | select(.appName == "envoy-gateway") | .targetRevision'
+    sibling:
+      file: apps/infra/sources/envoy-gateway.yaml
+      yq: 'select(.kind == "OCIRepository") | .spec.ref.tag'
+  - name: Gitea
+    here:
+      file: envs/kind-helm/appset-infra-helm.yaml
+      yq: '.spec.generators[0].matrix.generators[0].list.elements[] | select(.appName == "gitea") | .targetRevision'
+    sibling:
+      file: apps/infra/gitea/release-gitea.yaml
+      yq: 'select(.kind == "HelmRelease") | .spec.chart.spec.version'
+  - name: kind node image
+    here:
+      file: tf/variables.tf
+      regex: 'variable "kind_cluster_image" \{[^}]*default\s*=\s*"([^"]+)"'
+    sibling:
+      file: tf/variables.tf
+      regex: 'variable "kind_cluster_image" \{[^}]*default\s*=\s*"([^"]+)"'
