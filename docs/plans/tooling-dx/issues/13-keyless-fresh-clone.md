@@ -1,6 +1,6 @@
 # 13 — A fresh clone reaches the Baseline with no key
 
-Status: in progress — built and checked statically; the keyless cold rebuild (Main checkout) remains
+Status: done
 
 Main checkout only to prove (`make cluster-up`, `make test`).
 
@@ -28,7 +28,7 @@ Slack token for Argo CD Notifications.
 - [x] Static checks: the Sync Rehearsal of kind-helm, kind-olm and
       vind-helm, `make policy-check`, `make lint`, unit tests; the Job's
       script run against a stand-in `kubectl`.
-- [ ] Proven in the Main checkout: with `secret-sealed-secrets.yaml` moved
+- [x] Proven in the Main checkout: with `secret-sealed-secrets.yaml` moved
       aside, `make cluster-down && make cluster-up && make test` passes;
       `velero-s3` and `custom-ca` exist, the ClusterIssuer `cluster` is
       Ready, and a Velero backup completes. Then the same with the key back.
@@ -41,3 +41,7 @@ old SealedSecret `velero-s3` unsealed first; the Job saw that Secret and
 kept it, and pruning the SealedSecret then deleted it. The Job now releases
 a `velero-s3` that something still owns (ownerReferences removed, Role gains
 `patch`), so a Hub moving from the old commit keeps its credential.
+
+2026-12-22 — Keyed cold rebuild with the fix: the Job released `velero-s3`
+from the old SealedSecret, the Secret survived the prune, the Baseline
+passes and a backup of `orders-test` Completed (33/33). Done.
