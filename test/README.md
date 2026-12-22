@@ -9,7 +9,7 @@ cluster, the repo or a render.
 | --- | --- | --- |
 | `cluster` | The Hub's Baseline, on the live cluster | `make test` (Main checkout only) |
 | `unit` | The pure parts of every verdict, plus repo-wide rules: documented `make` targets, tracked-branch pins | `go test ./test -ginkgo.label-filter=unit` (any checkout, CI) |
-| `rehearsal` | The Sync Rehearsal of one Env (planned: sync-rehearsal 02) | any checkout, CI |
+| `rehearsal` | The Sync Rehearsal of one Env, on a throwaway API server; each Env's runtime-CRD list is in `rehearsal/runtime-crds/` | `make rehearsal` (any checkout; CI from sync-rehearsal 03) |
 
 A new spec belongs here when it judges the Hub or the repo as a whole.
 It does not belong here when:

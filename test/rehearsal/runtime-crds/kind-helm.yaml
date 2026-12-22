@@ -1,0 +1,5 @@
+# CRDs no render carries because something registers them at runtime. The
+# Sync Rehearsal reports their CRs "not checked"; an entry no CR uses fails.
+- group: constraints.gatekeeper.sh
+  kind: K8sDisallowedRepos
+  reason: created by Gatekeeper from the k8sdisallowedrepos ConstraintTemplate

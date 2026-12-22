@@ -20,6 +20,9 @@
 # from apps/apps/<app>/stages/<stage>). Sources that track another branch
 # are rendered from the working tree all the same.
 #
+# KUBECONFORM=skip only renders (the Sync Rehearsal, test/rehearsal_test.go,
+# checks the render itself).
+#
 # Needs helm, kustomize, yq, jq and kubeconform (pinned in .tool-versions)
 # and network access for the remote charts and CRD schemas.
 
@@ -266,4 +269,4 @@ render_each "$ENV_DIR/appset-infra-helm.yaml" render_remote_chart
 render_each "$ENV_DIR/appset-infra-helm-local.yaml" render_local_chart
 render_each "$ENV_DIR/appset-infra-misc.yaml" render_kustomization
 render_stages
-validate_rendered
+[[ ${KUBECONFORM:-} == skip ]] || validate_rendered
