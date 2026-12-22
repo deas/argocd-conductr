@@ -25,7 +25,7 @@ dashboards.
 - [ ] A `GrafanaDatasource` lets the operator-managed Grafana query Tempo.
 - [ ] Argo CD's API server, repo-server and application controller send
       traces to the Collector (`otlp.address` in the argo-cd chart values).
-- [ ] `tools/validate.sh kind-helm` passes.
+- [ ] `make rehearsal` passes for kind-helm.
 - [ ] After a cold Hub rebuild the Collector and Tempo are Synced/Healthy and
       `make test` passes.
 - [ ] After a hard refresh of an app, Grafana shows its trace through the

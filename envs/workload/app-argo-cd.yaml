@@ -31,6 +31,27 @@ spec:
             enabled: false
           applicationSet:
             enabled: false
+            # No prometheus-operator here, so no ServiceMonitor CRD: the Hub's
+            # values turn them on, the Workload Cluster turns them off.
+            metrics:
+              serviceMonitor:
+                enabled: false
+          controller:
+            metrics:
+              serviceMonitor:
+                enabled: false
+          repoServer:
+            metrics:
+              serviceMonitor:
+                enabled: false
+          server:
+            metrics:
+              serviceMonitor:
+                enabled: false
+          redis:
+            metrics:
+              serviceMonitor:
+                enabled: false
       repoURL: https://argoproj.github.io/argo-helm
       targetRevision: 10.20.12
     - ref: values

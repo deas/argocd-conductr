@@ -6,6 +6,16 @@ vanilla Kubernetes; OpenShift/`crc` is secondary now, because full cluster
 rebuild cycles there are too slow. See `AGENTS.md` and `README.md` for full
 detail.
 
+The primary goal is a fast feedback cycle for Argo CD based development.
+Observability follows from it, detecting issues early, and supports
+security, the other major goal.
+
+The cycle: commit → `make gitea-push` (Sync Rehearsal first, refuses a
+commit that would not sync) → Argo CD syncs from the Hub's Gitea →
+`make test` checks the Baseline (apps Synced/Healthy, no alert firing but
+`Watchdog`). A firing alert fails the Baseline; alerts are not routed out of
+the cluster yet.
+
 ## How change works
 
 State is **declarative**: edit manifests, commit, let Argo CD sync. Do not
@@ -40,18 +50,19 @@ Kargo promotes between them (docs/adr/0001-stage-propagation.md).
 
 ## Commands
 
-The root Makefile's workflow is six loops, described in `docs/workflow.md`;
+The root Makefile's workflow is seven loops, described in `docs/workflow.md`;
 `make` lists every target. Loops marked "Main checkout only" act on a
 cluster or a git server: never run them from any other checkout (a
 worktree has no cluster state).
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `tools/validate.sh` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make policy-check`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
-| Change | commit → `make gitea-push` → `make test` | yes |
+| Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
+| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 Tools are pinned in `.tool-versions` and installed via `mise`.
@@ -61,4 +72,5 @@ Tools are pinned in `.tool-versions` and installed via `mise`.
 - Functional style: pure functions, immutability, composition, declarative code.
   No OOP. Small, well-named functions; handle errors via exceptions.
 - Secrets: prefer **Sealed Secrets** (`kubeseal`); SOPS/`age` also supported.
-  Never commit plaintext secrets or private keys.
+  Never commit plaintext secrets or private keys. A fresh clone must reach
+  the Baseline with no key: what the Hub needs secret is made in the cluster.

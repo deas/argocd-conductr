@@ -1,0 +1,10 @@
+# Signs the custom-ca certificate only: the cluster makes its own CA, so a
+# fresh clone needs no key to unseal one.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: custom-ca-bootstrap
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  selfSigned: {}

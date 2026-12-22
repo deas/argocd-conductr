@@ -19,23 +19,13 @@ All in the `velero` namespace, as two elements of `appset-infra-helm.yaml`
   namespace is included without Velero annotations (but see Limits: the
   PVC itself needs one).
 
-Both read the `velero-s3` Secret, which the `velero` app ships as a
-SealedSecret (in `envs/kind/values.yaml`, sealed with `assets/kubeseal.pem`):
-`seaweedfs_s3_config` holds the store's S3 identity, and `cloud` holds the
-same key pair as an AWS credentials file for Velero. On a fresh sync the
-SeaweedFS pod waits until that Secret exists.
-
-To replace the credential, seal a new Secret with both keys:
-
-```sh
-ak=$(openssl rand -hex 10) sk=$(openssl rand -hex 20)
-kubectl create secret generic velero-s3 -n velero --dry-run=client -o yaml \
-  --from-literal=seaweedfs_s3_config="$(printf '{"identities":[{"name":"velero","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}' "$ak" "$sk")" \
-  --from-literal=cloud="$(printf '[default]\naws_access_key_id=%s\naws_secret_access_key=%s\n' "$ak" "$sk")" |
-  kubeseal --cert assets/kubeseal.pem --format yaml
-```
-
-and put the result under `extraObjects` in `envs/kind/values.yaml`.
+Both read the `velero-s3` Secret: `seaweedfs_s3_config` holds the store's
+S3 identity, and `cloud` holds the same key pair as an AWS credentials file
+for Velero. Nothing secret is in git: a PreSync Job in the `velero` app
+(`envs/kind/values.yaml`) makes the Secret with a random key pair when it is
+missing, and leaves an existing one alone. On a fresh sync the SeaweedFS pod
+waits until it exists. To replace the credential, delete the Secret and the
+SeaweedFS pod, then sync the `velero` app.
 
 ## Backup and restore
 

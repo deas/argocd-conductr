@@ -14,3 +14,11 @@ Flux-era leftover that ran nothing) was deleted; recreate it here.
 
 2026-12-20 — Skipped for now, at the user's call. The sealing-key question
 stays open; reopen this Ticket to bring a kind Hub into CI.
+
+2026-12-22 — Stays `wontfix`. Its goal is covered locally without the sealed
+key in GitHub: the Sync Rehearsal runs in CI for every Env (sync-rehearsal
+02, 03) and a nightly cold rebuild runs the Baseline check in the Main
+checkout (sync-rehearsal 05).
+
+2026-12-22 — tooling-dx 13 drops the need for `secret-sealed-secrets.yaml`
+as an Actions secret: a fresh clone reaches the Baseline with no key.

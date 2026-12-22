@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# The Kyverno Deny ValidatingPolicies (apps/infra/kyverno-policies) against
+# everything an Env's apps render: what admission would refuse at sync,
+# caught before the push. Pods a controller makes from a Deployment are
+# judged through the policies' autogen; only the cluster sees the rest.
+#
+# Usage: tools/policy-check [ENV]    (default kind-helm)
+
+set -euo pipefail
+
+env=${1:-kind-helm}
+repo_root=$(git rev-parse --show-toplevel)
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+
+deny_policies() {
+  kustomize build "$repo_root/apps/infra/kyverno-policies/envs/kind" |
+    yq 'select(.kind == "ValidatingPolicy" and .spec.validationActions[] == "Deny")'
+}
+
+# Argo CD puts an app's namespaceless objects in its destination namespace.
+app_objects() { # <app dir>
+  local namespace
+  namespace=$(jq -r '.namespace' "$1/app.json")
+  yq "select(.kind != null) | .metadata.namespace = (.metadata.namespace // \"$namespace\") | ... comments=\"\"" "$1/manifests.yaml"
+}
+
+all_objects() {
+  for app in "$workdir"/render/*/; do app_objects "$app"; echo '---'; done
+}
+
+# The API server labels every namespace with its name, which the policies
+# select on.
+namespace_labels() {
+  yq ea '[.metadata.namespace // "", select(.kind == "Namespace") | .metadata.name] | unique | map(select(. != "")) |
+    {"apiVersion": "cli.kyverno.io/v1alpha1", "kind": "Value", "metadata": {"name": "namespaces"},
+     "namespaceSelector": map({"name": ., "labels": {"kubernetes.io/metadata.name": .}})}' "$1"
+}
+
+main() {
+  echo "==> Kyverno Deny policies against the $env render"
+  "$repo_root/tools/render-env.sh" "$env" "$workdir/render" >/dev/null
+  deny_policies > "$workdir/deny.yaml"
+  all_objects > "$workdir/objects.yaml"
+  namespace_labels "$workdir/objects.yaml" > "$workdir/values.yaml"
+  kyverno apply "$workdir/deny.yaml" --resource "$workdir/objects.yaml" \
+    -f "$workdir/values.yaml" --remove-color
+}
+
+main

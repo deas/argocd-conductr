@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# The Sync Rehearsal of the committed HEAD, which is what tools/gitops-push
+# sends: uncommitted changes neither help nor hurt it. Gates make gitea-push.
+#
+# Usage: tools/rehearse-commit ENV     (REHEARSAL=skip skips it, loudly)
+
+set -euo pipefail
+
+env=${1:?ENV (the Env the Hub runs) is required}
+repo_root=$(git rev-parse --show-toplevel)
+commit=$(git -C "$repo_root" rev-parse --short HEAD)
+
+if [ "${REHEARSAL:-}" = skip ]; then
+  echo "!!! REHEARSAL=skip: $commit goes out without a Sync Rehearsal of $env" >&2
+  exit 0
+fi
+
+workdir=$(mktemp -d)
+trap 'rm -rf "$workdir"' EXIT
+git -C "$repo_root" archive HEAD | tar -x -C "$workdir"
+
+echo "==> Sync Rehearsal of $env at $commit"
+if ! make -s -C "$workdir" rehearsal REHEARSAL_ENV="$env"; then
+  echo "!!! The Sync Rehearsal of $env at $commit failed, so nothing was pushed." >&2
+  echo "!!! Fix it, or push anyway with REHEARSAL=skip." >&2
+  exit 1
+fi

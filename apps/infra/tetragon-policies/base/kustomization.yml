@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# The detection policies, namespaced: a policy reaches only the pods of the
+# namespace an overlay puts it in. Tetragon's CRDs come with the tetragon
+# app, so the policies skip the dry run until they exist.
+resources:
+  - shell-or-package-manager.yaml
+  - sensitive-file-write.yaml
+  - privilege-gain.yaml
+commonAnnotations:
+  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true

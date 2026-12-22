@@ -1,0 +1,25 @@
+# Kyverno, the helm flavors' admission policy engine (a Trial, auth-security
+# 02); the policies are the kyverno-policies app. A Shared Component with
+# flux-conductr: keep the chart version (envs/*/appset-infra-helm.yaml) at
+# the same one (test/shared-components.yaml).
+admissionController:
+  serviceMonitor:
+    enabled: true
+backgroundController:
+  serviceMonitor:
+    enabled: true
+cleanupController:
+  serviceMonitor:
+    enabled: true
+reportsController:
+  serviceMonitor:
+    enabled: true
+# The chart's dashboard, as a ConfigMap and a GrafanaDashboard next to the
+# Hub's Grafana
+grafana:
+  enabled: true
+  namespace: openshift-user-workload-monitoring
+  grafanaDashboard:
+    create: true
+    matchLabels:
+      dashboards: "grafana"

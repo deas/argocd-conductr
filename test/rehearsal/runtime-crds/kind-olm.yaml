@@ -1,0 +1,35 @@
+# CRDs no render carries because something registers them at runtime. The
+# Sync Rehearsal reports their CRs "not checked"; an entry no CR uses fails.
+- group: operators.coreos.com
+  kind: Subscription
+  reason: registered by OLM, which tofu installs before Argo CD (tf/main.tf, helm_release.olm)
+- group: argoproj.io
+  kind: ArgoCD
+  reason: registered by the Argo CD operator, which tofu subscribes to through OLM
+- group: argoproj.io
+  kind: Application
+  reason: registered by the Argo CD operator, which tofu subscribes to through OLM
+- group: argoproj.io
+  kind: ApplicationSet
+  reason: registered by the Argo CD operator, which tofu subscribes to through OLM
+- group: cert-manager.io
+  kind: Certificate
+  reason: registered by the cert-manager operator, from the operators app's OLM Subscription
+- group: cert-manager.io
+  kind: Issuer
+  reason: registered by the cert-manager operator, from the operators app's OLM Subscription
+- group: cert-manager.io
+  kind: ClusterIssuer
+  reason: registered by the cert-manager operator, from the operators app's OLM Subscription
+- group: grafana.integreatly.org
+  kind: Grafana
+  reason: registered by the grafana-operator, from the operators app's OLM Subscription
+- group: grafana.integreatly.org
+  kind: GrafanaDashboard
+  reason: registered by the grafana-operator, from the operators app's OLM Subscription
+- group: grafana.integreatly.org
+  kind: GrafanaDatasource
+  reason: registered by the grafana-operator, from the operators app's OLM Subscription
+- group: constraints.gatekeeper.sh
+  kind: K8sDisallowedRepos
+  reason: created by Gatekeeper from the k8sdisallowedrepos ConstraintTemplate

@@ -37,10 +37,12 @@ spec:
                   repoURL: ghcr.io/akuity/kargo-charts
                   namespace: kargo
                   targetRevision: "1.12.10"
-                - appName: gatekeeper
-                  repoURL: https://open-policy-agent.github.io/gatekeeper/charts
-                  namespace: gatekeeper-system
-                  targetRevision: "3.24.0"
+                # Trial: the admission policy engine; its policies are the
+                # kyverno-policies app (auth-security 02). kind-olm keeps Gatekeeper.
+                - appName: kyverno
+                  repoURL: https://kyverno.github.io/kyverno/
+                  namespace: kyverno
+                  targetRevision: "3.10.0"
                 # - appName: litmus
                 #   repoURL: https://litmuschaos.github.io/litmus-helm/
                 #   namespace: litmus

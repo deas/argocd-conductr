@@ -1,7 +1,7 @@
 # Velero's backup store on the Hub (apps/infra/velero/README.md): one
 # all-in-one SeaweedFS pod (master, volume, filer and S3 gateway) on a
-# local-path PVC. Its S3 identities come from the velero-s3 SealedSecret that
-# the velero app ships; the pod waits for it on a fresh sync.
+# local-path PVC. Its S3 identities come from the velero-s3 Secret that the
+# velero app's PreSync Job makes; the pod waits for it on a fresh sync.
 master:
   enabled: false
 volume:

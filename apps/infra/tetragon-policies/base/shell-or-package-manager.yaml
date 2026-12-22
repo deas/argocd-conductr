@@ -1,0 +1,32 @@
+# A shell or package manager starting. The path is the file the kernel
+# executes, symlinks resolved: /bin/sh on Debian shows up as /usr/bin/dash.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: shell-or-package-manager
+spec:
+  kprobes:
+    - call: security_bprm_check
+      syscall: false
+      args:
+        - index: 0
+          type: linux_binprm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Postfix
+              values:
+                - /sh
+                - /bash
+                - /dash
+                - /ash
+                - /zsh
+                - /busybox
+                - /apk
+                - /apt
+                - /apt-get
+                - /dpkg
+                - /yum
+                - /dnf
+                - /pip
+                - /pip3

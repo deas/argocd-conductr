@@ -7,6 +7,30 @@ Kubernetes platform and its workloads following the **App-of-Apps** pattern. It
 targets `kind` first, and vanilla Kubernetes. The change process starts on
 localhost; experimentation and production must not conflict.
 
+**Goals.** The primary goal is a fast feedback cycle for Argo CD based
+development, from a change on localhost to production. Observability follows
+from it: it is how issues get detected early. It also supports security, the
+other major goal. Weigh every change against these goals.
+
+**How the feedback cycle works.** `make cluster-up` builds the Hub (kind,
+Cilium, Argo CD, root app); Argo CD then deploys everything from git. A
+change goes edit → commit → `make gitea-push`, which runs the Sync Rehearsal
+(the Hub's render applied to a throwaway API server) and refuses a commit
+that would not sync, then pushes to the Hub's in-cluster Gitea; Argo CD syncs
+in seconds. `make test` then checks the Baseline: every app Synced/Healthy,
+no alert firing but `Watchdog`. Kargo promotion onward is a Trial.
+
+- **Observability:** kube-prometheus-stack, Grafana, metrics-server;
+  components ship their own ServiceMonitors, alert rules and dashboards. A
+  firing alert fails the Baseline. Alerts do not leave the cluster yet
+  (Alertmanager's receiver is `null`; Argo CD Notifications has no
+  subscriptions).
+- **Security:** nothing secret in git (the Hub makes its own CA and
+  credentials in the cluster); Sealed Secrets for anything else; Kyverno admission
+  policies on the helm flavors (a Trial), Gatekeeper on kind-olm, and
+  `make policy-check` against the render; Tetragon runtime policies (a
+  Trial).
+
 OpenShift (`crc`) is a secondary target. kind once served as the quick test bed
 for an OpenShift production, but full cluster rebuild cycles there are/were
 too slow, so OpenShift no longer drives decisions: build and verify on the
@@ -43,7 +67,7 @@ bootstrap.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `validate.sh`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+  `render-env.sh`, `rehearse-commit`, `policy-check`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
 - `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
   stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -52,7 +76,7 @@ bootstrap.
   `Makefile`'s `cluster-*` targets are the human front door that wrap these.
 - `.github/workflows/` — CI.
 - `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
-  cluster, plus unit tests (label `unit`) that need none.
+  cluster, plus unit tests (label `unit`) that need none; `test/README.md` says what belongs there.
 - Rendered Configs live only on the machine-owned `rendered` branch, never
   on `wip`.
 
@@ -68,7 +92,7 @@ templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 `kind-helm` is the Hub and the only flavor with a Baseline. `kind-olm` is the
 OLM flavor, once the local stand-in for OpenShift, and shares its secondary
 status: supported, kept in step
-with `kind-helm` and validated statically (`tools/validate.sh kind-olm` in
+with `kind-helm` and checked statically (its Sync Rehearsal in
 CI). It was last verified live on 2026-12-20 (`make cluster-olm-up`, on its
 own Gitea: every app Synced/Healthy); the Baseline is Hub-only (it expects the
 helm release's `argo-cd-argocd-server`, the operator's is `argocd-server`).
@@ -131,9 +155,9 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `tools/validate.sh` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make policy-check`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
-| Change | commit → `make gitea-push` → `make test` | yes |
+| Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
 | Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
@@ -146,8 +170,8 @@ When you add, rename or remove a target a loop uses, update
 ## Tooling & environment
 
 - Tool versions are pinned in `.tool-versions` and installed with **`mise`**,
-  the only tool manager (`sops`, `tflint`, `opentofu`, `gator`, `kubeconform`,
-  `kustomize`, `yq`, `promtool`, `helm`, `argocd`).
+  the only tool manager (`sops`, `tflint`, `opentofu`, `gator`, `kyverno`, the envtest API server,
+  `kustomize`, `yq`, `jq`, `promtool`, `helm`, `argocd`).
 - Languages present: Go (`test/`), Clojure
   (`apps/infra/monitoring-webhook/src/server.clj`, `apps/infra/olmv1`), and Bash.
 - Image pulls are a large part of a cold kind start. Pull-through registry caches are
@@ -159,10 +183,12 @@ When you add, rename or remove a target a loop uses, update
 ## Secrets
 
 Prefer **Sealed Secrets** (`kubeseal`, cert at `assets/kubeseal.pem`); **SOPS**
-with `age`/GPG is also supported (`tools/gen-keys.sh`). The hub's one
-out-of-git input is the sealed-secrets key, `secret-sealed-secrets.yaml` at
-the repo root (gitignored), applied at bootstrap via `bootstrap_path` in
-`tf/sample-helm.tfvars`; `make cluster-up` refuses to start without it.
+with `age`/GPG is also supported (`tools/gen-keys.sh`). A fresh clone needs
+no key: what the Hub needs secret (the `custom-ca` CA, Velero's `velero-s3`
+credentials) is made in the cluster, and the sealed-secrets controller makes
+its own key. An owner's key at `secret-sealed-secrets.yaml` (repo root,
+gitignored) is applied at bootstrap when it exists (`bootstrap_path`). Keep
+it that way: anything the Hub needs must work from a fresh clone alone.
 Never commit plaintext secrets or private keys.
 
 ## Coding principles
@@ -231,13 +257,13 @@ This repo's specifics:
   and prints its URL; when something else holds that port, the apply
   refuses, and `make -C tf repick-argocd-port` picks another (the next apply
   recreates the cluster on it). Port-forwards and `run-registry` take a free
-  or kept port the same way; `tools/validate.sh` works in a fresh temp
-  directory.
+  or kept port the same way; the Sync Rehearsal's API server takes
+  free ports and a fresh temp directory.
 - **A Lane is not the Main checkout**, so every loop marked "Main checkout
   only" (the index above, `docs/workflow.md`) is off-limits; Static checks
   is the Lane's loop.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
-  `make gator-verify`, `make test-prom-rules`, `tools/validate.sh` and the
+  `make gator-verify`, `make policy-check`, `make test-prom-rules`, `make shared-pins`, `make rehearsal` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a Lane, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,

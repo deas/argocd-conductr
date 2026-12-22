@@ -1,0 +1,47 @@
+# Each orders stage namespace gets a default-deny ingress NetworkPolicy and a
+# ResourceQuota, kept in sync: deleted or changed, they come back. orders
+# fits the quota through pod-defaults' requests.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: orders-namespace
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+    objectSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [orders-test, orders-prod]
+  variables:
+    - name: downstream
+      expression: |-
+        [
+          {
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "kind": dyn("NetworkPolicy"),
+            "metadata": dyn({"name": "default-deny-ingress"}),
+            "spec": dyn({"podSelector": dyn({}), "policyTypes": dyn(["Ingress"])})
+          },
+          {
+            "apiVersion": dyn("v1"),
+            "kind": dyn("ResourceQuota"),
+            "metadata": dyn({"name": "orders-quota"}),
+            "spec": dyn({"hard": dyn({
+              "pods": "10",
+              "requests.cpu": "1",
+              "requests.memory": "1Gi"
+            })})
+          }
+        ]
+  generate:
+    - expression: generator.Apply(object.metadata.name, variables.downstream)

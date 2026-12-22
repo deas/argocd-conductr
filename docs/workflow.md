@@ -35,15 +35,39 @@ on `kind-argocd-conductr-workload`, and `cluster-*` on the cluster it names.
 ```sh
 make fmt                                    # tofu fmt --check
 make lint                                   # go vet + tflint
-make gator-verify                           # Gatekeeper constraint tests
+make gator-verify                           # Gatekeeper constraint tests (kind-olm)
+make policy-check                           # Kyverno Deny policies against the Hub's render
 make test-prom-rules                        # promtool tests of the Prometheus rules
 go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
-for env in kind-helm kind-olm vind-helm; do tools/validate.sh "$env"; done
+make shared-pins                            # Shared Component pins match flux-conductr's
+make rehearsal REHEARSAL_ENV=<env>          # Sync Rehearsal, default the Hub's Env
 ```
 
 **Done when:** all of them pass — the same checks CI runs: the Pull
-Request workflow runs the first five, the test workflow runs
-`tools/validate.sh` (render what each env deploys and kubeconform it).
+Request workflow runs the first seven, the test workflow rehearses
+kind-helm, kind-olm, vind-helm and workload, one job each.
+
+`make policy-check` renders the Hub's Env and runs the Kyverno Deny
+policies (`apps/infra/kyverno-policies`) against every object, with the
+Kyverno CLI: what admission would refuse at sync, before the push. The
+helm flavors run Kyverno; kind-olm keeps Gatekeeper, which
+`make gator-verify` checks.
+
+`make shared-pins` reads each Shared Component's pin here and in
+flux-conductr's `wip` on GitHub, as `test/shared-components.yaml` locates
+them, and fails on any that differ or are gone. This repo is the reference,
+so a mismatch is a Ticket in flux-conductr unless the bump belongs here.
+
+`make rehearsal` is the Sync Rehearsal (`CONTEXT.md`): it renders the Env
+with `tools/render-env.sh`, applies it to a throwaway API server (envtest,
+pinned in `.tool-versions`) the way Argo CD would sync it from scratch, and
+fails naming every app and object the API server refuses. A CR whose CRD is
+in no render fails unless the Env's runtime-CRD list
+(`test/rehearsal/runtime-crds/<env>.yaml`) names it with the reason; such
+CRs are reported "not checked", and an entry no CR uses fails. Passing is
+evidence short of the Baseline, never a substitute for it.
+`tools/render-env.sh <env> <dir>` only renders, one directory per Argo CD
+app with its sync options; the format is in the script's header.
 
 The unit tests include the tracked-branch guard. On `main` or `wip` (in
 CI, a PR's target branch), every tracked-branch pin must name that branch:
@@ -58,9 +82,9 @@ that then manages itself from git.
 **Acts on:** a new kind cluster; with the default Git server, also the
 Hub's in-cluster Gitea.
 **Main checkout only:** yes.
-**Needs:** the tools (`make install-tools`), Docker, and the sealed-secrets
-key at `secret-sealed-secrets.yaml` in the repo root (gitignored; see the
-README, *Secrets*). `make cluster-up` refuses to start without it.
+**Needs:** the tools (`make install-tools`) and Docker. No key: an owner's
+sealed-secrets key at `secret-sealed-secrets.yaml` (repo root, gitignored)
+is applied when it exists (README, *Secrets*).
 
 ```sh
 make cluster-up    # the Hub (helm flavor), reading its in-cluster Gitea
@@ -120,7 +144,7 @@ Git server is what the Hub runs.
 
 ```sh
 # edit manifests, commit, then:
-make gitea-push    # the Hub's Gitea (the default Git server)
+make gitea-push    # Sync Rehearsal of the commit, then the Hub's Gitea
 make test          # the Baseline still holds
 ```
 
@@ -138,6 +162,14 @@ URL. On first use it creates the repo, a push hook that tells Argo CD about
 each push, and seeds Gitea's `rendered` and `stage/*` branches from GitHub.
 Details: README, *Choosing the Hub's git server*. kind-olm has its own
 Gitea: add `HUB_CLUSTER=argocd-conductr`.
+
+Before anything leaves the checkout, `gitea-push` runs the Sync Rehearsal
+of the Env that Hub runs (kind-helm, or kind-olm on `argocd-conductr`) on the
+committed HEAD (`tools/rehearse-commit`): uncommitted changes are not what
+gets pushed, so they are not what it checks. A failing Rehearsal stops the
+push with its report. `REHEARSAL=skip make gitea-push` pushes anyway and
+says so. `make cluster-up` and the Kargo demos push through `gitea-push`,
+so they are gated too.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
 To make every env follow another branch in git, `make set-gitops-rev

@@ -23,6 +23,8 @@ export HUB_CLUSTER ?= argocd-conductr-helm
 # The kube context the Hub-side targets (kargo-*, argocd-*, test) act on,
 # whatever the current context is. Set it for a Hub kind did not create.
 export HUB_CONTEXT ?= kind-$(HUB_CLUSTER)
+# The Env HUB_CLUSTER runs: kind-olm on argocd-conductr, else the helm flavor
+HUB_ENV = $(if $(filter argocd-conductr,$(HUB_CLUSTER)),kind-olm,$(ARGO_HELM_ENV))
 # Kubectl on the Hub
 HUB_KUBECTL = $(KUBECTL) --context $(HUB_CONTEXT)
 
@@ -168,7 +170,15 @@ kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workloa
 
 .PHONY: test
 test: ## The Hub's Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
-	go test ./... -count=1 -timeout 1h -coverprofile cover.out
+	go test ./... -count=1 -timeout 1h -coverprofile cover.out -ginkgo.label-filter='!rehearsal && !pins'
+
+.PHONY: rehearsal
+rehearsal: ## Sync Rehearsal of one Env on a throwaway API server (REHEARSAL_ENV, default ARGO_HELM_ENV)
+	REHEARSAL_ENV=$(or $(REHEARSAL_ENV),$(ARGO_HELM_ENV)) go test ./test -v -count=1 -timeout 20m -ginkgo.label-filter=rehearsal
+
+.PHONY: shared-pins
+shared-pins: ## Check the Shared Components' pins match flux-conductr's wip on GitHub (test/shared-components.yaml)
+	go test ./test -count=1 -ginkgo.label-filter=pins
 
 .PHONY: test-watch
 test-watch: ## Watch tests
@@ -181,6 +191,9 @@ test-prom-rules: target ## Unit test prometheus rules
 	| yq 'select(.kind == "PrometheusRule")' \
 	| yq eval-all '.spec.groups[] as $$item ireduce ({"groups": []}; .groups += [$$item])' - > apps/infra/openshift-user-workload-monitoring/prom-test-rules.yaml
 	cd apps/infra/openshift-user-workload-monitoring && promtool test rules test.yaml
+	yq '.spec' apps/infra/tetragon-policies/envs/kind/monitoring/prometheusrule.yaml > target/tetragon-rules.yaml
+	cp apps/infra/tetragon-policies/envs/kind/monitoring/prom-test.yaml target/tetragon-prom-test.yaml
+	cd target && promtool test rules tetragon-prom-test.yaml
 
 .PHONY: fmt
 fmt: ## Format
@@ -191,8 +204,12 @@ lint: ## Lint go/opentofu
 	go vet ./...
 	tflint --recursive
 
+.PHONY: policy-check
+policy-check: ## Kyverno Deny policies against everything the helm flavor's apps render (Kyverno CLI)
+	tools/policy-check $(ARGO_HELM_ENV)
+
 .PHONY: gator-verify
-gator-verify: target ## Gator verify templates and constraints
+gator-verify: target ## Gator verify kind-olm's Gatekeeper templates and constraints
 	kustomize build apps/infra/gatekeeper-library/envs/$(ARGO_CLASS) | yq 'select(.kind == "ConstraintTemplate")' > target/template.yaml
 	gator verify apps/infra/gatekeeper-library/...
 
@@ -220,7 +237,8 @@ gitea-hub: ## Move a running hub (HUB_CLUSTER) onto its in-cluster Gitea: wait f
 	$(MAKE) gitops-switch TO=gitea
 
 .PHONY: gitea-push
-gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it (the Change loop)
+gitea-push: ## Push the current branch to HUB_CLUSTER's in-cluster Gitea, envs rewritten to read it, once its Env's Sync Rehearsal passes (REHEARSAL=skip overrides)
+	tools/rehearse-commit $(HUB_ENV)
 	tools/gitea push
 
 .PHONY: gitops-push

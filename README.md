@@ -87,7 +87,19 @@ Here's a blank template to get started: To avoid retyping too much info. Do a se
 
 -->
 
-The primary goal of this project is to exercise with Argo CD based [GitOps](https://gitops.tech) deployment covering the full cycle - up to production via promotion, if you want to. Experimentation and production should not conflict.
+The primary goal of this project is a fast feedback cycle for Argo CD based [GitOps](https://gitops.tech) development, covering the full cycle from a change on localhost up to production via promotion, if you want to. Observability follows from that goal: it is how issues get detected early. It also supports security, the other major goal. Experimentation and production should not conflict.
+
+**Try it now.** Every `kind` cluster here is fully functional on your
+machine alone: no cloud account, external git server, DNS or load balancer,
+and no key or secret to ask anyone for. All it needs is Docker, the tools and
+internet access to pull images and charts:
+
+```sh
+git clone https://github.com/deas/argocd-conductr && cd argocd-conductr
+mise install
+make cluster-up   # a single-node kind Hub, Argo CD deploying everything from git
+make test         # the Baseline: every app Synced/Healthy, no alert firing
+```
 
 The change process starts at localhost. Hence, we consider `kind` experience very important. Given that, some elements may be useful in CI context. Most things, should play nice productive environments as well.
 
@@ -104,12 +116,51 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 
 ### Goals
 
-- Speed : A fast cycle from localhost to production 🚀
-- Fail early and loud (notifications)
+- Fast feedback: a short cycle from localhost to production 🚀 (the primary goal)
+- Security
+- Observability, serving both: fail early and loud (notifications), and see what security needs to see
 - Scalability
 - Simplicity (yes, really)
 - Composability
 - Target `kind` first, and vanilla `Kubernetes`; Openshift (including `crc`) is secondary
+
+### How it works
+
+1. **Bring up.** `make cluster-up` has OpenTofu create a single-node `kind`
+   cluster, install Cilium and Argo CD, and apply the root app. From there
+   Argo CD deploys everything from git, itself included: root app →
+   ApplicationSets → one app per component.
+2. **Change.** Edit, commit, `make gitea-push`. The push first runs the
+   **Sync Rehearsal**: it renders what the Hub's apps deploy and applies it
+   to a throwaway API server, and refuses a commit that would not sync. Then
+   it pushes to the Hub's in-cluster Gitea, and Argo CD syncs within seconds.
+3. **Check.** `make test` checks the **Baseline**: every Argo CD app Synced
+   and Healthy, and no alert firing except `Watchdog`.
+4. **Promote** (a Trial). Kargo promotes `orders` from stage `test` to
+   `prod`, and the whole Hub config to a second, Workload Cluster.
+
+CI runs the same static checks on GitHub: the Sync Rehearsal of every env,
+the policy checks and the alert rule tests ([`docs/workflow.md`](./docs/workflow.md)).
+
+**Observability** is kube-prometheus-stack (Prometheus, Alertmanager),
+Grafana and metrics-server; components bring their own ServiceMonitors,
+alert rules and dashboards (for example `ArgoCDAppOutOfSync`). A firing
+alert fails the Baseline: that is how a change that syncs but breaks
+something gets caught. Alerts do not leave the cluster yet: Alertmanager
+routes to a `null` receiver, and Argo CD Notifications has a Slack service
+but no subscriptions.
+
+**Security**:
+
+- Secrets: nothing secret lives in git. The Hub makes its own CA and
+  credentials in the cluster; Sealed Secrets is there for yours
+  ([Secrets](#secrets)).
+- Admission: Kyverno policies guard the `orders` stages on the helm flavors
+  (a Trial), Gatekeeper on `kind-olm`. `make policy-check` runs the Kyverno
+  Deny policies against what the Hub renders, in CI too.
+- Runtime: Tetragon watches the `orders` namespaces (a Trial, `kind-helm`).
+- Gitea's admin credentials are the chart defaults: a local throwaway, fine
+  for `kind` only.
 
 ### Non Goals
 
@@ -129,12 +180,28 @@ Following the App of Apps pattern, each env has a root `Application` (`envs/<env
 
 OLM footprint has a bigger footprint than helm and it comes with its own set of issues as well. It is higher level and way more user friendly. With some components (e.g. Argo CD, Loki, LVM) `helm` is the second class citizen. With others (e.g. Rook), it's the opposite. We prefer first class citizens. Hence, the `kind-olm` flavor brings in OLM when it is not there initially (such as on `kind`). The default hub cluster (`make cluster-up`) runs the olm-less `kind-helm` flavor, which replaces the OLM-provided operators with helm charts.
 
+### Opinions
+
+- YAML at scale is ... terrible. Unfortunately, there is no way around.
+- CI/CD usually comes with horrible DX: “.. it’s this amalgamation of scripts in YAML tied together with duct tape.”
+- CI/CD should enable basic inner loop local development. Should not be `git commit -m hoping-for-the-best && git push`
+- Naming ... is hard
+- Joining clusters is hard (e.g. Submariner)
+- Beware of Magic 🎩🪄🐰 (e.g. Argo CD helm release changes when Prometheus CRDs become available)
+- Beware of helm shared values or kustomize base. We deploy `main` and shared bits kick in on all environments.
+- Versions/Refs: Pin or Float? It depends. We should probably pin things in critical environments and keep things floating a bit more elsewhere
+- Don't try too hard modeling deps and ordering. Failing to start a few times can be perfectly fine. Honor this modeling your alerts.
+- We should propagate to production frequently.
+- Rebuilding whole things automatically from scratch matters a lot. Drift kicks in fast and it helps with Recovery.
+- Bootstrapping OLM is painful - thanks god, there is a [helm chart](https://github.com/CloudTooling/k8s-olm) these days.
+- Using Kubernetes bits in Terraform (e.g. `helm`, `kustomize`, `kubectl`, `kubernetes` providers), only use the bare minimum (because deps are painful)
+
 ### Features
 
 The hub's **Core Components** (see [`CONTEXT.md`](./CONTEXT.md)) — everything a
 fresh `make cluster-up` brings up Synced and Healthy:
 
-- Argo CD (self managed) with Notifications
+- Argo CD (self managed), with Notifications (no subscriptions yet)
 - Cilium (without kube-proxy)
 - Envoy Gateway: the `hub` Gateway, with an HTTPRoute to Argo CD
   (LoadBalancer IP from
@@ -142,7 +209,8 @@ fresh `make cluster-up` brings up Synced and Healthy:
   which `make cluster-up` starts on the host)
 - cert-manager
 - Sealed Secrets (SOPS is supported too)
-- Gatekeeper with the gatekeeper-library
+- Gatekeeper with the gatekeeper-library on `kind-olm`; the helm flavors run
+  Kyverno instead (a Trial, below)
 - kube-prometheus-stack, grafana-operator and metrics-server
 - reflector
 - Argo Rollouts: `orders` runs as a canary Rollout in stage `test`
@@ -155,6 +223,10 @@ fresh `make cluster-up` brings up Synced and Healthy:
   promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
 - Velero file-system backups to an in-cluster SeaweedFS store (see
   [`apps/infra/velero/README.md`](./apps/infra/velero/README.md))
+- Tetragon runtime security in the orders namespaces, kind-helm only (see
+  [`apps/infra/tetragon/README.md`](./apps/infra/tetragon/README.md))
+- Kyverno admission policies on the helm flavors, guarding the `orders`
+  stages (`apps/infra/kyverno-policies`)
 
 Charts and overlays for more components (Loki, crossplane,
 kro, OCM/Submariner, Vault, …) live in [`apps/infra`](./apps/infra);
@@ -165,8 +237,10 @@ Beyond deployments, we feature:
 - `mise` aiming at a more uniform environment locally and in CI
 - `make` based tasks
 - Github Actions: OpenTofu fmt/lint, Gatekeeper and Prometheus rule unit
-  tests, and [`tools/validate.sh`](./tools/validate.sh), which renders what
-  each env deploys and validates it with kubeconform
+  tests, the Kyverno policies against the rendered manifests, the Shared
+  Component pins against flux-conductr's (`make shared-pins`), and the Sync Rehearsal (`make rehearsal`), which renders what
+  each env deploys and applies it to a throwaway API server the way Argo CD
+  would sync it
 - An OLM flavor (`kind-olm`), originally the stand-in for OpenShift
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -185,36 +259,36 @@ Beyond deployments, we feature:
 
 ## Getting Started
 
-Some opinions first:
-
-- YAML at scale is ... terrible. Unfortunately, there is no way around.
-- CI/CD usually comes with horrible DX: “.. it’s this amalgamation of scripts in YAML tied together with duct tape.”
-- CI/CD should enable basic inner loop local development. Should not be `git commit -m hoping-for-the-best && git push`
-- Naming ... is hard
-- Joining clusters is hard (e.g. Submariner)
-- Beware of Magic 🎩🪄🐰 (e.g. Argo CD helm release changes when Prometheus CRDs become available)
-- Beware of helm shared values or kustomize base. We deploy `main` and shared bits kick in on all environments.
-- Versions/Refs: Pin or Float? It depends. We should probably pin things in critical environments and keep things floating a bit more elsewhere
-- Don't try too hard modeling deps and ordering. Failing to start a few times can be perfectly fine. Honor this modeling your alerts.
-- We should propagate to production frequently.
-- Rebuilding whole things automatically from scratch matters a lot. Drift kicks in fast and it helps with Recovery.
-- Bootstrapping OLM is painful - thanks god, there is a [helm chart](https://github.com/CloudTooling/k8s-olm) these days.
-- Using Kubernetes bits in Terraform (e.g. `helm`, `kustomize`, `kubectl`, `kubernetes` providers), only use the bare minimum (because deps are painful)
-
 ### Prerequisites
 
-- `make`
-- `kubectl`
-- `mise` (highly recommended)
-- `docker` (if using `kind`)
-- `opentofu` (required to bring up a cluster)
-- `vcluster` (only for the experimental `make vind-up`)
-- `helm` (for `tools/validate.sh` and `make test-prom-rules`)
-- `go` (for `make test` and `make lint`)
+- `make`, `docker`, `kubectl` and `go` (`make test`, `make lint`, `make rehearsal`)
+- [`mise`](https://mise.jdx.dev): `mise install` puts every other tool at
+  the version `.tool-versions` pins (OpenTofu, helm, kustomize, yq, jq,
+  the Kyverno and Gatekeeper CLIs, promtool, the Sync Rehearsal's API
+  server, …)
+- `vcluster`, only for the experimental `make vind-up`
 
 ### Usage
 
-For basic demo purposes, you can use this public repo. If you want to run against your own, replace the git server reference with your own.
+#### Bring up the local Hub
+
+1. Install the [prerequisites](#prerequisites), then the pinned tools:
+   `mise install`.
+2. Run `make cluster-up`. OpenTofu creates the single-node kind cluster
+   `argocd-conductr-helm` (kubectl context `kind-argocd-conductr-helm`),
+   installs Cilium and Argo CD and applies the root app. Argo CD then
+   deploys everything else from git, Gitea included, and `cluster-up`
+   pushes your current branch to that Gitea and points the Hub at it. It
+   ends by printing the Argo CD URL, `Argo CD: http://localhost:<port>`
+   (a free port, kept per checkout).
+3. Log in to Argo CD as `admin`; `make argocd-initial-admin-password` shows
+   the password.
+4. Wait until every app is Synced and Healthy: about 10 minutes from
+   scratch, most of it image pulls. Then `make test` checks the Baseline.
+5. `make cluster-down` removes the cluster again.
+
+Your edits reach the Hub through its in-cluster Gitea (`make gitea-push`),
+so you need no GitHub repo of your own.
 
 The root [`Makefile`](./Makefile) is the front door; run `make` for every
 target. The usual loop, from nothing to a checked Hub and back:
@@ -241,7 +315,7 @@ gh repo deploy-key add ...
 
 Our preferred approach to secrets is sealed-secrets (have a look at [`gen-keys.sh`](./tools/gen-keys.sh) in case you'd like to use `sops` instead).
 
-The hub needs one out-of-git input: the sealed-secrets key, a `kube-system` Secret at `secret-sealed-secrets.yaml` in the repo root (gitignored). `make cluster-up` refuses to start without it. The [SealedSecrets](./apps/infra/private/) in git are sealed for that key (`assets/kubeseal.pem`), and we won't be sharing it: on a fork, generate your own key pair, replace `assets/kubeseal.pem` and reseal them.
+The Hub needs no key and no secret from outside git: the CA behind cert-manager's `cluster` ClusterIssuer and Velero's S3 credentials are made in the cluster, and the sealed-secrets controller makes its own key. To keep SealedSecrets of your own across rebuilds, put your key, a `kube-system` Secret, at `secret-sealed-secrets.yaml` in the repo root (gitignored): `make cluster-up` applies it when it exists. `assets/kubeseal.pem` is the maintainer's certificate; on a fork, replace it with yours.
 
 We want lifecycle of things (Create/Destroy) to be as fast as possible, and pulling images is a big part of a cold start: a fresh hub pulls about 40 images from the internet (roughly 2.5 minutes of pulls, Grafana, Cilium and Argo CD being the largest). No cluster uses an image cache by default, because a cache is a property of your machine, not of this repo.
 
@@ -265,24 +339,7 @@ port=$(tools/host-port --free)
 kubectl -n gitea port-forward svc/gitea-http "$port:3000"
 ```
 
-Create a repo (make it public and Argo CD needs no repo credentials) and push:
-
-```sh
-curl -su 'gitea_admin:r8sA8CPHD9!bt6d' -X POST "localhost:$port/api/v1/user/repos" \
-  -H 'Content-Type: application/json' -d '{"name": "sync-lab", "auto_init": true}'
-git clone "http://gitea_admin:r8sA8CPHD9%21bt6d@localhost:$port/gitea_admin/sync-lab.git"
-```
-
-From inside the cluster — i.e. as an `Application` `repoURL` — the same repo is
-
-```
-http://gitea-http.gitea.svc.cluster.local:3000/gitea_admin/sync-lab.git
-```
-
-Repositories and the sqlite database live on a small PVC, so they survive pod
-restarts — but they are pruned together with the gitea app itself.
-
-For a scripted end-to-end pass of exactly this loop, run
+To try Argo CD against a repo of your own on this Gitea, run
 [`tools/gitea-sync-demo.sh`](./tools/gitea-sync-demo.sh): it creates a repo,
 pushes manifests, points a throwaway `Application` at it and verifies initial
 sync, update, prune and self-heal before cleaning up after itself. The script
@@ -315,7 +372,8 @@ make gitea-push
 make gitops-switch TO=github    # back to GitHub (TO=gitea to return)
 ```
 
-`make gitea-push` pushes the current branch as the branch the Hub tracks
+`make gitea-push` first runs the Sync Rehearsal of the committed HEAD and
+refuses to push when it fails (`REHEARSAL=skip` overrides). It then pushes the current branch as the branch the Hub tracks
 (`wip`, named in `envs/`), through a temporary clone in which every repo URL
 under `envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
 checkout and GitHub keep the GitHub URL. On first use it creates the repo, a

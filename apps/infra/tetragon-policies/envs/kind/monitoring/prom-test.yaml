@@ -1,0 +1,33 @@
+# promtool cannot read a PrometheusRule: `make test-prom-rules` extracts its spec
+rule_files: [tetragon-rules.yaml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'tetragon_policy_events_total{policy="shell-or-package-manager-orders-prod"}'
+        values: '_x20 1x30'
+      - series: 'tetragon_policy_events_total{policy="privilege-gain-orders-test"}'
+        values: '0x5 2x30'
+      - series: 'tetragon_policy_events_total{policy="other"}'
+        values: '1x30'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: TetragonPolicyMatched
+        exp_alerts:
+          - exp_labels: {severity: warning, policy: privilege-gain-orders-test}
+            exp_annotations:
+              summary: "Tetragon policy privilege-gain-orders-test matched"
+              description: "Tetragon policy privilege-gain-orders-test matched in the last 10 minutes.\nEvents: kubectl -n kube-system logs ds/tetragon -c export-stdout\n"
+      - eval_time: 4m
+        alertname: TetragonPolicyMatched
+        exp_alerts: []
+      - eval_time: 22m
+        alertname: TetragonPolicyMatched
+        exp_alerts:
+          - exp_labels: {severity: warning, policy: shell-or-package-manager-orders-prod}
+            exp_annotations:
+              summary: "Tetragon policy shell-or-package-manager-orders-prod matched"
+              description: "Tetragon policy shell-or-package-manager-orders-prod matched in the last 10 minutes.\nEvents: kubectl -n kube-system logs ds/tetragon -c export-stdout\n"
+      - eval_time: 45m
+        alertname: TetragonPolicyMatched
+        exp_alerts: []

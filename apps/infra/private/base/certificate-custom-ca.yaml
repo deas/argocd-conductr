@@ -1,0 +1,20 @@
+# The CA behind the ClusterIssuer "cluster" (apps/infra/openshift-config). It
+# lives where cert-manager reads ClusterIssuer secrets (clusterResourceNamespace).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: custom-ca
+  namespace: openshift-operators
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  isCA: true
+  commonName: argocd-conductr local CA
+  secretName: custom-ca
+  duration: 87600h # 10y
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: custom-ca-bootstrap
+    kind: ClusterIssuer

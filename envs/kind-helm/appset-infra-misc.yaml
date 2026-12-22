@@ -14,7 +14,11 @@ spec:
               elements:
                 - appName: private
                   revision: main
-                - appName: gatekeeper-library
+                # Trial: Kyverno's policies (auth-security 02)
+                - appName: kyverno-policies
+                  revision: main
+                # Trial: Tetragon's policies, kind-helm only (trials 07)
+                - appName: tetragon-policies
                   revision: main
                 # Gated: Kargo's cluster-test stage promotes it (docs/kargo-promotion.md)
                 - appName: reflector

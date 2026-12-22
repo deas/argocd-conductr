@@ -45,7 +45,7 @@ make vind-down    # tofu state rm + vcluster delete + drop the kubeconfig
 the first. There is no Gateway either (nothing gives it a LoadBalancer IP on
 vind): `envs/vind-helm` omits `envoy-gateway`, `gateway-api` and the Argo CD
 HTTPRoute. Everything else
-(monitoring, kargo, gatekeeper, …) is identical to `kind-helm`, pulled from
+(monitoring, kargo, kyverno, …) is identical to `kind-helm`, pulled from
 the same `wip` overlays.
 
 Cilium *can* run on vind (Loft publishes a guide), but it is experimental with
@@ -61,9 +61,8 @@ the PVs remain — Prometheus then crash-loops on a root-owned empty dir, and
 Gitea's repo is gone. To change the cluster itself (e.g.
 `VIND_K8S_VERSION`), `make vind-down` first.
 
-Like the hub, vind needs the sealed-secrets key at
-`secret-sealed-secrets.yaml` (`bootstrap_path` in `tf/vind-helm.tfvars`);
-without it the controller makes its own key and `custom-ca` never decrypts.
+Like the hub, vind needs no key: `secret-sealed-secrets.yaml`
+(`bootstrap_path` in `tf/vind-helm.tfvars`) is applied only when it exists.
 
 ## Host prerequisite: `br_netfilter` (this box)
 

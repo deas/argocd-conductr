@@ -14,7 +14,7 @@ not the argo-cd chart, so turning tracing on works differently there.
       application controller's traces to the Collector. If the operator
       cannot set the OTLP address, the Comments record what it does offer,
       and no workaround is built.
-- [ ] `tools/validate.sh kind-olm` passes. No live check: kind-olm is
+- [ ] `make rehearsal REHEARSAL_ENV=kind-olm` passes. No live check: kind-olm is
       checked statically.
 
 ## Comments

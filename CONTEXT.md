@@ -59,6 +59,11 @@ Component.
 _Avoid_: optional, beta, experiment (the sibling ka0s uses that word for
 Litmus chaos experiments)
 
+**Shared Component**:
+A component this repo and a sibling both run; pinned to the same exact
+version in both.
+_Avoid_: common component
+
 **Gate**:
 A branch only promotions write, which a cluster reads instead of `wip`.
 Narrowed on the Hub while Kargo is a Trial: only `reflector` reads
@@ -87,7 +92,20 @@ _Avoid_: fast loop
 ### Health
 
 **Baseline**:
-The state a fresh clone plus only the documented out-of-git inputs reaches by
+The state a fresh clone plus only the documented Out-of-git Inputs reaches by
 itself: every Argo CD app Synced and Healthy and no alert firing except
 `Watchdog`, with no accepted stragglers.
 _Avoid_: known stragglers, mostly green
+
+**Out-of-git Input**:
+Something a cluster can use that a clone cannot carry, such as an owner's
+sealed-secrets key (`secret-sealed-secrets.yaml`). The Baseline needs none:
+a fresh clone reaches it alone. Never a cloud account.
+_Avoid_: prerequisite, credentials (when you mean the whole set)
+
+**Sync Rehearsal**:
+Applying everything an Env's Argo CD apps deploy, the way Argo CD would sync
+them from scratch, to a throwaway API server with no controllers. Passing
+proves the API server accepts the Env, not that it runs: evidence short of
+the Baseline, never a substitute for it.
+_Avoid_: dry-run, e2e test, integration test
