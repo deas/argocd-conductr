@@ -12,12 +12,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      #- name: Setup tools
-      #  uses: ./.github/actions/tools
-      # mise-action replaces the local tools action, which `act` cannot pull
       - uses: jdx/mise-action@v2
         with:
-          version: 2024.10.0 # [default: latest] mise version to install
+          version: 2026.12.14 # the github: backend in .tool-versions needs a recent mise
           install: true # [default: true] run `mise install`
           # install_args: "bun" # [default: ""] additional arguments to `mise install`
           # cache: true # [default: true] cache mise using GitHub's cache

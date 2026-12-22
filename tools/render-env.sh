@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 #
 # Render what an env's Argo CD apps deploy - the way Argo CD would render
-# them, from the working tree - and validate the result with kubeconform.
+# them, from the working tree - into a directory, for the Sync Rehearsal
+# (make rehearsal, test/rehearsal_test.go) and the policy check.
 #
-# Usage: tools/validate.sh [env [render-dir]]   (default env: kind-helm, the hub)
+# Usage: tools/render-env.sh <env> <render-dir>
 #
-# Without a render-dir the renders go to a temp directory, removed on exit.
-# With one (it must be missing or empty) they stay there, one directory per
-# Argo CD app:
+# render-dir must be missing or empty. It gets one directory per Argo CD app:
 #
 #   <render-dir>/<app>/manifests.yaml   everything the app deploys
 #   <render-dir>/<app>/app.json         {"name", "namespace", "syncOptions"}
@@ -20,15 +19,16 @@
 # from apps/apps/<app>/stages/<stage>). Sources that track another branch
 # are rendered from the working tree all the same.
 #
-# KUBECONFORM=skip only renders (the Sync Rehearsal, test/rehearsal_test.go,
-# checks the render itself).
-#
-# Needs helm, kustomize, yq, jq and kubeconform (pinned in .tool-versions)
-# and network access for the remote charts and CRD schemas.
+# Needs helm, kustomize, yq and jq (pinned in .tool-versions) and network
+# access for the remote charts.
 
 set -o errexit -o nounset -o pipefail
 
-readonly ENV_NAME=${1:-kind-helm}
+[[ $# -eq 2 ]] || {
+  echo "Usage: tools/render-env.sh <env> <render-dir>" >&2
+  exit 1
+}
+readonly ENV_NAME=$1
 readonly ENV_DIR="envs/${ENV_NAME}"
 readonly CLASS=kind
 readonly KUBE_VERSION=1.36.4
@@ -39,26 +39,20 @@ readonly API_VERSIONS=(
   monitoring.coreos.com/v1/PodMonitor
   monitoring.coreos.com/v1/PrometheusRule
 )
-readonly CRD_CATALOG='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 
 [[ -d $ENV_DIR ]] || {
   echo "ERROR - no env $ENV_DIR" >&2
   exit 1
 }
 
-src_dir=$(mktemp -d) # git-hosted charts and inline values, kept out of the renders
-if [[ -n ${2:-} ]]; then
-  render_dir=$2
-  if [[ -n $(ls -A "$render_dir" 2>/dev/null) ]]; then
-    echo "ERROR - render dir $render_dir is not empty" >&2
-    exit 1
-  fi
-  mkdir -p "$render_dir"
-  trap 'rm -rf "$src_dir"' EXIT
-else
-  render_dir=$(mktemp -d)
-  trap 'rm -rf "$render_dir" "$src_dir"' EXIT
+readonly render_dir=$2
+if [[ -n $(ls -A "$render_dir" 2>/dev/null) ]]; then
+  echo "ERROR - render dir $render_dir is not empty" >&2
+  exit 1
 fi
+mkdir -p "$render_dir"
+src_dir=$(mktemp -d) # git-hosted charts and inline values, kept out of the renders
+trap 'rm -rf "$src_dir"' EXIT
 
 log() { echo "INFO - $*" >&2; }
 
@@ -255,18 +249,9 @@ render_stages() { # rendered-apps appset -> one app per Rendered Config
   done < <(elements "$appset")
 }
 
-validate_rendered() {
-  log "Validating every app $ENV_DIR deploys"
-  find "$render_dir" -name manifests.yaml -print0 |
-    xargs -0 kubeconform -strict -summary -ignore-missing-schemas \
-      -kubernetes-version "$KUBE_VERSION" \
-      -schema-location default -schema-location "$CRD_CATALOG"
-}
-
 render_root
 render_applications
 render_each "$ENV_DIR/appset-infra-helm.yaml" render_remote_chart
 render_each "$ENV_DIR/appset-infra-helm-local.yaml" render_local_chart
 render_each "$ENV_DIR/appset-infra-misc.yaml" render_kustomization
 render_stages
-[[ ${KUBECONFORM:-} == skip ]] || validate_rendered

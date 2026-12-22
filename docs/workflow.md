@@ -38,26 +38,23 @@ make lint                                   # go vet + tflint
 make gator-verify                           # Gatekeeper constraint tests
 make test-prom-rules                        # promtool tests of the Prometheus rules
 go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
-for env in kind-helm kind-olm vind-helm workload; do tools/validate.sh "$env"; done
 make rehearsal REHEARSAL_ENV=<env>          # Sync Rehearsal, default the Hub's Env
 ```
 
 **Done when:** all of them pass — the same checks CI runs: the Pull
-Request workflow runs the first five, the test workflow runs
-`tools/validate.sh` (render what each env deploys, from the working tree,
-and kubeconform it). `tools/validate.sh <env> <dir>` keeps the renders in
-`<dir>`, one per Argo CD app with its sync options; the format is in the
-script's header.
+Request workflow runs the first five, the test workflow rehearses
+kind-helm, kind-olm, vind-helm and workload, one job each.
 
 `make rehearsal` is the Sync Rehearsal (`CONTEXT.md`): it renders the Env
-with `tools/validate.sh`, applies it to a throwaway API server (envtest,
+with `tools/render-env.sh`, applies it to a throwaway API server (envtest,
 pinned in `.tool-versions`) the way Argo CD would sync it from scratch, and
 fails naming every app and object the API server refuses. A CR whose CRD is
 in no render fails unless the Env's runtime-CRD list
 (`test/rehearsal/runtime-crds/<env>.yaml`) names it with the reason; such
 CRs are reported "not checked", and an entry no CR uses fails. Passing is
-evidence short of the Baseline, never a substitute for it. CI does not run
-it yet (sync-rehearsal 03).
+evidence short of the Baseline, never a substitute for it.
+`tools/render-env.sh <env> <dir>` only renders, one directory per Argo CD
+app with its sync options; the format is in the script's header.
 
 The unit tests include the tracked-branch guard. On `main` or `wip` (in
 CI, a PR's target branch), every tracked-branch pin must name that branch:

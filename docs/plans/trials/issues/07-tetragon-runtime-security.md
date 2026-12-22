@@ -38,7 +38,7 @@ and a Ginkgo spec.
       - privilege gain (`setuid` to root, new capabilities).
 - [ ] In `orders-test` only, a starting shell is killed (`Sigkill`).
       `orders-prod` detects it and lets it run.
-- [ ] `tools/validate.sh` passes for `kind-helm` and `kind-olm`
+- [ ] `make rehearsal` passes for `kind-helm` and `kind-olm`
       (unchanged).
 - [ ] After a cold Hub rebuild, Tetragon and `tetragon-policies` are
       Synced/Healthy and `make test` passes.

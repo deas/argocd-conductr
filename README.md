@@ -167,8 +167,9 @@ Beyond deployments, we feature:
 - `mise` aiming at a more uniform environment locally and in CI
 - `make` based tasks
 - Github Actions: OpenTofu fmt/lint, Gatekeeper and Prometheus rule unit
-  tests, and [`tools/validate.sh`](./tools/validate.sh), which renders what
-  each env deploys and validates it with kubeconform
+  tests, and the Sync Rehearsal (`make rehearsal`), which renders what
+  each env deploys and applies it to a throwaway API server the way Argo CD
+  would sync it
 - An OLM flavor (`kind-olm`), originally the stand-in for OpenShift
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -211,7 +212,7 @@ Some opinions first:
 - `docker` (if using `kind`)
 - `opentofu` (required to bring up a cluster)
 - `vcluster` (only for the experimental `make vind-up`)
-- `helm` (for `tools/validate.sh` and `make test-prom-rules`)
+- `helm` (for `make rehearsal` and `make test-prom-rules`)
 - `go` (for `make test` and `make lint`)
 
 ### Usage

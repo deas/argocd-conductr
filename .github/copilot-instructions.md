@@ -47,7 +47,7 @@ worktree has no cluster state).
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `tools/validate.sh` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |

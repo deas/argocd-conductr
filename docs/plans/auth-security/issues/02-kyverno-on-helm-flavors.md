@@ -55,7 +55,7 @@ signed), and a Ginkgo spec.
       target runs the Deny policies against the rendered manifests of the
       guarded apps. It joins the Static checks in `docs/workflow.md` and
       CI, in the same commit that adds it.
-- [ ] `tools/validate.sh` passes for `kind-helm` and `kind-olm`.
+- [ ] `make rehearsal` passes for `kind-helm` and `kind-olm`.
 - [ ] After a cold Hub rebuild, Kyverno and `kyverno-policies` are
       Synced/Healthy, no Gatekeeper is left on the Hub, and `make test`
       passes.
@@ -91,3 +91,6 @@ Argo CD's prune may do the same here, so this Ticket should also prove a
 removal: take Kyverno out of the appset on a running Hub, check the
 Baseline still holds, and say how the leftover webhooks and CRDs go (or
 why they may stay).
+
+2026-12-22 — `tools/validate.sh` is now `tools/render-env.sh`, which only
+renders (sync-rehearsal 03); the render directory is unchanged.

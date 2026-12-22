@@ -41,7 +41,7 @@ const (
 	applyPasses = 2
 )
 
-// renderedApp is one Argo CD app as tools/validate.sh leaves it.
+// renderedApp is one Argo CD app as tools/render-env.sh leaves it.
 type renderedApp struct {
 	Name        string   `json:"name"`
 	Namespace   string   `json:"namespace"`
@@ -70,12 +70,11 @@ func rehearse(ctx context.Context, env, renderDir string, log io.Writer) (Rehear
 }
 
 func renderEnv(env, renderDir string, log io.Writer) error {
-	cmd := exec.Command("tools/validate.sh", env, renderDir)
+	cmd := exec.Command("tools/render-env.sh", env, renderDir)
 	cmd.Dir = repoRoot
-	cmd.Env = append(os.Environ(), "KUBECONFORM=skip")
 	cmd.Stdout, cmd.Stderr = log, log
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("tools/validate.sh %s: %w", env, err)
+		return fmt.Errorf("tools/render-env.sh %s: %w", env, err)
 	}
 	return nil
 }

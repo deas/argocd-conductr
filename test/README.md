@@ -19,6 +19,6 @@ It does not belong here when:
   Baseline already judges. Give the component a health check Argo CD
   understands, or an alert, instead.
 - **another tool owns the check:** Prometheus rules (`make test-prom-rules`),
-  Gatekeeper policies (`make gator-verify`), rendering (`tools/validate.sh`).
+  Gatekeeper policies (`make gator-verify`), rendering (`tools/render-env.sh`).
 - **it is about a cluster other than the Hub.** The Baseline is Hub-only;
   other clusters are checked statically until a Ticket says otherwise.

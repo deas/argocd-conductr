@@ -34,7 +34,7 @@ Readers that must keep working, whatever the mechanism:
 
 - `tf/main.tf` `yamldecode`s `envs/<env>/app-argo-cd.yaml` (chart version)
   and the cilium appset (`cilium_appset_path`).
-- `tools/validate.sh` reads the appsets with `yq` and runs `kubeconform`.
+- `tools/render-env.sh` reads the appsets with `yq` (the Sync Rehearsal's renderer).
 - The appsets already use Argo CD go-templates (`{{ .targetRevision }}`),
   so a Helm chart would render them and they would need escaping.
 
@@ -77,7 +77,7 @@ it later.
       finds nothing.
 - [ ] The tf var-files set the revision. The Hub rebuilt from scratch with
       `revision = "wip"` passes `make test` (the Baseline).
-- [ ] `tools/validate.sh kind-helm` and `kind-olm` pass, and `tofu plan`
+- [ ] `make rehearsal` passes for `kind-helm` and `kind-olm`, and `tofu plan`
       reads the chart and cilium versions as before.
 - [ ] Ticket 09's guard is narrowed to "no branch literal" (see there).
 - [ ] `tools/squash-to-main` (ticket 12) drops the branch switch: only

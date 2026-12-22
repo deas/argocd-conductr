@@ -43,7 +43,7 @@ bootstrap.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `validate.sh`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+  `render-env.sh`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
 - `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
   stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -68,7 +68,7 @@ templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 `kind-helm` is the Hub and the only flavor with a Baseline. `kind-olm` is the
 OLM flavor, once the local stand-in for OpenShift, and shares its secondary
 status: supported, kept in step
-with `kind-helm` and validated statically (`tools/validate.sh kind-olm` in
+with `kind-helm` and checked statically (its Sync Rehearsal in
 CI). It was last verified live on 2026-12-20 (`make cluster-olm-up`, on its
 own Gitea: every app Synced/Healthy); the Baseline is Hub-only (it expects the
 helm release's `argo-cd-argocd-server`, the operator's is `argocd-server`).
@@ -131,7 +131,7 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `tools/validate.sh` (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make test-prom-rules`, unit tests, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
@@ -146,7 +146,7 @@ When you add, rename or remove a target a loop uses, update
 ## Tooling & environment
 
 - Tool versions are pinned in `.tool-versions` and installed with **`mise`**,
-  the only tool manager (`sops`, `tflint`, `opentofu`, `gator`, `kubeconform`,
+  the only tool manager (`sops`, `tflint`, `opentofu`, `gator`, the envtest API server,
   `kustomize`, `yq`, `promtool`, `helm`, `argocd`).
 - Languages present: Go (`test/`), Clojure
   (`apps/infra/monitoring-webhook/src/server.clj`, `apps/infra/olmv1`), and Bash.
@@ -231,13 +231,13 @@ This repo's specifics:
   and prints its URL; when something else holds that port, the apply
   refuses, and `make -C tf repick-argocd-port` picks another (the next apply
   recreates the cluster on it). Port-forwards and `run-registry` take a free
-  or kept port the same way; `tools/validate.sh` works in a fresh temp
-  directory.
+  or kept port the same way; the Sync Rehearsal's API server takes
+  free ports and a fresh temp directory.
 - **A Lane is not the Main checkout**, so every loop marked "Main checkout
   only" (the index above, `docs/workflow.md`) is off-limits; Static checks
   is the Lane's loop.
 - **What a Lane runs:** the static checks, `make fmt`, `make lint`,
-  `make gator-verify`, `make test-prom-rules`, `tools/validate.sh` and the
+  `make gator-verify`, `make test-prom-rules`, `make rehearsal` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a Lane, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
