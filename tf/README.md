@@ -37,7 +37,9 @@ If something else holds that port the apply refuses;
 `make repick-argocd-port` picks another, and the next apply recreates the
 cluster on it. `terraform-batman.tfvars` (kind-olm) does not set it yet: it
 maps NodePort 31080 to the fixed host port 11080 (see the Backlog,
-`docs/TODO.md`).
+`docs/TODO.md`). The Argo CD operator's CR cannot fix the NodePort, so the
+cluster picks one; after `make cluster-olm-up`, pin it to 31080 once with
+`../tools/in-tofu-workspace olm make argocd-update-nodeport` (from `tf/`).
 
 ## LoadBalancer Services on kind
 

@@ -18,7 +18,7 @@ TFVARS ?= sample-helm.tfvars
 
 .PHONY: help
 help:  ## Display this help
-	@awk 'BEGIN {FS = ":.*##"; printf "\nNutzung:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_0-9-]+:.*?##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 } /^##@/ { printf "\n\033[1m%s\033[0m\n", substr($$0, 5) } ' $(MAKEFILE_LIST)
 
 # The k8s/helm/kubectl providers derive their connection from the kind_cluster
 # resource, and alekc/kubectl requires a usable kube config at plan time. So a
@@ -51,9 +51,12 @@ quick-destroy: ## Quick destruction: remove this workspace's kind nodes, then fo
 docker-update-restart: ## Update Docker Restart Policy of this workspace's kind nodes
 	{ $(KIND_NODES); } | xargs -r docker update --restart=$(DOCKER_RESTART)
 
+# The kube context of the kind cluster in this workspace's state
+KIND_CONTEXT = kind-$$(tofu output -json cluster | yq -p json '.[0].name')
+
 .PHONY: argocd-update-nodeport
-argocd-update-nodeport: ## Update ArgoCD Nodeport (the ArgoCD CR cannot set a fixed one)
-	kubectl patch service argocd-server -n argocd \
+argocd-update-nodeport: ## kind-olm: pin the operator's argocd-server to NodePort 31080, which host port 11080 maps (the ArgoCD CR cannot set it)
+	kubectl --context $(KIND_CONTEXT) patch service argocd-server -n argocd \
 		-p '{"spec": {"ports": [{"port": 80, "nodePort": 31080, "protocol": "TCP", "targetPort": 8080}], "type": "NodePort"}}'
 
 

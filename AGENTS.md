@@ -183,7 +183,7 @@ When you add, rename or remove a target a loop uses, update
 
 ## Secrets
 
-Prefer **Sealed Secrets** (`kubeseal`, cert at `assets/kubeseal.pem`); **SOPS**
+Prefer **Sealed Secrets** (`kubeseal`, not pinned in `.tool-versions`; cert at `assets/kubeseal.pem`); **SOPS**
 with `age`/GPG is also supported (`tools/gen-keys.sh`). A fresh clone needs
 no key: what the Hub needs secret (the `custom-ca` CA, Velero's `velero-s3`
 credentials) is made in the cluster, and the sealed-secrets controller makes

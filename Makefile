@@ -136,7 +136,7 @@ argocd-enable-sync: ## Enable sync for all argo cd apps
 	done
 
 .PHONY: argocd-remove-appsets-only
-argocd-remove-appsets-only: ## Remove appsets only
+argocd-remove-appsets-only: ## Remove appsets only (kind-olm: patches the Argo CD operator's ArgoCD CR; HUB_CLUSTER=argocd-conductr)
 	$(HUB_KUBECTL) -n $(ARGOCD_NS) patch argocd argocd --type=merge -p='{"spec":{"applicationSet":{"enabled":false}}}'
 	$(HUB_KUBECTL) -n $(ARGOCD_NS) wait --for=jsonpath='{.status.applicationSetController}'=Unknown argocd/argocd
 	$(HUB_KUBECTL) -n $(ARGOCD_NS) get applicationset -o name | xargs -r -I {} $(HUB_KUBECTL) -n $(ARGOCD_NS) patch {} --type=json -p='{"metadata":{"ownerReferences":null}}' --type merge
@@ -149,8 +149,8 @@ argocd-generate-monitor-manifests: ## Generate ArgoCD monitor manifests
 	| yq 'select(.kind == "ServiceMonitor")'
 
 .PHONY: image-summary
-image-summary: ## Show deployed images
-	$(KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | sort | uniq -c | sort -n | tac
+image-summary: ## Show the images running on the Hub, by count
+	$(HUB_KUBECTL) get pods --all-namespaces -o jsonpath="{.items[*].spec.containers[*].image}" | tr -s '[[:space:]]' '\n' | sort | uniq -c | sort -n | tac
 
 ##@ Kargo promotion (see docs/kargo-promotion.md)
 
@@ -169,7 +169,7 @@ kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workloa
 ##@ Test & lint (CI entrypoints)
 
 .PHONY: test
-test: ## The Hub's Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m)
+test: ## The Hub's Baseline check against the live cluster (BASELINE_SETTLE_TIMEOUT, default 20m), plus the unit tests
 	go test ./... -count=1 -timeout 1h -coverprofile cover.out -ginkgo.label-filter='!rehearsal && !pins'
 
 .PHONY: rehearsal
@@ -177,11 +177,11 @@ rehearsal: ## Sync Rehearsal of one Env on a throwaway API server (REHEARSAL_ENV
 	REHEARSAL_ENV=$(or $(REHEARSAL_ENV),$(ARGO_HELM_ENV)) go test ./test -v -count=1 -timeout 20m -ginkgo.label-filter=rehearsal
 
 .PHONY: shared-pins
-shared-pins: ## Check the Shared Components' pins match flux-conductr's wip on GitHub (test/shared-components.yaml)
+shared-pins: ## Check the Shared Components' pins match flux-conductr's on GitHub (its branch: siblingRef in test/shared-components.yaml)
 	go test ./test -count=1 -ginkgo.label-filter=pins
 
 .PHONY: test-watch
-test-watch: ## Watch tests
+test-watch: ## Watch tests (needs the ginkgo CLI, which .tool-versions does not pin)
 	ginkgo watch ./...
 
 .PHONY: test-prom-rules
@@ -324,5 +324,5 @@ patch-openshift-htpass: ## Patch OpenShift OAuth (Beware: Nukes default auth on 
 ##@ Monitoring
 
 .PHONY: show-alerts
-show-alerts: ## Show firing alerts
-	@$(KUBECTL) -n $(MONITORING_NS) exec alertmanager-kube-prometheus-stack-alertmanager-0 -- amtool alert -o $(AMTOOL_OUTPUT) --alertmanager.url=http://alertmanager-operated:9093
+show-alerts: ## Show the alerts firing on the Hub
+	@$(HUB_KUBECTL) -n $(MONITORING_NS) exec alertmanager-kube-prometheus-stack-alertmanager-0 -- amtool alert -o $(AMTOOL_OUTPUT) --alertmanager.url=http://alertmanager-operated:9093

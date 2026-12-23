@@ -89,7 +89,7 @@ is applied when it exists (README, *Secrets*).
 
 ```sh
 make cluster-up    # the Hub (helm flavor), reading its in-cluster Gitea
-make test          # the Baseline check
+make test          # the Baseline check (and the unit tests)
 ```
 
 **Done when:** `make test` passes — every Argo CD Application Synced and

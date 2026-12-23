@@ -22,8 +22,9 @@ kind-olm:
 
 - [ ] kind-olm publishes Argo CD on the fixed host port 11080
       (`extra_port_mappings` in `tf/terraform-batman.tfvars`, NodePort
-      31080), not on a port picked per checkout like the Hub
-      (`publish_argocd`); two copies of the repo on one machine collide.
+      31080, set by hand with `argocd-update-nodeport`, `tf/README.md`),
+      not on a port picked per checkout like the Hub (`publish_argocd`);
+      two copies of the repo on one machine collide.
 
 ## Tickets waiting on a human
 
