@@ -1,7 +1,7 @@
-# Promoted workload (kargo pipeline 2): the plain (stage-less) orders overlay
-# from the machine-owned stage/cluster-prod branch - promotions move the
-# branch, this app follows. The hub's orders-test/orders-prod namespaces
-# belong to the separate hydrated per-app pipeline and are untouched by this.
+# Promoted workload: the one orders overlay, the Hub's too
+# (envs/kind-helm/app-orders.yaml), from the machine-owned stage/cluster-prod
+# branch - promotions move the branch, this app follows. Its canary Rollout
+# needs Argo Rollouts (app-argo-rollouts.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

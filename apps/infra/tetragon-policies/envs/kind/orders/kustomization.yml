@@ -2,10 +2,10 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # Detection, and a starting shell or package manager is killed
-namespace: orders-test
+namespace: orders
 # The namespace in the name: an exec event can carry no pod, so metrics and
 # events tell the namespaces apart by policy name
-nameSuffix: -orders-test
+nameSuffix: -orders
 resources:
   - ../../../base
 patches:

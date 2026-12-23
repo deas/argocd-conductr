@@ -1,5 +1,5 @@
 ---
-# Canary for stage test: the Rollout runs the pods from the Deployment's
+# Canary: the Rollout runs the pods from the Deployment's
 # template (workloadRef), which stays in git scaled to zero (workload.yml).
 # No traffic router: the canary's share follows its pod count behind
 # simple-service. The pauses are timed, so every rollout completes on its

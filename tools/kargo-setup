@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Apply the Kargo project (assets/kargo/manifest-kargo.yaml) and its git
 # credentials for the repo the hub's root app reads, so promotions write
-# `rendered` and `stage/*` there: the hub's in-cluster Gitea (its admin
+# `stage/*` there: the hub's in-cluster Gitea (its admin
 # login) or GitHub (GITHUB_USERNAME/GITHUB_PAT with push rights).
 
 set -euo pipefail

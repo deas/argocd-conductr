@@ -158,10 +158,6 @@ image-summary: ## Show the images running on the Hub, by count
 kargo-setup: ## Apply the Kargo project + git credentials for the repo the hub reads (Gitea, or GitHub with GITHUB_USERNAME/GITHUB_PAT)
 	tools/kargo-setup
 
-.PHONY: kargo-demo
-kargo-demo: ## Run the end-to-end kargo promotion demo (see docs/kargo-promotion.md)
-	./tools/kargo-promo-demo.sh
-
 .PHONY: kargo-cluster-demo
 kargo-cluster-demo: ## Run the end-to-end cluster promotion demo, hub -> workload cluster (see docs/kargo-promotion.md)
 	./tools/kargo-cluster-demo.sh

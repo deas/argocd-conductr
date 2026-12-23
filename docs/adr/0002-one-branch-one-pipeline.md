@@ -2,8 +2,9 @@
 
 Status: accepted (2026-12-23). Supersedes
 [0001](./0001-stage-propagation.md). Partly built: `main` is the only
-long-lived branch (`promotion-gitops` 14). Tickets 16 to 18 carry out the
-rest; until they land, the pipelines are what 0001 describes.
+long-lived branch (`promotion-gitops` 14), and the per-app pipeline is gone
+(16). Tickets 17 and 18 carry out the rest; until they land, the
+whole-env pipeline is what 0001 describes.
 
 ## Context: why 0001 was not simple enough
 

@@ -63,7 +63,7 @@ bootstrap.
   - **Local chart or Kustomize/OLM**: `Chart.yaml` + `templates/`, or
     `base/` + `envs/kind/` overlays.
 - `apps/apps/<app>/` — workload apps (e.g. `orders`) as Kustomize `base/` +
-  `envs/kind/` class overlays and `stages/<stage>/` promotion overlays.
+  `envs/kind/` class overlays; no folder is named after a stage.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
@@ -77,15 +77,13 @@ bootstrap.
 - `.github/workflows/` — CI.
 - `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
   cluster, plus unit tests (label `unit`) that need none; `test/README.md` says what belongs there.
-- Rendered Configs live only on the machine-owned `rendered` branch, never
-  on `main`.
 
 ## App-of-Apps chain
 
 `root` (`envs/<env>/app-root.yaml`, points at `envs/<env>`)
 → ApplicationSets (`infra-helm`, `infra-helm-local`, `infra-misc`) and the
 `argo-cd` Application → individual components under `apps/infra`; plus
-`rendered-apps` → one `<app>-<stage>` Application per Rendered Config.
+the `orders` Application → `apps/apps/orders/envs/kind`.
 The `workload` env has no checked-in `app-root.yaml`; its root app is
 templated from `envs/app-root.tmpl.yaml` by `tf/main.tf`.
 
@@ -110,19 +108,18 @@ appsets — tracks `main`, the only long-lived branch
 (`docs/adr/0002-one-branch-one-pipeline.md`), by default on the hub's in-cluster Gitea: a push
 to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
 Hub's git server"). Kargo is a Trial, so it gates one hub app
-only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. Every branch, worktrees included,
+only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm). Every branch, worktrees included,
 names `main` in its pins (a unit test checks), so merging one never
 re-points the Hub. Makefile variables: `ARGO_HELM_ENV`
 (default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)
 the shared class overlay.
 
 Stage propagation is essential: read `docs/adr/0002-one-branch-one-pipeline.md`
-(it supersedes 0001; until `promotion-gitops` 16 to 18 land, the pipelines
-are still 0001's) before touching `envs/`, `stages/`, the `rendered`/`stage/*` branches or
-Kargo. Never add stage-named env folders.
+(it supersedes 0001; until `promotion-gitops` 17 and 18 land, the pipeline
+is still 0001's whole-env one) before touching `envs/`, the `stage/*`
+branches or Kargo. Never add stage-named env folders.
 
-Promotion uses **Kargo** (docs/kargo-promotion.md): per-app Rendered Configs
-on the `rendered` branch (stages `test` → `prod`), and whole-env promotion
+Promotion uses **Kargo** (docs/kargo-promotion.md): whole-env promotion
 between clusters via `stage/cluster-*` branches (`cluster-test` on the hub →
 `cluster-prod` on the workload kind cluster).
 
@@ -160,7 +157,7 @@ is done); `make` lists every target.
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
-| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
+| Promote | `make kargo-setup` → `make kargo-cluster-demo` (it pushes to the tracked branch) | yes |
 | Release | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
@@ -267,8 +264,8 @@ This repo's specifics:
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a worktree, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
-  `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
-  demos also push to the tracked branch), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
+  `kargo-connect`, `kargo-setup`, `kargo-cluster-demo` (the
+  demo also pushes to the tracked branch), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
   state and `tf/terraform.tfvars` stay there on purpose, so there is no

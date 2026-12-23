@@ -1,4 +1,4 @@
-# Each orders stage namespace gets a default-deny ingress NetworkPolicy and a
+# The orders namespace gets a default-deny ingress NetworkPolicy and a
 # ResourceQuota, kept in sync: deleted or changed, they come back. orders
 # fits the quota through pod-defaults' requests.
 apiVersion: policies.kyverno.io/v1
@@ -21,7 +21,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [orders-test, orders-prod]
+          values: [orders]
   variables:
     - name: downstream
       expression: |-

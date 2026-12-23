@@ -1,6 +1,6 @@
-# New pods in the orders stages get what they leave out: the label
+# New pods in the orders namespace get what they leave out: the label
 # app.kubernetes.io/part-of (their namespace) and small requests, so the
-# stage's ResourceQuota admits them.
+# namespace's ResourceQuota admits them.
 apiVersion: policies.kyverno.io/v1
 kind: MutatingPolicy
 metadata:
@@ -19,7 +19,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [orders-test, orders-prod]
+          values: [orders]
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]

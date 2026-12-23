@@ -52,8 +52,8 @@ var _ = Describe("Make targets mentioned in code", Label("unit"), func() {
 		Entry("bare make lists targets", "make", []makeTarget{}),
 		Entry("make with only a flag", "make -n", []makeTarget{}),
 		Entry("a placeholder is not a target", "make <target>", []makeTarget{}),
-		Entry("two invocations", "make kargo-demo / make kargo-cluster-demo",
-			[]makeTarget{{target: "kargo-demo"}, {target: "kargo-cluster-demo"}}),
+		Entry("two invocations", "make kargo-setup / make kargo-cluster-demo",
+			[]makeTarget{{target: "kargo-setup"}, {target: "kargo-cluster-demo"}}),
 		Entry("a word containing make is not make", "cmake build", []makeTarget{}),
 	)
 })

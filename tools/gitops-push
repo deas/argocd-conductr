@@ -5,7 +5,7 @@
 # rewrite is committed in a temporary clone and force pushed, so it exists
 # only on that server: the checkout and GitHub keep their URLs.
 #
-# Also seeds Kargo's branches (`rendered`, `stage/*`) there from origin when
+# Also seeds Kargo's branches (`stage/*`) there from origin when
 # missing; existing ones belong to that server (Kargo writes them) and are
 # left alone.
 #
@@ -43,7 +43,7 @@ push_branch() {
 }
 
 kargo_branches() {
-  git -C "$repo_root" ls-remote --heads origin rendered 'stage/*' | sed 's#.*refs/heads/##'
+  git -C "$repo_root" ls-remote --heads origin 'stage/*' | sed 's#.*refs/heads/##'
 }
 
 remote_has() { # <branch>

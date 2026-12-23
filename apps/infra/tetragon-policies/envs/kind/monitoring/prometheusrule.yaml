@@ -10,10 +10,10 @@ spec:
         # cannot see, hence the second half: a series that is new.
         - alert: TetragonPolicyMatched
           expr: |
-            sum by (policy) (increase(tetragon_policy_events_total{policy=~".+-orders-(test|prod)"}[10m])) > 0
+            sum by (policy) (increase(tetragon_policy_events_total{policy=~".+-orders"}[10m])) > 0
             or
-            sum by (policy) (tetragon_policy_events_total{policy=~".+-orders-(test|prod)"} > 0
-              unless tetragon_policy_events_total{policy=~".+-orders-(test|prod)"} offset 10m)
+            sum by (policy) (tetragon_policy_events_total{policy=~".+-orders"} > 0
+              unless tetragon_policy_events_total{policy=~".+-orders"} offset 10m)
           labels:
             severity: warning
           annotations:

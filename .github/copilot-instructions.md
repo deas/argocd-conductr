@@ -23,8 +23,7 @@ State is **declarative**: edit manifests, commit, let Argo CD sync. Do not
 
 App-of-Apps chain: `root` (`envs/<env>/app-root.yaml`) → ApplicationSets
 (`infra-helm`, `infra-helm-local`, `infra-misc`) → components under
-`apps/infra`, plus `rendered-apps` → per-stage apps from the `rendered`
-branch. The whole hub, control plane and infra appsets, tracks a branch
+`apps/infra`, plus the `orders` app → `apps/apps/orders/envs/kind`. The whole hub, control plane and infra appsets, tracks a branch
 (`main`, the only long-lived branch; docs/adr/0002-one-branch-one-pipeline.md). Kargo is a Trial
 and does not gate the hub (docs/kargo-promotion.md). Stages are never envs:
 Kargo promotes between them (docs/adr/0002-one-branch-one-pipeline.md).
@@ -39,8 +38,7 @@ Kargo promotes between them (docs/adr/0002-one-branch-one-pipeline.md).
   `values.yaml` + `envs/kind/values.yaml` (shared class overlay), with the
   version pinned in `envs/*/appset-*.yaml`. Local charts/Kustomize use
   `Chart.yaml`+`templates/` or `base/`+`envs/kind/`.
-- `apps/apps/<app>/` — workload apps as Kustomize `base/` + `envs/kind/` +
-  `stages/<stage>/`. **Keep Argo CD resources out of `apps/`.**
+- `apps/apps/<app>/` — workload apps as Kustomize `base/` + `envs/kind/`. **Keep Argo CD resources out of `apps/`.**
 - `docs/` — `kargo-promotion.md`, `vind.md`, `finding-*.md`; Plans and
   Tickets in `docs/plans/<slug>/` (`docs/agents/issue-tracker.md`).
 - `tools/` — Bash helpers. `tf/` — OpenTofu module that brings up everything
@@ -61,7 +59,7 @@ worktree has no cluster state).
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
-| Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
+| Promote | `make kargo-setup` → `make kargo-cluster-demo` (it pushes to the tracked branch) | yes |
 | Release | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 

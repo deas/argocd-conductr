@@ -25,11 +25,11 @@ var _ = Describe("Sync Rehearsal verdict", Label("unit"), func() {
 				`app loki: apps/Deployment loki/gateway refused: .spec.replica: field not declared in schema`}}),
 		Entry("a core object is named without a group",
 			RehearsalResult{Refusals: []Refusal{{
-				Object:  ObjectRef{App: "orders-test", Kind: "ConfigMap", Namespace: "orders", Name: "settings"},
+				Object:  ObjectRef{App: "orders", Kind: "ConfigMap", Namespace: "orders", Name: "settings"},
 				Message: `namespaces "orders" not found`}}},
 			nil,
 			RehearsalVerdict{Failures: []string{
-				`app orders-test: ConfigMap orders/settings refused: namespaces "orders" not found`}}),
+				`app orders: ConfigMap orders/settings refused: namespaces "orders" not found`}}),
 		Entry("a CR without a CRD fails when the list does not name it",
 			RehearsalResult{Uncovered: []ObjectRef{tracingPolicy}}, nil,
 			RehearsalVerdict{Failures: []string{

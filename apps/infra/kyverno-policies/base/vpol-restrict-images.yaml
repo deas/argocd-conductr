@@ -1,4 +1,4 @@
-# The orders stages run pinned images from an allow-list. Deny: Argo CD's
+# The orders workloads run pinned images from an allow-list. Deny: Argo CD's
 # sync of a Deployment that breaks it fails.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -19,7 +19,7 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [orders-test, orders-prod]
+          values: [orders]
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]

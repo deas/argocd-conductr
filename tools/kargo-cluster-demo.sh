@@ -14,9 +14,6 @@
 #      controller running ON the workload cluster, and that cluster's own
 #      Argo CD pulls the branch (pull model, envs/workload).
 #
-# The same bump also feeds the per-app orders pipeline (both warehouses watch
-# the same branch) - that is expected; the pipelines are independent.
-#
 # Assumes: hub cluster with kargo synced, workload cluster
 # provisioned with its own Argo CD (tf/workload.tfvars) and its shard
 # controller wired to the hub (tools/kargo-shard-kubeconfig.sh),
@@ -97,8 +94,7 @@ bump_version() {
   log "Pushed APP_VERSION=$next as $commit"
 }
 
-# Both warehouses watch the same branch, so a commit can yield two Freight - filter by
-# origin
+# Freight of this script's Warehouse only, should the project hold others
 freight_for_commit() { # <commit>
   kubectl -n "$project" get freight \
     -o jsonpath='{range .items[?(@.origin.name=="'"$warehouse"'")]}{.metadata.name}={.commits[0].id} {end}' 2>/dev/null |
@@ -122,8 +118,10 @@ workload_orders_version() { # <expected>
     grep -x "$1"
 }
 
-# Time-sortable ULID - Promotion names must sort chronologically or the
-# stage controller ignores them (see tools/kargo-promo-demo.sh)
+# Time-sortable ULID (Crockford base32, lowercase) - the stage controller
+# assumes Promotion names sort chronologically and silently ignores ones that
+# sort before status.lastPromotion (regular_stages.go), so kubectl-created
+# Promotions must mimic kargo's <stage>.<ulid>.<freight-prefix> naming
 ulid() {
   local a=0123456789abcdefghjkmnpqrstvwxyz ms=$(( $(date +%s%N) / 1000000 )) out="" i c
   for i in 9 8 7 6 5 4 3 2 1 0; do c=$(( (ms >> (5 * i)) & 31 )); out="$out${a:$c:1}"; done

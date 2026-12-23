@@ -14,9 +14,8 @@
 # "namespace" is the app's destination namespace ("" when it has none) and
 # "syncOptions" its syncPolicy.syncOptions, as Argo CD reads them (for
 # example "CreateNamespace=true", "ServerSideApply=true"). The apps are the
-# env's root, its argo-cd and other plain Applications, one per element of
-# its infra ApplicationSets, and one per Rendered Config (<app>-<stage>,
-# from apps/apps/<app>/stages/<stage>). Sources that track another branch
+# env's root, its argo-cd, orders and other plain Applications, and one per
+# element of its infra ApplicationSets. Sources that track another branch
 # are rendered from the working tree all the same.
 #
 # Needs helm, kustomize, yq and jq (pinned in .tool-versions) and network
@@ -234,24 +233,8 @@ render_root() { # the root app: a directory source over the env
   describe_app root argocd "$(sync_options "$root" .spec)"
 }
 
-render_stages() { # rendered-apps appset -> one app per Rendered Config
-  local appset="$ENV_DIR/appset-rendered-apps.yaml" element app stage namespace sync
-  [[ -f $appset ]] || return 0
-  namespace=$(yq '.spec.template.spec.destination.namespace // ""' "$appset")
-  sync=$(sync_options "$appset" .spec.template.spec)
-  while IFS= read -r element; do
-    app=$(field "$element" appName)
-    for stage in "apps/apps/$app/stages"/*/; do
-      stage=$(basename "$stage")
-      build_kustomization "apps/apps/$app/stages/$stage" >"$(manifests_of "$app-$stage")"
-      describe_app "$app-$stage" "$namespace" "$sync"
-    done
-  done < <(elements "$appset")
-}
-
 render_root
 render_applications
 render_each "$ENV_DIR/appset-infra-helm.yaml" render_remote_chart
 render_each "$ENV_DIR/appset-infra-helm-local.yaml" render_local_chart
 render_each "$ENV_DIR/appset-infra-misc.yaml" render_kustomization
-render_stages

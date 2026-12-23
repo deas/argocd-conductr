@@ -1,20 +1,13 @@
-# Two Kargo pipelines in one project (see docs/kargo-promotion.md):
-#
-# 1. orders (test -> prod): Rendered Configs for a single app. Humans edit
-#    kustomize sources on the tracked branch, Kargo renders them per stage to
-#    rendered/apps/orders/<stage> on the machine-owned `rendered` branch, and
-#    Argo CD only ever deploys that flat YAML (envs/*/appset-rendered-apps.yaml).
-#    Drive it with tools/kargo-promo-demo.sh.
-#    https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663
-#
-# 2. cluster (cluster-test -> cluster-prod): whole-env promotion between two
-#    kind clusters. Stages are clusters; each stage branch
-#    (stage/cluster-<stage>) carries a machine-owned copy of the apps/ tree at
-#    the promoted Freight commit, and Argo CD keeps rendering helm/kustomize
-#    from it as usual. cluster-test is synced by the hub's own Argo CD (only
-#    reflector is gated on it); cluster-prod is PULLED by the workload cluster's own Argo CD
-#    (envs/workload) and reconciled by a Kargo controller shard running there.
-#    Drive it with tools/kargo-cluster-demo.sh.
+# The Kargo pipeline (see docs/kargo-promotion.md): whole-env promotion
+# between two kind clusters, cluster (cluster-test -> cluster-prod). Stages
+# are clusters; each stage branch (stage/cluster-<stage>) carries a
+# machine-owned copy of the apps/ tree at the promoted Freight commit, and
+# Argo CD keeps rendering helm/kustomize from it as usual. cluster-test is
+# synced by the hub's own Argo CD (only reflector is gated on it);
+# cluster-prod is PULLED by the workload cluster's own Argo CD (envs/workload)
+# and reconciled by a Kargo controller shard running there. Drive it with
+# tools/kargo-cluster-demo.sh. ADR 0002 turns it into one pipeline of Gates
+# (promotion-gitops 17).
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Project
 metadata:
@@ -27,116 +20,12 @@ metadata:
   namespace: kargo-default
 spec:
   promotionPolicies:
-    # New Freight flows into the test stages unattended; the prod stages stay
-    # a manual decision
-    - stageSelector:
-        name: test
-      autoPromotionEnabled: true
+    # New Freight flows into the Hub's stage unattended; the Workload
+    # Cluster's stays a manual decision
     - stageSelector:
         name: cluster-test
       autoPromotionEnabled: true
 ---
-apiVersion: kargo.akuity.io/v1alpha1
-kind: Warehouse
-metadata:
-  name: orders
-  namespace: kargo-default
-spec:
-  subscriptions:
-    - git:
-        repoURL: https://github.com/deas/argocd-conductr.git
-        branch: main
-        commitSelectionStrategy: NewestFromBranch
-        includePaths:
-          - apps/apps/orders
----
-apiVersion: kargo.akuity.io/v1alpha1
-kind: PromotionTask
-metadata:
-  name: promo-process
-  namespace: kargo-default
-spec:
-  vars:
-    - name: gitopsRepo
-      value: https://github.com/deas/argocd-conductr.git
-  steps:
-    - uses: git-clone
-      config:
-        repoURL: ${{ vars.gitopsRepo }}
-        checkout:
-          # The Freight being promoted - not the branch head, so promoting an
-          # older Freight to prod renders exactly that revision
-          - commit: ${{ commitFrom(vars.gitopsRepo).ID }}
-            path: ./src
-          - branch: rendered
-            create: true
-            path: ./out
-    - uses: kustomize-build
-      config:
-        path: ./src/apps/apps/orders/stages/${{ ctx.stage }}
-        outPath: ./out/rendered/apps/orders/${{ ctx.stage }}/manifest.yaml
-    - uses: git-commit
-      as: commit
-      config:
-        path: ./out
-        message: "render orders ${{ ctx.stage }} @ ${{ commitFrom(vars.gitopsRepo).ID }}"
-    - uses: git-push
-      config:
-        path: ./out
-    - uses: argocd-update
-      config:
-        apps:
-          - name: orders-${{ ctx.stage }}
-            sources:
-              - repoURL: ${{ vars.gitopsRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
-                # Pin the app to this render: renders for other stages land on
-                # the same branch and must not move it (promotion-gitops 05)
-                updateTargetRevision: true
----
-apiVersion: kargo.akuity.io/v1alpha1
-kind: Stage
-metadata:
-  name: test
-  namespace: kargo-default
-spec:
-  requestedFreight:
-    - origin:
-        kind: Warehouse
-        name: orders
-      sources:
-        direct: true
-  promotionTemplate:
-    spec:
-      steps:
-        - task:
-            name: promo-process
-          as: promo-process
----
-apiVersion: kargo.akuity.io/v1alpha1
-kind: Stage
-metadata:
-  name: prod
-  namespace: kargo-default
-spec:
-  requestedFreight:
-    - origin:
-        kind: Warehouse
-        name: orders
-      sources:
-        stages:
-          - test
-  promotionTemplate:
-    spec:
-      steps:
-        - task:
-            name: promo-process
-          as: promo-process
----
-# ---------------------------------------------------------------------------
-# Pipeline 2: whole-env promotion between clusters (hub = cluster-test,
-# workload cluster = cluster-prod)
-# ---------------------------------------------------------------------------
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Warehouse
 metadata:

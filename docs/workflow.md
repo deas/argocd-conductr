@@ -160,7 +160,7 @@ next poll rather than within seconds.
 branch (`main`, named in `envs/`) through a temporary clone that rewrites the
 repo URLs under `envs/` to Gitea; your checkout and GitHub keep the GitHub
 URL. On first use it creates the repo, a push hook that tells Argo CD about
-each push, and seeds Gitea's `rendered` and `stage/*` branches from GitHub.
+each push, and seeds Gitea's `stage/*` branches from GitHub.
 Details: README, *Choosing the Hub's git server*. kind-olm has its own
 Gitea: add `HUB_CLUSTER=argocd-conductr`.
 
@@ -201,28 +201,25 @@ README, *Choosing the Hub's git server*.
 
 ## Promote
 
-**Purpose:** move a change through Kargo's stages — `test` → `prod` for
-`orders`, `cluster-test` (the Hub) → `cluster-prod` (the Workload Cluster)
-for the whole `apps/` tree. Kargo is a Trial. These are ADR 0001's two
-pipelines; `promotion-gitops` Tickets 16 and 17 replace them with
+**Purpose:** move a change through Kargo's stages, `cluster-test` (the
+Hub) → `cluster-prod` (the Workload Cluster), for the whole `apps/` tree.
+Kargo is a Trial. This is ADR 0001's whole-env pipeline; `promotion-gitops`
+Ticket 17 turns it into
 [ADR 0002](./adr/0002-one-branch-one-pipeline.md)'s single pipeline of Gates.
-**Acts on:** the Git server the Hub reads (Kargo writes the `rendered` and
-`stage/*` branches), the Hub and, for the cluster pipeline, the Workload
-Cluster. The demos also commit and push a version bump to the Tracked
-branch.
+**Acts on:** the Git server the Hub reads (Kargo writes the `stage/*`
+branches), the Hub and the Workload Cluster. The demo also commits and
+pushes a version bump to the Tracked branch.
 **Main checkout only:** yes.
-**Needs:** a Hub; for the cluster pipeline the Workload Cluster and `make
-kargo-connect`. On a Hub that reads GitHub, `GITHUB_USERNAME` and
+**Needs:** a Hub, the Workload Cluster and `make kargo-connect`. On a Hub that reads GitHub, `GITHUB_USERNAME` and
 `GITHUB_PAT` with push rights.
 
 ```sh
 make kargo-setup          # Kargo project, stages and git credentials
-make kargo-demo           # orders: test -> prod
 make kargo-cluster-demo   # whole env: Hub -> Workload Cluster
 ```
 
 **Done when:** the demo exits successfully: the new version runs in
-`orders-prod` on the Hub, or in `orders` on the Workload Cluster.
+`orders` on the Workload Cluster.
 
 Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
 How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
@@ -252,7 +249,7 @@ no pin to rename. A worktree's branch merges into `main` without a rebase.
 **Purpose:** remove a cluster and forget its OpenTofu state, so the next
 Bring up starts clean.
 **Acts on:** the chosen cluster. With the default Git server, the Hub's
-Gitea goes with it: Kargo's `rendered` and `stage/*` branches restart from
+Gitea goes with it: Kargo's `stage/*` branches restart from
 GitHub's copies on the next Bring up (README, *Choosing the Hub's git
 server*).
 **Main checkout only:** yes.
