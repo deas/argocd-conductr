@@ -1,6 +1,6 @@
 # 14 — `main` is the only long-lived branch
 
-Status: claimed @claude
+Status: ready-for-human — local work done; push `main`, then delete `wip`
 Blocked by: none
 
 Main checkout only: it moves the Hub from `wip` to `main`.
@@ -14,31 +14,31 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
 
 **What:**
 
-- [ ] `wip` names `main`: one last commit on `wip` moves the pins
+- [x] `wip` names `main`: one last commit on `wip` moves the pins
       (`make set-gitops-rev REV=main`, the Warehouses' `branch:` in
       `assets/kargo/manifest-kargo.yaml`).
-- [ ] `main`'s head is one merge commit with two parents, the old `main`
+- [x] `main`'s head is one merge commit with two parents, the old `main`
       and `wip`, and `wip`'s tree: `git diff wip main` is empty, and
       `git push origin main` is a fast-forward. For example
       `git merge --ff-only $(git commit-tree wip^{tree} -p main -p wip -m …)`
       on `main`. No history is rewritten; the dead kubeconfig in `c6b5ce0`
       stays, accepted (Ticket 04).
-- [ ] The commits ADR 0001 cites (`1402f13`, `05b634e`, `c6b5ce0`, …)
+- [x] The commits ADR 0001 cites (`1402f13`, `05b634e`, `c6b5ce0`, …)
       resolve from `main`.
-- [ ] The Hub reads `main`: `make gitea-push` from `main`, the root app
+- [x] The Hub reads `main`: `make gitea-push` from `main`, the root app
       re-pointed (the patch `docs/workflow.md` gives today, or a rebuild),
       `make kargo-setup`, then `make test` passes.
-- [ ] Gone: `make set-gitops-rev`, `make squash-to-main`,
+- [x] Gone: `make set-gitops-rev`, `make squash-to-main`,
       `tools/squash-to-main`, the "Release to main" loop and its two rules.
       `docs/workflow.md` gets the Release in their place: `make test`, then
       `git push origin main`.
-- [ ] The guard (`test/tracked_branch*.go`, Ticket 09) checks on every
+- [x] The guard (`test/tracked_branch*.go`, Ticket 09) checks on every
       branch, Lanes included, that the pins name `main`. `rendered` and
       `stage/*` stay out of its scope until Tickets 16 and 17.
-- [ ] `.lane` has base `main`; AGENTS.md's Lanes section says so. The open
+- [x] `.lane` has base `main`; AGENTS.md's Lanes section says so. The open
       Lanes (`feature-ci-rehearsal`, `feature-nightly-rebuild`) merge into
       `main` without a rebase: their history is part of `main`'s.
-- [ ] Docs name no working branch and point at ADR 0002: README (Decisions,
+- [x] Docs name no working branch and point at ADR 0002: README (Decisions,
       "Choosing the Hub's git server"), AGENTS.md,
       `.github/copilot-instructions.md`, `docs/workflow.md`,
       `docs/kargo-promotion.md`, `docs/vind.md`, `test/README.md`. They say
@@ -52,3 +52,27 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
 ## Comments
 
 2026-12-23: Written from the grilling session that led to ADR 0002.
+
+2026-12-23 (agent): Local part done, on `main`, nothing pushed.
+
+- `87a4a49` on `wip` moved the 44 pins (`make set-gitops-rev REV=main`, the
+  two Warehouses); `8957946` retired `set-gitops-rev`, `squash-to-main` and
+  `tools/squash-to-main`, made the guard check `main` on every branch (no
+  more skip, no CI branch lookup), set `.lane` to `main` and updated the
+  docs. AGENTS.md and copilot-instructions now point at ADR 0002.
+- `9daeb1a` on `main`: the merge commit, parents `0dbf8ea` and `wip`, tree
+  `wip`'s. `git diff wip main` is empty, `origin/main` is its ancestor (the
+  push is a fast-forward), and `1402f13`, `05b634e`, `c6b5ce0` resolve.
+- The Hub reads `main`: `make gitea-push` from `main`, root re-pointed with
+  the patch, `make kargo-setup` (Warehouses `cluster` and `orders` on
+  `main`), every app Synced/Healthy, `make test` passes.
+- Static checks pass on `main`: unit tests, `lint`, `gator-verify`,
+  `policy-check`, `test-prom-rules`, `shared-pins`, `rehearsal` for
+  kind-helm, kind-olm, vind-helm and workload.
+- `gitea-push` printed "git@github.com: Permission denied" while listing
+  GitHub's `rendered`/`stage/*` to seed missing ones; the agent session has
+  no GitHub key. Gitea already had them, and the push to Gitea succeeded.
+
+Left for the human: `git push origin main` and green CI on it, then delete
+`wip` locally and on `origin`, set Ticket 04 to `done` and this Ticket to
+`done`. The open Lanes merge into `main` without a rebase.
