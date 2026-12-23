@@ -69,11 +69,12 @@ evidence short of the Baseline, never a substitute for it.
 `tools/render-env.sh <env> <dir>` only renders, one directory per Argo CD
 app with its sync options; the format is in the script's header.
 
-The unit tests include the tracked-branch guard. On `main` or `wip` (in
-CI, a PR's target branch), every tracked-branch pin must name that branch:
+The unit tests include the tracked-branch guard. On every branch, Lanes
+included, every tracked-branch pin must name `main`, the only long-lived
+branch ([ADR 0002](./adr/0002-one-branch-one-pipeline.md)):
 `revision:`/`targetRevision:` under `envs/`, its `app-root.tmpl.yaml` and
-the Kargo Warehouses' `branch:`. A raw `wip` → `main` merge fails it
-instead of re-pointing a Hub that tracks `main`. Any other branch skips it.
+the Kargo Warehouses' `branch:`. A pin naming another branch would re-point
+a Hub that syncs it.
 
 ## Bring up
 
@@ -149,14 +150,14 @@ make test          # the Baseline still holds
 ```
 
 On a Hub that reads GitHub (`make cluster-up GIT_SERVER=github`), push
-instead: `git push origin wip`. Argo CD then picks the commit up on its
+instead: `git push origin main`, which is also the Release. Argo CD then picks the commit up on its
 next poll rather than within seconds.
 
 **Done when:** the changed Applications are Synced at the new commit and
 `make test` passes.
 
 `gitea-push` pushes the current branch, whatever its name, as the Tracked
-branch (`wip`, named in `envs/`) through a temporary clone that rewrites the
+branch (`main`, named in `envs/`) through a temporary clone that rewrites the
 repo URLs under `envs/` to Gitea; your checkout and GitHub keep the GitHub
 URL. On first use it creates the repo, a push hook that tells Argo CD about
 each push, and seeds Gitea's `rendered` and `stage/*` branches from GitHub.
@@ -172,10 +173,8 @@ says so. `make cluster-up` and the Kargo demos push through `gitea-push`,
 so they are gated too.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
-To make every env follow another branch in git, `make set-gitops-rev
-REV=<branch>` rewrites the Tracked branch under `envs/`; it leaves the
-`rendered` branch, chart pins and the Workload Cluster's `stage/cluster-prod`
-alone.
+Every branch names `main` as the Tracked branch, so a Lane's branch or a
+merge never re-points the Hub.
 
 ## Switch git server
 
@@ -227,50 +226,24 @@ Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
 How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
 and [ADR 0001](./adr/0001-stage-propagation.md).
 
-## Release to main
+## Release
 
-**Purpose:** make `main` the latest `wip`, as one commit, without `main`
-ever naming `wip`.
-**Acts on:** local `main` only; the push is a separate, deliberate step.
-**Main checkout only:** no for the squash and its checks; yes for pointing
-a Hub at `main`.
-**Needs:** a clean working tree on `wip`, local `wip` and `main` branches.
+**Purpose:** publish what the Hub runs: `main` on GitHub.
+**Acts on:** GitHub's `main`, and with it CI and any Hub that reads GitHub.
+**Main checkout only:** yes, because it releases what the Main checkout's
+Hub has checked.
+**Needs:** a Hub on the commit to release (Change).
 
 ```sh
-make squash-to-main      # one commit on local main: wip's files, pins switched to main
-git switch main          # then the Static checks, the guard included
+make test               # the Baseline holds on the commit
 git push origin main
-git switch wip
 ```
 
-**Done when:** `git diff wip main` shows only tracked-branch pins, the
-Static checks pass on `main`, and `origin/main` is that commit.
+**Done when:** `origin/main` is that commit and CI is green on it.
 
-`make squash-to-main` (`tools/squash-to-main`) takes `wip`'s files with
-`git read-tree`, which cannot conflict, unlike `git merge --squash` against
-the previous squash. It runs `make set-gitops-rev REV=main`, switches the
-Kargo Warehouses' `branch:`, and commits only if nothing but those pins
-differs from `wip`. The commit names the `wip` commit it squashes. The
-script never pushes, and returns to the branch it started on.
-
-Two rules keep this working:
-
-- Nothing is committed to `main` but these squashes: the next squash
-  overwrites anything else. Fix on `wip`, then squash again.
-- `main` is never merged into `wip`.
-
-To validate `main` on a kept Hub, push it and re-point the root app; the
-root then keeps itself on `main`, because `main`'s `app-root.yaml` names it:
-
-```sh
-git switch main && make gitea-push && make kargo-setup
-kubectl --context kind-argocd-conductr-helm -n argocd patch application root \
-  --type merge -p '{"spec":{"source":{"targetRevision":"main"}}}'
-```
-
-Back: the same from `wip`, with `"targetRevision":"wip"`. A Hub that reads
-GitHub needs `git push origin main` instead of `make gitea-push`. A new Hub
-brought up from a `main` checkout tracks `main` from the start.
+`main` is the only long-lived branch
+([ADR 0002](./adr/0002-one-branch-one-pipeline.md)): there is no squash and
+no pin to rename. A Lane merges into `main` without a rebase.
 
 ## Tear down
 

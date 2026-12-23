@@ -7,9 +7,10 @@ workloads from this repo, on local clusters first.
 
 The promotion terms below (Stage, Gate, Freight, Promotion, Tracked branch,
 Release) follow [ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md).
-Until `promotion-gitops` Tickets 14 to 18 land, the tree still has what
-[ADR 0001](./docs/adr/0001-stage-propagation.md) describes: `wip`,
-`rendered`, `stage/cluster-test`.
+`main` is already the only long-lived branch; until `promotion-gitops`
+Tickets 16 to 18 land, the tree still has the pipelines
+[ADR 0001](./docs/adr/0001-stage-propagation.md) describes: `rendered`,
+`stage/cluster-test`.
 
 ### Clusters
 

@@ -1,4 +1,4 @@
-# Read by the lane command: Lanes are cut from wip and merged back into it.
-# wip is the long-lived working branch; main trails it. git-config syntax.
+# Read by the lane command: Lanes are cut from main and merged back into it.
+# main is the only long-lived branch (docs/adr/0002). git-config syntax.
 [lane]
-	base = wip
+	base = main

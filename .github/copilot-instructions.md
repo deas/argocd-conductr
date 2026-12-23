@@ -25,9 +25,9 @@ App-of-Apps chain: `root` (`envs/<env>/app-root.yaml`) → ApplicationSets
 (`infra-helm`, `infra-helm-local`, `infra-misc`) → components under
 `apps/infra`, plus `rendered-apps` → per-stage apps from the `rendered`
 branch. The whole hub, control plane and infra appsets, tracks a branch
-(currently `wip`; update with `make set-gitops-rev`). Kargo is a Trial
+(`main`, the only long-lived branch; docs/adr/0002-one-branch-one-pipeline.md). Kargo is a Trial
 and does not gate the hub (docs/kargo-promotion.md). Stages are never envs:
-Kargo promotes between them (docs/adr/0001-stage-propagation.md).
+Kargo promotes between them (docs/adr/0002-one-branch-one-pipeline.md).
 
 ## Layout
 
@@ -62,7 +62,7 @@ worktree has no cluster state).
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
-| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
+| Release | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 Tools are pinned in `.tool-versions` and installed via `mise`.

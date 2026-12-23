@@ -46,7 +46,7 @@ the first. There is no Gateway either (nothing gives it a LoadBalancer IP on
 vind): `envs/vind-helm` omits `envoy-gateway`, `gateway-api` and the Argo CD
 HTTPRoute. Everything else
 (monitoring, kargo, kyverno, …) is identical to `kind-helm`, pulled from
-the same `wip` overlays.
+the same overlays on `main`.
 
 Cilium *can* run on vind (Loft publishes a guide), but it is experimental with
 `kubeProxyReplacement` gotchas; the spike deliberately stays on flannel.

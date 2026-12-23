@@ -168,7 +168,7 @@ but no subscriptions.
 
 Stage propagation is hard. Folders, branches, repos, ... you name it. All those come with pros and cons and it ends up being a tradeoff. Apparently, it is so hard that a dedicated project [kargo](https://kargo.io) was born to solve it. Long story short:
 
-We started out mapping stages to folders (`envs/<env>`) on a single long lived branch. That no longer holds: an env now names a cluster class and bootstrap flavor, never a stage, and [kargo](https://kargo.io) moves changes between stages. We follow [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663): humans still edit a single long lived branch, stage overlays live in `apps/apps/<app>/stages/<stage>`, and Kargo writes promotion output to machine-owned branches only — per-app Rendered Configs on `rendered` (stages `test` → `prod`) and whole-env promotion to a second cluster on `stage/cluster-*`. It runs on the hub as a Trial. History, decision and direction: [ADR 0001](./docs/adr/0001-stage-propagation.md); mechanics: [`docs/kargo-promotion.md`](./docs/kargo-promotion.md).
+We started out mapping stages to folders (`envs/<env>`) on a single long lived branch. That no longer holds: an env now names a cluster class and bootstrap flavor, never a stage, and [kargo](https://kargo.io) moves changes between stages. We follow [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663): humans still edit a single long lived branch, stage overlays live in `apps/apps/<app>/stages/<stage>`, and Kargo writes promotion output to machine-owned branches only — per-app Rendered Configs on `rendered` (stages `test` → `prod`) and whole-env promotion to a second cluster on `stage/cluster-*`. It runs on the hub as a Trial. `main` is the only long-lived branch: there is no working branch to merge from, and a Release is `git push origin main` after the Baseline passed. History, decision and direction: [ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md), which supersedes [ADR 0001](./docs/adr/0001-stage-propagation.md); mechanics: [`docs/kargo-promotion.md`](./docs/kargo-promotion.md).
 
 We use single level environment staging with one cluster per environment (the per-app `orders` stages, two namespaces on the hub, are the one exception — see the ADR). We do not use names and namespaces in this context, and we don't even dare to do multi-tenancy in a single cluster (OLMv1 drops it). This should help with isolation, loose coupling, support the cattle model and keep things simpler. We want cluster scoped staging. Using another nested level introduces issues ("Matrjoschka Architecture").
 
@@ -358,6 +358,11 @@ make cluster-up GIT_SERVER=github        # GitHub
 make cluster-up GIT_SERVER=<repo URL>    # another server (push to it first, see below)
 ```
 
+Every branch names `main` as the branch the Hub tracks
+([ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md)). With
+`GIT_SERVER=github` the Hub reads GitHub's `main`, the last Release, not your
+checkout: a commit reaches it only through `git push origin main`.
+
 With Gitea, a commit reaches the Hub within seconds of `make gitea-push`,
 without a GitHub round trip. Argo CD deploys Gitea itself, so the Hub still
 boots from GitHub; `cluster-up` then waits for Gitea, pushes the current
@@ -374,7 +379,7 @@ make gitops-switch TO=github    # back to GitHub (TO=gitea to return)
 
 `make gitea-push` first runs the Sync Rehearsal of the committed HEAD and
 refuses to push when it fails (`REHEARSAL=skip` overrides). It then pushes the current branch as the branch the Hub tracks
-(`wip`, named in `envs/`), through a temporary clone in which every repo URL
+(`main`, named in `envs/`), through a temporary clone in which every repo URL
 under `envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
 checkout and GitHub keep the GitHub URL. On first use it creates the repo, a
 push hook that tells Argo CD about each push, and Gitea's `rendered` and

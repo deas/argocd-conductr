@@ -2,19 +2,19 @@ package test
 
 import (
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 )
 
-// The long-lived branches a cluster can track; Lanes inherit wip's pins.
-var longLivedBranches = map[string]bool{"main": true, "wip": true}
+// The one long-lived branch every cluster tracks (ADR 0002). Every branch,
+// Lanes included, carries its pins, so a merge never re-points a Hub.
+const trackedBranch = "main"
 
-// A tracked-branch pin: a revision or branch line whose value is a long-lived
-// branch, commented out or not (make set-gitops-rev moves both). Chart
-// versions, `rendered` and `stage/*` never match.
+// A tracked-branch pin: a revision or branch line naming main or the retired
+// wip, commented out or not. Chart versions, `rendered` and `stage/*` never
+// match.
 var branchPinLine = regexp.MustCompile(`(?m)^\s*(?:#\s*)?(?:-\s+)?(?:revision|targetRevision|branch):\s*"?(main|wip)"?\s*$`)
 
 // branchPin is one pin: where it is and the branch it names.
@@ -53,27 +53,8 @@ func pinsNotNaming(branch string, files map[string]string) []string {
 	return stray
 }
 
-// checkedBranch is the branch whose pins the content must carry: a PR's
-// target in CI, the pushed branch in CI, else the checkout's branch.
-func checkedBranch(getenv func(string) string, gitBranch func() (string, error)) (string, error) {
-	for _, name := range []string{"GITHUB_BASE_REF", "GITHUB_REF_NAME"} {
-		if value := getenv(name); value != "" {
-			return value, nil
-		}
-	}
-	return gitBranch()
-}
-
-func currentGitBranch() (string, error) {
-	out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output()
-	if err != nil {
-		return "", fmt.Errorf("git rev-parse: %w", err)
-	}
-	return strings.TrimSpace(string(out)), nil
-}
-
-// trackedBranchFiles reads the files that hold the pins `make set-gitops-rev`
-// moves (envs/**, its app-root template included) and the Kargo Warehouses.
+// trackedBranchFiles reads the files that hold the tracked-branch pins
+// (envs/**, its app-root template included) and the Kargo Warehouses.
 func trackedBranchFiles(root string) (map[string]string, error) {
 	paths, err := filepath.Glob(filepath.Join(root, "envs", "*", "*.yaml"))
 	if err != nil {

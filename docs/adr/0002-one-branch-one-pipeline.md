@@ -1,9 +1,9 @@
 # 0002 — One branch, one pipeline: clusters read `main` or an older `main`
 
 Status: accepted (2026-12-23). Supersedes
-[0001](./0001-stage-propagation.md). Not built yet: `promotion-gitops`
-Tickets 14 to 18 carry it out, and until they land the tree is what 0001
-describes.
+[0001](./0001-stage-propagation.md). Partly built: `main` is the only
+long-lived branch (`promotion-gitops` 14). Tickets 16 to 18 carry out the
+rest; until they land, the pipelines are what 0001 describes.
 
 ## Context: why 0001 was not simple enough
 

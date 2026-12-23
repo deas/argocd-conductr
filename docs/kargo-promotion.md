@@ -1,7 +1,8 @@
 # Kargo promotion
 
 How stage propagation works today. Why it works this way, how it got here
-and where it is heading: [ADR 0001](./adr/0001-stage-propagation.md).
+and where it is heading: [ADR 0001](./adr/0001-stage-propagation.md), and
+[ADR 0002](./adr/0002-one-branch-one-pipeline.md), which supersedes it.
 
 Two working promotion pipelines, both defined in
 `assets/kargo/manifest-kargo.yaml` (project `kargo-default`):
@@ -19,7 +20,7 @@ following the **Rendered Configs** pattern on a single long-lived branch.
 
 ## What is promoted
 
-A git commit on `wip` touching `apps/apps/orders/**`. The Kargo `Warehouse`
+A git commit on `main` touching `apps/apps/orders/**`. The Kargo `Warehouse`
 (project `kargo-default`) subscribes to the repo with those `includePaths` and
 turns each qualifying commit into **Freight** — the unit of promotion. We
 promote versions of the app's config sources, not images.
@@ -34,7 +35,7 @@ express variance on both axes; human-edited branches never encode deployment
 state. The only extra long-lived branch is `rendered` — machine-owned output,
 never merged, regenerable — and even there stages are folders:
 
-| | `wip` (sources) | `rendered` (hydrated output) |
+| | `main` (sources) | `rendered` (hydrated output) |
 |---|---|---|
 | Written by | humans | only Kargo promotions |
 | Contains | kustomize base + per-stage overlays (`apps/apps/orders/stages/<stage>`) | flat YAML under `rendered/apps/orders/<stage>/` |
@@ -146,17 +147,17 @@ matching the shard controller's name, and from which stage branch
 
 ### What is promoted
 
-Any `wip` commit touching `apps/**` becomes Freight of the `cluster`
+Any `main` commit touching `apps/**` becomes Freight of the `cluster`
 Warehouse. Unlike pipeline 1 there is no hydration: each stage branch
 (`stage/cluster-test`, `stage/cluster-prod`) carries a machine-owned **copy
 of the `apps/` tree** at the promoted commit, and Argo CD keeps rendering
-helm/kustomize from it exactly as it would from `wip`. Promotion is a plain
+helm/kustomize from it exactly as it would from `main`. Promotion is a plain
 copy (git-clone → git-clear → copy → commit → push → argocd-update).
 
 ### Who reads what
 
 - **Hub infra appsets** (`infra-helm`, `infra-misc`, `infra-helm-local`)
-  read `wip`, except `reflector`, which reads `stage/cluster-test`
+  read `main`, except `reflector`, which reads `stage/cluster-test`
   (*Gate narrowed* below).
 - **Workload-cluster apps** (`envs/workload/`, plain Applications — a
   deliberately slim subset: `orders`) are synced by the
@@ -165,8 +166,8 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
   pipeline 1's `orders-prod` on the hub.
 - **The control plane is deliberately NOT promoted**: `envs/**` (root apps,
   appsets, `app-argo-cd`, the kargo shard) and the cilium bootstrap keep
-  tracking `wip` on *both* clusters. Never gate the machinery that applies
-  promotions — in particular the shard controller tracks `wip` (values
+  tracking `main` on *both* clusters. Never gate the machinery that applies
+  promotions — in particular the shard controller tracks `main` (values
   inline in `envs/workload/app-kargo-shard.yaml`) so a broken promotion can
   never take down the thing that would promote the fix.
 
@@ -175,7 +176,7 @@ copy (git-clone → git-clear → copy → commit → push → argocd-update).
 Kargo is still a Trial, and the hub has to come up clean without it
 (no PAT, no `make kargo-setup`). So only one small hub app is gated:
 `reflector` reads `stage/cluster-test` (kind-helm and kind-olm; vind reads
-`wip`), every other hub app tracks `wip`, and the `cluster-test` stage's
+`main`), every other hub app tracks `main`, and the `cluster-test` stage's
 `argocd-update` step waits for `reflector` alone. A broken promotion can
 only hurt `reflector`. The branch exists before any promotion: GitHub keeps
 it, and a hub on Gitea gets it copied from GitHub on its first push.
@@ -233,7 +234,7 @@ make kargo-cluster-demo
 ```
 
 `tools/kargo-cluster-demo.sh` bumps `APP_VERSION` in the orders base (the
-same knob as pipeline 1 — both warehouses watch `wip`, so the bump feeds both
+same knob as pipeline 1 — both warehouses watch `main`, so the bump feeds both
 pipelines; they are independent), waits for `cluster` Freight, auto-promotion
 into `cluster-test`, verification (the hub's gated app, `reflector`, healthy
 at the new revision), then creates the `cluster-prod`
@@ -249,5 +250,6 @@ Notes:
   webhook stamps the Stage's shard label onto them.
 - A no-op promotion (apps/ tree unchanged on the branch) makes `git-commit`
   return `Skipped` — same caveat as pipeline 1.
-- Next step once stable: switch the source branch `wip` → `main` (Warehouse
-  subscriptions + the pinned control-plane refs + tf).
+- The source branch is `main`, the only long-lived branch (ADR 0002,
+  `promotion-gitops` 14). One pipeline with Gates replaces both pipelines
+  in Tickets 16 and 17.
