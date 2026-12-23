@@ -1,6 +1,6 @@
 # 16 — Retire the per-app pipeline: `orders` is one app on one overlay
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 14
 
 Main checkout only to prove (the Hub and the Workload Cluster).
