@@ -1,8 +1,9 @@
 # 0001 — Stage propagation: Kargo promotes, folders no longer map stages
 
-Status: accepted (2026-07-11), recorded 2026-12-21. Kargo itself is still an
-Trial (`promotion-gitops` 01), so parts of this may change; see
-*Direction*.
+Status: superseded by [0002](./0002-one-branch-one-pipeline.md) on
+2026-12-23. Accepted 2026-07-11, recorded 2026-12-21. It still describes the
+tree until `promotion-gitops` Tickets 14 to 18 land, and stays as the
+history of how we got here.
 
 ## Context: how we got here
 

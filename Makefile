@@ -215,16 +215,6 @@ gator-verify: target ## Gator verify kind-olm's Gatekeeper templates and constra
 
 ##@ GitOps repo settings
 
-.PHONY: squash-to-main
-squash-to-main: ## Make local main one commit holding wip's files, tracked-branch pins switched to main (never pushes)
-	tools/squash-to-main
-
-.PHONY: set-gitops-rev
-set-gitops-rev: ## Move every env off the tracked branch to REV (default: current branch); other pins stay
-	if [ -n "$(REV)" ] ; then rev=$(REV); else rev=$$(git rev-parse --abbrev-ref HEAD); fi ; \
-	old=$$(yq '.spec.source.targetRevision' envs/kind-helm/app-root.yaml) ; \
-	find envs -iname "*.yaml" -exec sed -i "s#\(evision: \)\"\?$${old}\"\?\$$#\1$${rev}#" {} +
-
 .PHONY: set-gitops-repo
 set-gitops-repo: ## Set gitops repo to NEW_URL
 	if [ -z "$(NEW_URL)" ] ; then echo "NEW_URL must not be empty"; exit 1; fi

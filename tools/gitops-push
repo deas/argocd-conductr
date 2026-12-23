@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Push the current branch to another git server the Hub reads from, as the
-# branch the Hub tracks (named in envs/, e.g. wip), with the repo URLs in
+# branch the Hub tracks (named in envs/: main), with the repo URLs in
 # envs/* rewritten to REPO_URL (the URL Argo CD uses). The
 # rewrite is committed in a temporary clone and force pushed, so it exists
 # only on that server: the checkout and GitHub keep their URLs.

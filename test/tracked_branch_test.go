@@ -1,26 +1,18 @@
 package test
 
 import (
-	"errors"
-	"os"
-
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
 var _ = Describe("Tracked-branch pins", Label("unit"), func() {
-	It("name the branch being checked, on main and wip", func() {
-		branch, err := checkedBranch(os.Getenv, currentGitBranch)
-		Expect(err).NotTo(HaveOccurred())
-		if !longLivedBranches[branch] {
-			Skip("branch " + branch + " is not main or wip: it carries wip's pins on purpose")
-		}
+	It("name main, on every branch", func() {
 		files, err := trackedBranchFiles("..")
 		Expect(err).NotTo(HaveOccurred())
 
-		Expect(pinsNotNaming(branch, files)).To(BeEmpty(),
-			"on %s these pins name the other branch: a Hub tracking %s would re-point itself (make set-gitops-rev REV=%s)",
-			branch, branch, branch)
+		Expect(pinsNotNaming(trackedBranch, files)).To(BeEmpty(),
+			"these pins name another branch than %s: a Hub tracking %s would re-point itself (ADR 0002)",
+			trackedBranch, trackedBranch)
 	})
 })
 
@@ -59,30 +51,5 @@ var _ = Describe("Branch pins in a file", Label("unit"), func() {
 			"envs/a.yaml:4 names main",
 			"envs/b.yaml:1 names main",
 		}))
-	})
-})
-
-var _ = Describe("The checked branch", Label("unit"), func() {
-	gitOn := func(branch string) func() (string, error) {
-		return func() (string, error) { return branch, nil }
-	}
-	envOf := func(vars map[string]string) func(string) string {
-		return func(name string) string { return vars[name] }
-	}
-
-	DescribeTable("comes from CI first, then the checkout",
-		func(vars map[string]string, expected string) {
-			Expect(checkedBranch(envOf(vars), gitOn("wip"))).To(Equal(expected))
-		},
-		Entry("a PR is checked against its target",
-			map[string]string{"GITHUB_BASE_REF": "main", "GITHUB_REF_NAME": "42/merge"}, "main"),
-		Entry("a push is checked against its branch",
-			map[string]string{"GITHUB_BASE_REF": "", "GITHUB_REF_NAME": "main"}, "main"),
-		Entry("locally, the checkout's branch", map[string]string{}, "wip"),
-	)
-
-	It("fails when git cannot tell", func() {
-		_, err := checkedBranch(envOf(nil), func() (string, error) { return "", errors.New("no repo") })
-		Expect(err).To(HaveOccurred())
 	})
 })

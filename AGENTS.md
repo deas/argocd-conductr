@@ -78,7 +78,7 @@ bootstrap.
 - `test/` — Go/Ginkgo tests: the Hub's Baseline check against the live
   cluster, plus unit tests (label `unit`) that need none; `test/README.md` says what belongs there.
 - Rendered Configs live only on the machine-owned `rendered` branch, never
-  on `wip`.
+  on `main`.
 
 ## App-of-Apps chain
 
@@ -106,18 +106,19 @@ cert-manager, grafana-operator). Both flavors' ApplicationSets reuse the shared
 `envs/kind` per-component class overlays.
 
 The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
-appsets — tracks a branch directly (currently `wip`; update across `envs`
-with `make set-gitops-rev`), by default on the hub's in-cluster Gitea: a push
+appsets — tracks `main`, the only long-lived branch
+(`docs/adr/0002-one-branch-one-pipeline.md`), by default on the hub's in-cluster Gitea: a push
 to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
 Hub's git server"). Kargo is a Trial, so it gates one hub app
-only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. `make set-gitops-rev`
-moves only the tracked branch: `rendered`, chart pins and the Workload
-Cluster's `stage/cluster-prod` stay. Makefile variables: `ARGO_HELM_ENV`
+only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. Every branch, Lanes included,
+names `main` in its pins (a unit test checks), so merging one never
+re-points the Hub. Makefile variables: `ARGO_HELM_ENV`
 (default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)
 the shared class overlay.
 
-Stage propagation is essential: read `docs/adr/0001-stage-propagation.md`
-before touching `envs/`, `stages/`, the `rendered`/`stage/*` branches or
+Stage propagation is essential: read `docs/adr/0002-one-branch-one-pipeline.md`
+(it supersedes 0001; until `promotion-gitops` 16 to 18 land, the pipelines
+are still 0001's) before touching `envs/`, `stages/`, the `rendered`/`stage/*` branches or
 Kargo. Never add stage-named env folders.
 
 Promotion uses **Kargo** (docs/kargo-promotion.md): per-app Rendered Configs
@@ -160,7 +161,7 @@ is done); `make` lists every target.
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-demo` / `make kargo-cluster-demo` (they push to the tracked branch) | yes |
-| Release to main | `make squash-to-main` → checks → `git push origin main` (never commit to `main` otherwise) | no |
+| Release | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 When you add, rename or remove a target a loop uses, update
@@ -241,9 +242,9 @@ keeps the main checkout and merges what a Lane hands back. Several agents
 can work here at once, each in its own Lane on branch `feature-<lane>`.
 This repo's specifics:
 
-- **Base `wip`.** `.lane` names it: Lanes are cut from `wip`, the
-  long-lived working branch, and count as merged once in `wip`. `main`
-  trails it.
+- **Base `main`.** `.lane` names it: Lanes are cut from `main`, the only
+  long-lived branch (ADR 0002), and count as merged once in `main`. They
+  merge without a rebase.
 - **Single-runtime.** The clusters belong to the Main checkout. Their
   OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the local
   `tf/terraform.tfvars` are gitignored and stay there, and the kind cluster

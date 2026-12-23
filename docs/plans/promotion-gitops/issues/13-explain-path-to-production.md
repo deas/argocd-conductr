@@ -41,3 +41,12 @@ linked from "How it works", that explains:
 Docs only. It must match what the code does; check each claim against the
 `workload` env, `tf/workload.tfvars`, `assets/kargo/manifest-kargo.yaml` and
 `tools/squash-to-main`.
+
+## Comments
+
+2026-12-23: ADR 0002 changes the path this would explain: commit on `main`,
+the Hub verifies, a promotion moves `stage/cluster-prod`, the production
+cluster reads only that branch; the Release is `git push origin main`.
+`tools/squash-to-main` goes with Ticket 14. Write this after Ticket 17, and
+say that a real production cluster needs a long-lived Hub that reads GitHub
+(ADR 0002, Direction).

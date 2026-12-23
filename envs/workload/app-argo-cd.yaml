@@ -2,7 +2,7 @@
 # it once (tf/workload.tfvars), then this app takes over - the same
 # chart/values as the hub's envs/kind-helm/app-argo-cd.yaml, minus components
 # a single-purpose control plane doesn't need (inline overlay below).
-# Control plane: tracks wip, never promoted.
+# Control plane: tracks main, never promoted.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

@@ -1,0 +1,54 @@
+# 14 — `main` is the only long-lived branch
+
+Status: claimed @claude
+Blocked by: none
+
+Main checkout only: it moves the Hub from `wip` to `main`.
+
+**Why:** ADR 0002, decisions 1, 2 and the retirement of `wip`. The branch a
+cluster reads is written into git, so every release squashed `wip` onto
+`main` and renamed about 43 pins in one commit. `make gitea-push` already
+pushes the checked-out branch as the Tracked Branch, so the name never had
+to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
+(`0dbf8ea`, the squash of `wip@a2b8157`).
+
+**What:**
+
+- [ ] `wip` names `main`: one last commit on `wip` moves the pins
+      (`make set-gitops-rev REV=main`, the Warehouses' `branch:` in
+      `assets/kargo/manifest-kargo.yaml`).
+- [ ] `main`'s head is one merge commit with two parents, the old `main`
+      and `wip`, and `wip`'s tree: `git diff wip main` is empty, and
+      `git push origin main` is a fast-forward. For example
+      `git merge --ff-only $(git commit-tree wip^{tree} -p main -p wip -m …)`
+      on `main`. No history is rewritten; the dead kubeconfig in `c6b5ce0`
+      stays, accepted (Ticket 04).
+- [ ] The commits ADR 0001 cites (`1402f13`, `05b634e`, `c6b5ce0`, …)
+      resolve from `main`.
+- [ ] The Hub reads `main`: `make gitea-push` from `main`, the root app
+      re-pointed (the patch `docs/workflow.md` gives today, or a rebuild),
+      `make kargo-setup`, then `make test` passes.
+- [ ] Gone: `make set-gitops-rev`, `make squash-to-main`,
+      `tools/squash-to-main`, the "Release to main" loop and its two rules.
+      `docs/workflow.md` gets the Release in their place: `make test`, then
+      `git push origin main`.
+- [ ] The guard (`test/tracked_branch*.go`, Ticket 09) checks on every
+      branch, Lanes included, that the pins name `main`. `rendered` and
+      `stage/*` stay out of its scope until Tickets 16 and 17.
+- [ ] `.lane` has base `main`; AGENTS.md's Lanes section says so. The open
+      Lanes (`feature-ci-rehearsal`, `feature-nightly-rebuild`) merge into
+      `main` without a rebase: their history is part of `main`'s.
+- [ ] Docs name no working branch and point at ADR 0002: README (Decisions,
+      "Choosing the Hub's git server"), AGENTS.md,
+      `.github/copilot-instructions.md`, `docs/workflow.md`,
+      `docs/kargo-promotion.md`, `docs/vind.md`, `test/README.md`. They say
+      what `GIT_SERVER=github` now means: GitHub's `main`, not the checkout.
+- [ ] Static checks pass on `main`; CI is green on the pushed `main`.
+- [ ] After the push, and only when the human says so: `wip` deleted
+      locally and on `origin`. The local `backup/wip-before-reword` is the
+      human's to keep or delete.
+- [ ] Ticket 04 set to `done`; Ticket 10 is the human's to set `wontfix`.
+
+## Comments
+
+2026-12-23: Written from the grilling session that led to ADR 0002.

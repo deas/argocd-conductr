@@ -5,7 +5,7 @@
 # resources with shard `workload` (the cluster-prod Stage). Its
 # argocd-update step and Stage health checks resolve against this cluster's
 # own Argo CD.
-# Control plane: tracks wip (chart values inline), never promoted - unlike
+# Control plane: tracks main (chart values inline), never promoted - unlike
 # the hub's gated kargo app, the shard must survive a broken promotion.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
