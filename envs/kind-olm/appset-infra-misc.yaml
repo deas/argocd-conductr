@@ -14,23 +14,23 @@ spec:
               elements:
                 # - appName: olm
                 - appName: private
-                  revision: wip
+                  revision: main
                 - appName: gatekeeper-library
-                  revision: wip
+                  revision: main
                 # No ocm-policy-framework: its propagator needs the OCM hub's APIs
                 # (ManagedCluster, ...), which only a ClusterManager brings (multi-cluster-ocm 04)
                 # Gated: Kargo's cluster-test stage promotes it (docs/kargo-promotion.md)
                 - appName: reflector
                   revision: stage/cluster-test
                 - appName: openshift-config
-                  revision: wip
+                  revision: main
                 # The CRDs (OpenTofu applies them first, for cilium) and the
                 # Hub's Gateway
                 - appName: gateway-api
-                  revision: wip
+                  revision: main
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
-              revision: wip
+              revision: main
               directories:
                 - path: "apps/infra/{{ .appName }}/envs/kind"
               # apps/*envs/kind
@@ -52,7 +52,7 @@ spec:
       # Source of the application manifests
       source:
         # repoURL: https://github.com/deas/argocd-conductr.git
-        # targetRevision: wip
+        # targetRevision: main
         # path: "{{.path.path}}"
         repoURL: https://github.com/deas/argocd-conductr.git
         targetRevision: "{{ .revision }}"

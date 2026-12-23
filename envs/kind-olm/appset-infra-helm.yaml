@@ -85,7 +85,7 @@ spec:
                 - appName: csr-approver
                   namespace: kube-system
                   repoURL: https://github.com/deas/csr-approver.git
-                  targetRevision: wip
+                  targetRevision: main
                   chartPath: charts/csr-approver
                 # For velero snapshots on kind
                 #- appName: snapshot-controller
@@ -107,7 +107,7 @@ spec:
                 #  targetRevision: "9.0.*"
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
-              revision: wip
+              revision: main
               directories:
                 - path: "apps/infra/{{ .appName }}/envs/kind"
   #    source:
@@ -146,7 +146,7 @@ spec:
       # Source of the application manifests
       sources:
         # repoURL: https://github.com/deas/argocd-conductr.git
-        # targetRevision: wip
+        # targetRevision: main
         # path: "{{.path.path}}"
         - repoURL: "{{ .repoURL }}"
           path: '{{ index . "chartPath" | default "" }}'
@@ -163,7 +163,7 @@ spec:
             # cluster apart (overrides the files above)
             values: '{{ index . "helmValues" | default "" }}'
         - repoURL: https://github.com/deas/argocd-conductr.git
-          targetRevision: wip
+          targetRevision: main
           ref: values
       # Destination cluster and namespace to deploy the application
       destination:

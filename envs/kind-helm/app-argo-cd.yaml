@@ -30,7 +30,7 @@ spec:
       targetRevision: 10.20.12
     - ref: values
       repoURL: https://github.com/deas/argocd-conductr.git
-      targetRevision: wip
+      targetRevision: main
   syncPolicy:
     automated:
       prune: true

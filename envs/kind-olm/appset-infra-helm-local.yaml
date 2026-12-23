@@ -15,27 +15,27 @@ spec:
                 - appName: operators
                   namespace: openshift-operators
                   repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
+                  targetRevision: main
                   chartPath: "apps/infra/operators"
                 # OCM's empty state (multi-cluster-ocm 04): installed, nothing joined
                 - appName: registration-operator-hub
                   namespace: open-cluster-management
                   repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
+                  targetRevision: main
                   chartPath: "apps/infra/registration-operator-hub"
                 - appName: submariner-operator
                   namespace: submariner-operator
                   repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
+                  targetRevision: main
                   chartPath: "apps/infra/submariner-operator"
                 - appName: openshift-user-workload-monitoring
                   namespace: openshift-user-workload-monitoring
                   repoURL: https://github.com/deas/argocd-conductr.git
-                  targetRevision: wip
+                  targetRevision: main
                   chartPath: "apps/infra/openshift-user-workload-monitoring"
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
-              revision: wip
+              revision: main
               directories:
                 - path: "apps/infra/{{ .appName }}/envs/kind"
               # apps/*envs/kind
@@ -63,7 +63,7 @@ spec:
 
       source:
         repoURL: "{{ .repoURL }}"
-        targetRevision: wip
+        targetRevision: main
         chart: ""
         path: "{{ .chartPath }}"
         helm:

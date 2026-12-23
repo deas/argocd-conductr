@@ -82,7 +82,7 @@ spec:
                 #  targetRevision: "9.0.*"
           - git:
               repoURL: https://github.com/deas/argocd-conductr.git
-              revision: wip
+              revision: main
               directories:
                 # both kind flavors share the `kind` class overlays - it is
                 # the same kind cluster class, only bootstrapped without OLM
@@ -119,7 +119,7 @@ spec:
             # cluster apart (overrides the files above)
             values: '{{ index . "helmValues" | default "" }}'
         - repoURL: https://github.com/deas/argocd-conductr.git
-          targetRevision: wip
+          targetRevision: main
           ref: values
       # Destination cluster and namespace to deploy the application
       destination:

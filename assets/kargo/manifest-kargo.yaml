@@ -45,7 +45,7 @@ spec:
   subscriptions:
     - git:
         repoURL: https://github.com/deas/argocd-conductr.git
-        branch: wip
+        branch: main
         commitSelectionStrategy: NewestFromBranch
         includePaths:
           - apps/apps/orders
@@ -146,7 +146,7 @@ spec:
   subscriptions:
     - git:
         repoURL: https://github.com/deas/argocd-conductr.git
-        branch: wip
+        branch: main
         commitSelectionStrategy: NewestFromBranch
         # Everything the workload appsets read lives under apps/. The control
         # plane (envs/, root, argo-cd, the appsets themselves) is deliberately
