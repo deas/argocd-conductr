@@ -22,7 +22,7 @@ the places it does not reach:
 - The Warehouse `branch:` subscriptions in `assets/kargo/manifest-kargo.yaml`.
 
 On `main` and `wip`, every one of them must name that branch. Other
-branches, including Lanes (`feature-*`), skip the check: they inherit `wip`'s
+branches, including worktrees (`feature-*`), skip the check: they inherit `wip`'s
 pins on purpose.
 
 Shape: a cluster-free unit test (label `unit`) in `test/`, so CI's existing

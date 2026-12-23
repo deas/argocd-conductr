@@ -56,7 +56,7 @@ Hub built in GitHub Actions (`ci-testing` Ticket 01).
 23. As a maintainer taking a component off the Hub, I want the check to need no change, so that scope decisions stay one-line appset edits.
 24. As a maintainer reviewing a change, I want a passing Baseline check to be the evidence "the Hub still comes up clean", so that I stop relying on screenshots and pasted snapshots.
 25. As an agent working in the Main checkout, I want to run the Baseline check after a rebuild and get a pass/fail with reasons, so that I can verify my own changes against the real Hub.
-26. As an agent working in a Lane, I want it to stay clear that `make test` needs the Main checkout's live cluster, so that I never run it from a Lane.
+26. As an agent working in a worktree, I want it to stay clear that `make test` needs the Main checkout's live cluster, so that I never run it from a worktree.
 27. As a future CI job (`ci-testing` Ticket 01), I want the check to need nothing but a kubeconfig and the Go toolchain, so that a Hub built on a runner can be verified with the same command.
 28. As a reader of `CONTEXT.md`, I want the executable check to match the glossary's definition of Baseline word for word, so that the definition and the test cannot drift apart.
 29. As a platform engineer, I want the check to work for the Hub only, so that `kind-olm` and OpenShift (Target Platforms without a Baseline) are not held to it by accident.
@@ -75,7 +75,7 @@ Hub built in GitHub Actions (`ci-testing` Ticket 01).
 - **Vacuous-truth guards:** zero Applications fails, and no reachable Prometheus fails, so neither can read as "all good".
 - **Read-only:** the suite only uses get/list calls and the service-proxy GET. It never annotates, refreshes or syncs Applications.
 - **Hub only:** the check asserts the Hub's Baseline. It does not try to detect the flavor. Running it against a `kind-olm` or OpenShift cluster is simply not supported (documented, not enforced).
-- **`make test` keeps its contract:** needs a live cluster from the Main checkout, and is on the never-from-a-Lane list in AGENTS.md. Its description in AGENTS.md and README changes to say it is the Baseline check.
+- **`make test` keeps its contract:** needs a live cluster from the Main checkout, and is on the never-from-a-worktree list in AGENTS.md. Its description in AGENTS.md and README changes to say it is the Baseline check.
 - **Glossary stays the source of truth:** the spec's name and failure messages use the `CONTEXT.md` terms (Baseline, Hub, Core Component). If the Baseline's definition changes, `CONTEXT.md` and this check change together.
 
 ## Testing Decisions

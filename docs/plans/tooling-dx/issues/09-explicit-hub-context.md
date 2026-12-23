@@ -39,7 +39,7 @@ Acceptance criteria:
 - [x] `make cluster-down CLUSTER=…` leaves no context for the deleted
       cluster.
 - [x] `docs/workflow.md` says which context each loop uses.
-- [x] Static checks pass. The live check is for the Main checkout, not a Lane.
+- [x] Static checks pass. The live check is for the Main checkout, not a worktree.
 
 Notes (2026-12-21): `HUB_CONTEXT` (default `kind-$(HUB_CLUSTER)`) is exported
 by the Makefile and used by the Kargo scripts, `tools/argocd.sh`, the

@@ -4,7 +4,7 @@ Status: done
 Blocked by: 02, 03
 
 Spec: [baseline-check](../spec.md). Needs the Main checkout's live Hub
-(rebuilds it) — not a Lane task.
+(rebuilds it) — not a worktree task.
 
 ## What to build
 
@@ -14,7 +14,7 @@ check. Then break the Baseline on purpose through git (e.g. an appset
 element pinned to a chart version that doesn't exist), confirm the named
 failure, and revert. Update the `make test` description in AGENTS.md and
 README: it is the Hub's Baseline check, needs the Main checkout's live
-cluster, and never runs from a Lane. Resolve `ci-testing` Ticket 02.
+cluster, and never runs from a worktree. Resolve `ci-testing` Ticket 02.
 
 ## Acceptance criteria
 

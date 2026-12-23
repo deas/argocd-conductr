@@ -95,7 +95,7 @@ why they may stay).
 2026-12-22 — `tools/validate.sh` is now `tools/render-env.sh`, which only
 renders (sync-rehearsal 03); the render directory is unchanged.
 
-2026-12-22 — Built in a Lane. Kyverno chart 3.10.0 (v1.20.0, current, the
+2026-12-22 — Built in a worktree. Kyverno chart 3.10.0 (v1.20.0, current, the
 sibling's pin) replaces `gatekeeper` in the kind-helm and vind-helm
 `infra-helm` appsets, and `kyverno-policies` replaces `gatekeeper-library`
 in their `infra-misc`; kind-olm is unchanged. Both are marked Trials.

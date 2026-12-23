@@ -40,7 +40,7 @@ The scenario has not changed: one team manages every cluster from this repo.
    Unreleased work reaches a cluster only through the Hub's Gitea
    (`make gitea-push`), which receives the checked-out branch as `main`.
 2. **`main` is the only long-lived branch.** Work happens on `main` or on
-   short-lived branches and Lanes cut from it. The **Release** is
+   short-lived branches (worktrees included) cut from it. The **Release** is
    `git push origin main`, an ordinary fast-forward, after `make test`
    passed on the Hub. There is no squash and no second human branch.
 3. **Kargo promotes, in one pipeline, whole clusters.** The per-app

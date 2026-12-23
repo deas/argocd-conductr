@@ -11,7 +11,7 @@ Improve unit / integration test coverage — first: an executable Baseline check
 `test/` that asserts, against a live Hub, every Argo CD Application is
 Synced + Healthy and no Prometheus alert fires except `Watchdog`; run with
 `make test` after `make cluster-up`. Replaces the manual snapshots. Needs a
-live cluster, so not a Lane task.
+live cluster, so not a worktree task.
 
 2026-12-20 — Specced as the `baseline-check` Plan
 ([spec](../../baseline-check/spec.md), ready-for-agent). This Ticket is resolved

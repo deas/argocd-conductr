@@ -9,7 +9,7 @@ import (
 )
 
 // The one long-lived branch every cluster tracks (ADR 0002). Every branch,
-// Lanes included, carries its pins, so a merge never re-points a Hub.
+// worktrees included, carries its pins, so a merge never re-points a Hub.
 const trackedBranch = "main"
 
 // A tracked-branch pin: a revision or branch line naming main or the retired

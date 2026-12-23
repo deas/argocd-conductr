@@ -6,7 +6,7 @@ Blocked by: none
 **What to build:** no file in git names the branch a cluster tracks.
 Bootstrap chooses it once, and everything below the root app inherits it. A
 `wip` → `main` merge then carries no branch names, and the same commit
-runs unchanged on a `main` Hub, a `wip` Hub or a Lane's branch pushed to
+runs unchanged on a `main` Hub, a `wip` Hub or a worktree's branch pushed to
 Gitea. This makes ticket 04 a one-time flip rather than a merge ritual.
 
 Today the branch is literal in about 25 `revision:`/`targetRevision:` lines

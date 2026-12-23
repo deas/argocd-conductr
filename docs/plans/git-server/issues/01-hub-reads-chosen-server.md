@@ -25,7 +25,7 @@ the checkout reaches the Hub by pushing to that server, without GitHub. See
 - [x] Switching back to GitHub restores the GitHub URLs everywhere.
 - [x] `make test` passes on the Hub while it reads from Gitea.
 - [x] The README documents the choice and the loop; AGENTS.md lists the
-      new targets (and which a Lane must not run).
+      new targets (and which a worktree must not run).
 
 ## Comments
 

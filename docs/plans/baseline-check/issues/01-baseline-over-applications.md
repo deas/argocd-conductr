@@ -4,7 +4,7 @@ Status: done
 Blocked by: none
 
 Spec: [baseline-check](../spec.md). Needs the Main checkout's live Hub — not a
-Lane task.
+Worktree task.
 
 ## What to build
 

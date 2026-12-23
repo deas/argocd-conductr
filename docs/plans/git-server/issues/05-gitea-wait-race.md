@@ -30,7 +30,7 @@ Acceptance criteria:
       kind-olm path (`HUB_CLUSTER=argocd-conductr`, `cluster-olm-up`) works the same way.
 - [x] Live, on the Main checkout: a cold `make cluster-down && make cluster-up`
       finishes with the root app reading Gitea, and `make test` passes.
-      This step is for a human or the Main checkout, not a Lane.
+      This step is for a human or the Main checkout, not a worktree.
 - [x] A timeout still fails with a clear message, and not after more than 10 minutes.
 
 Done on 2026-12-21 (static part): `wait` no longer reads the Application's

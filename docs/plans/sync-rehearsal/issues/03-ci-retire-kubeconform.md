@@ -3,7 +3,7 @@
 Status: done — CI not yet seen passing (needs a push)
 Blocked by: 02
 
-Spec: [sync-rehearsal](../spec.md). Lane-safe.
+Spec: [sync-rehearsal](../spec.md). Worktree-safe.
 
 **What to build:** CI runs the Sync Rehearsal for kind-helm, kind-olm,
 vind-helm and workload in place of kubeconform, in one change so no gap
@@ -14,7 +14,7 @@ opens.
       gone from `validate.sh` and `.tool-versions`; `validate.sh` only
       renders (renamed if that reads better, with every caller and doc
       updated).
-- [x] `docs/workflow.md` (Static checks), AGENTS.md (what a Lane runs) and
+- [x] `docs/workflow.md` (Static checks), AGENTS.md (what a worktree runs) and
       README name the Rehearsal instead of kubeconform, in the same commit.
 - [ ] CI passes on the change.
 

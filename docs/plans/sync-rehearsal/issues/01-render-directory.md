@@ -3,7 +3,7 @@
 Status: done
 Blocked by: none
 
-Spec: [sync-rehearsal](../spec.md). Lane-safe.
+Spec: [sync-rehearsal](../spec.md). Worktree-safe.
 
 **What to build:** `tools/validate.sh` can leave what it renders in a
 directory the caller names: one render per Argo CD app, beside that app's

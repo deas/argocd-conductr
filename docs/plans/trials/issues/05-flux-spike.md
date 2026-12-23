@@ -29,4 +29,4 @@ Everything else is mechanical.
 
 ## Comments
 
-2026-12-20 — Triaged; needs a running cluster, so a human runs it (not a Lane).
+2026-12-20 — Triaged; needs a running cluster, so a human runs it (not a worktree).

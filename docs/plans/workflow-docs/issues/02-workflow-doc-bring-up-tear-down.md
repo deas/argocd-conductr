@@ -19,7 +19,7 @@ Argo CD port, `make -n`) moves into Bring up. The glossary terms Main
 checkout, Tracked branch, Git server and Change loop landed with the Plan.
 
 - [x] Both loops follow the spec's shape and use the glossary's terms;
-      neither says "Lane".
+      neither names the maintainer's worktree tooling.
 - [x] The README quickstart links to the doc; nothing it dropped is lost.
 - [x] The drift guard (01) passes.
 

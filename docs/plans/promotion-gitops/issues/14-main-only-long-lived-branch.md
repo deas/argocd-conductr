@@ -33,10 +33,10 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
       `docs/workflow.md` gets the Release in their place: `make test`, then
       `git push origin main`.
 - [x] The guard (`test/tracked_branch*.go`, Ticket 09) checks on every
-      branch, Lanes included, that the pins name `main`. `rendered` and
+      branch, worktrees included, that the pins name `main`. `rendered` and
       `stage/*` stay out of its scope until Tickets 16 and 17.
-- [x] `.lane` has base `main`; AGENTS.md's Lanes section says so. The open
-      Lanes (`feature-ci-rehearsal`, `feature-nightly-rebuild`) merge into
+- [x] Worktrees are cut from `main`; AGENTS.md says so. The open
+      worktrees (`feature-ci-rehearsal`, `feature-nightly-rebuild`) merge into
       `main` without a rebase: their history is part of `main`'s.
 - [x] Docs name no working branch and point at ADR 0002: README (Decisions,
       "Choosing the Hub's git server"), AGENTS.md,
@@ -58,7 +58,7 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
 - `87a4a49` on `wip` moved the 44 pins (`make set-gitops-rev REV=main`, the
   two Warehouses); `8957946` retired `set-gitops-rev`, `squash-to-main` and
   `tools/squash-to-main`, made the guard check `main` on every branch (no
-  more skip, no CI branch lookup), set `.lane` to `main` and updated the
+  more skip, no CI branch lookup), cut worktrees from `main` and updated the
   docs. AGENTS.md and copilot-instructions now point at ADR 0002.
 - `9daeb1a` on `main`: the merge commit, parents `0dbf8ea` and `wip`, tree
   `wip`'s. `git diff wip main` is empty, `origin/main` is its ancestor (the
@@ -75,4 +75,4 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
 
 Left for the human: `git push origin main` and green CI on it, then delete
 `wip` locally and on `origin`, set Ticket 04 to `done` and this Ticket to
-`done`. The open Lanes merge into `main` without a rebase.
+`done`. The open worktrees merge into `main` without a rebase.

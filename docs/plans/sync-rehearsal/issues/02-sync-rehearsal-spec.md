@@ -3,7 +3,7 @@
 Status: done
 Blocked by: 01
 
-Spec: [sync-rehearsal](../spec.md). Lane-safe.
+Spec: [sync-rehearsal](../spec.md). Worktree-safe.
 
 **What to build:** a Ginkgo spec in `test/`, label `rehearsal`, that for one
 Env (`REHEARSAL_ENV`, default `kind-helm`) renders through `validate.sh`
@@ -29,7 +29,7 @@ the API server refuses.
       without CRD each fail with the app and object named; reverted.
 - [x] Passes for kind-helm, kind-olm, vind-helm and workload, each with its
       runtime-CRD list (kind-olm's may be long: that is the finding).
-- [x] Leaves no process, port or file behind; runs in a Lane.
+- [x] Leaves no process, port or file behind; runs in a worktree.
 
 2026-12-22 — Done: `make rehearsal` (`REHEARSAL_ENV`, default the Hub's
 Env) runs `test/rehearsal_test.go`. The verdict is `EvaluateRehearsal`

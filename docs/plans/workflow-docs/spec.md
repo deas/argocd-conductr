@@ -32,10 +32,10 @@ every documented `make` target real.
   Gitea, GitHub or nothing), Main checkout only (yes/no), Needs, Done when,
   and an optional see-also line for a well-known trap. No durations, no
   failure catalogues.
-- **Public vocabulary.** The repo is public; "Lane" is the maintainer's
-  tooling, not the repo's. Public docs say "Main checkout only"; `AGENTS.md`
-  keeps its Lanes section as agent policy and notes that a Lane is not the
-  Main checkout.
+- **Public vocabulary.** The repo is public; the maintainer's worktree
+  tooling is not the repo's. Public docs say "Main checkout only"; `AGENTS.md`
+  keeps a worktree section as agent policy and notes that a worktree is not
+  the Main checkout.
 - **Glossary:** `CONTEXT.md` gains Main checkout, Tracked branch, Git server
   and Change loop ("fast loop" is avoided). "Front door" and "engine" stay
   out: they are implementation, not domain.
@@ -54,6 +54,6 @@ every documented `make` target real.
 
 ## Out of Scope
 
-- Removing Lane wording from `AGENTS.md`, Copilot and `.lane` (would be its
-  own Ticket if wanted).
+- Removing the maintainer's tooling vocabulary from `AGENTS.md` and Copilot
+  (done 2026-12-23: `AGENTS.md` says "worktree").
 - Renaming or restructuring Makefile targets.

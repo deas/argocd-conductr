@@ -69,8 +69,8 @@ evidence short of the Baseline, never a substitute for it.
 `tools/render-env.sh <env> <dir>` only renders, one directory per Argo CD
 app with its sync options; the format is in the script's header.
 
-The unit tests include the tracked-branch guard. On every branch, Lanes
-included, every tracked-branch pin must name `main`, the only long-lived
+The unit tests include the tracked-branch guard. On every branch,
+worktrees included, every tracked-branch pin must name `main`, the only long-lived
 branch ([ADR 0002](./adr/0002-one-branch-one-pipeline.md)):
 `revision:`/`targetRevision:` under `envs/`, its `app-root.tmpl.yaml` and
 the Kargo Warehouses' `branch:`. A pin naming another branch would re-point
@@ -173,7 +173,7 @@ says so. `make cluster-up` and the Kargo demos push through `gitea-push`,
 so they are gated too.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
-Every branch names `main` as the Tracked branch, so a Lane's branch or a
+Every branch names `main` as the Tracked branch, so a worktree's branch or a
 merge never re-points the Hub.
 
 ## Switch git server
@@ -243,7 +243,7 @@ git push origin main
 
 `main` is the only long-lived branch
 ([ADR 0002](./adr/0002-one-branch-one-pipeline.md)): there is no squash and
-no pin to rename. A Lane merges into `main` without a rebase.
+no pin to rename. A worktree's branch merges into `main` without a rebase.
 
 ## Tear down
 

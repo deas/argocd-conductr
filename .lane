@@ -1,4 +1,0 @@
-# Read by the lane command: Lanes are cut from main and merged back into it.
-# main is the only long-lived branch (docs/adr/0002). git-config syntax.
-[lane]
-	base = main

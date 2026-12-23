@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 
-Lane-safe to write; proving it is Main checkout only (`make test`).
+Worktree-safe to write; proving it is Main checkout only (`make test`).
 
 **Why:** `test/argocd_server_test.go` checks that `argo-cd-argocd-server`
 has its desired ready replicas. That is one component's health, which the

@@ -25,7 +25,7 @@ Two layers, each moving a class of Baseline breaks earlier:
 
 1. **Sync Rehearsal** (`CONTEXT.md`): apply everything an Env's Argo CD
    apps deploy, the way Argo CD would sync them from scratch, to a throwaway
-   API server with no controllers. It runs in Lanes, in CI for every Env,
+   API server with no controllers. It runs in worktrees, in CI for every Env,
    and gates `make gitea-push` for the Hub's Env. It replaces kubeconform.
    It catches what the API server refuses; it is never evidence that the
    Baseline holds.
@@ -38,7 +38,7 @@ Two layers, each moving a class of Baseline breaks earlier:
 
 - **Throwaway API server only** (envtest's kube-apiserver + etcd, pinned
   through mise): no kind, no tofu, no fixed name, port or `/tmp` path, no
-  Argo CD, nothing left behind. That keeps it Lane-safe and fit for CI, and
+  Argo CD, nothing left behind. That keeps it worktree-safe and fit for CI, and
   needs no sealed key.
 - **Applied the way Argo CD would**, one API server per Env: every rendered
   CRD first; then namespaces only for apps whose sync options carry

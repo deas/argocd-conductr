@@ -1,6 +1,6 @@
 # 05 — Nightly cold rebuild (on trial)
 
-Status: ready-for-agent — building it is Lane work; installing and proving it is a human's, in the Main checkout
+Status: ready-for-agent — building it is worktree work; installing and proving it is a human's, in the Main checkout
 Blocked by: none
 
 Spec: [sync-rehearsal](../spec.md).
@@ -25,6 +25,6 @@ after two weeks of nights.
       `make test` print a one-line warning when the last night failed or
       was skipped.
 - [ ] `docs/workflow.md` and AGENTS.md (Main checkout only, never from a
-      Lane) name the new targets in the same commit.
+      worktree) name the new targets in the same commit.
 - [ ] Review point: after two weeks of nights, a comment here lists the
       verdicts and what they caught; a human keeps or drops it.

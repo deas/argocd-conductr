@@ -110,7 +110,7 @@ appsets — tracks `main`, the only long-lived branch
 (`docs/adr/0002-one-branch-one-pipeline.md`), by default on the hub's in-cluster Gitea: a push
 to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
 Hub's git server"). Kargo is a Trial, so it gates one hub app
-only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. Every branch, Lanes included,
+only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm); `rendered-apps` reads the `rendered` branch. Every branch, worktrees included,
 names `main` in its pins (a unit test checks), so merging one never
 re-points the Hub. Makefile variables: `ARGO_HELM_ENV`
 (default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)
@@ -235,21 +235,20 @@ The five default roles, written as the ticket's `Status:` line. See
 
 Single-context: `CONTEXT.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-## Lanes
+## Worktrees
 
-A Lane is one agent's own git worktree and branch of this repo; the human
-keeps the main checkout and merges what a Lane hands back. Several agents
-can work here at once, each in its own Lane on branch `feature-<lane>`.
+Agents may work in their own git worktree and branch of this repo; the
+human keeps the Main checkout and merges what a worktree hands back.
 This repo's specifics:
 
-- **Base `main`.** `.lane` names it: Lanes are cut from `main`, the only
+- **Base `main`.** Worktree branches are cut from `main`, the only
   long-lived branch (ADR 0002), and count as merged once in `main`. They
   merge without a rebase.
 - **Single-runtime.** The clusters belong to the Main checkout. Their
   OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the local
   `tf/terraform.tfvars` are gitignored and stay there, and the kind cluster
   names are fixed (`argocd-conductr-helm` for the hub,
-  `argocd-conductr-workload`). A Lane has no state, so its
+  `argocd-conductr-workload`). A worktree has no state, so its
   `make cluster-up` would build a second cluster under the same name.
 - **Per machine.** Other copies run on the same machine, in other accounts
   too, so no host port or `/tmp` path is fixed. `make cluster-up` publishes
@@ -260,17 +259,17 @@ This repo's specifics:
   recreates the cluster on it). Port-forwards and `run-registry` take a free
   or kept port the same way; the Sync Rehearsal's API server takes
   free ports and a fresh temp directory.
-- **A Lane is not the Main checkout**, so every loop marked "Main checkout
+- **A worktree is not the Main checkout**, so every loop marked "Main checkout
   only" (the index above, `docs/workflow.md`) is off-limits; Static checks
-  is the Lane's loop.
-- **What a Lane runs:** the static checks, `make fmt`, `make lint`,
+  is the worktree's loop.
+- **What a worktree runs:** the static checks, `make fmt`, `make lint`,
   `make gator-verify`, `make policy-check`, `make test-prom-rules`, `make shared-pins`, `make rehearsal` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
-  from a Lane, unless a human says so: `make cluster-up`,
+  from a worktree, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
   `kargo-connect`, `kargo-setup`, `kargo-demo`, `kargo-cluster-demo` (the
   demos also push to the tracked branch), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu
   state and `tf/terraform.tfvars` stay there on purpose, so there is no
-  `.worktreeinclude`, `lane-setup` or `lane-teardown`.
+  `.worktreeinclude` and no setup or teardown.

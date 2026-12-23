@@ -24,7 +24,7 @@ This repo is the reference: flux-conductr follows its pins.
       (label `unit`); reading the pins is a thin shell around it.
 - [x] A listed component that no longer exists on either side fails, so the
       list cannot go stale.
-- [x] It runs in CI and in a Lane, and joins the Static checks in
+- [x] It runs in CI and in a worktree, and joins the Static checks in
       `docs/workflow.md` in the same commit.
 - [x] Passes today, or each mismatch it finds is a Ticket in the repo that
       has to move.
