@@ -21,3 +21,10 @@ the cilium pin from `envs/kind-helm/appset-infra-helm.yaml`, so its next
 2026-12-21 — The *Gate suspended* section above is now *Gate narrowed*
 (promotion-gitops 06). History, current state and the open decisions for
 this Ticket are recorded in docs/adr/0001-stage-propagation.md.
+
+2026-12-23 — ADR 0002 supersedes ADR 0001: one whole-cluster pipeline, the
+per-app pipeline retires, the Hub is the first Stage with no Gate (Tickets
+14 to 18). Kargo stays a Trial with `make kargo-setup` (decided by the
+human). The graduation test: one promotion to the Workload Cluster, one
+rollback and one Hub rebuild, all without hand repair. Ticket 17 runs it
+and records the result here.

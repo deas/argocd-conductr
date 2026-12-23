@@ -23,3 +23,8 @@ workload cluster with `kargo-cluster-demo`; kind-olm on its own Gitea; vind.
 The squash leaves `c6b5ce0` out of `main`'s history. Gaps found:
 git-server 05, tooling-dx 09, promotion-gitops 11. Ticket 12 scripts the
 round. Work continues on `wip`, so the Hub goes back to `wip`.
+
+2026-12-23 — ADR 0002 replaces the flip: git names `main` on every branch,
+and `wip` joins `main` through one merge commit, then goes. Ticket 14
+carries it out; set this one `done` with it. The "decide first" is decided
+by the human: the dead kubeconfig in `c6b5ce0` stays in history, no rewrite.

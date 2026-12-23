@@ -37,3 +37,8 @@ Options, for a human to pick:
 (Choosing the Hub's git server) and docs/kargo-promotion.md (Running it).
 Seen live the same day: after the networking 03 rebuild, the workload
 cluster ran APP_VERSION 4 from GitHub's `stage/cluster-prod`.
+
+2026-12-23 — ADR 0002 decision 8 replaces the accepted behaviour: a missing
+Gate starts at that Git Server's `main`, nothing is seeded from GitHub, and
+a Hub rebuild resets promotion state. After a rebuild the Workload Cluster
+runs the pushed `main` until the first promotion (Ticket 17).

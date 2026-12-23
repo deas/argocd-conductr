@@ -89,3 +89,9 @@ it later.
 
 2026-12-22: Option 4 added. An agent recommended it; the human left the
 decision open, so the Ticket stays `needs-info`.
+
+2026-12-23: ADR 0002 decision 1 leaves this without a problem to solve. Git
+names `main` on every branch, and a working branch reaches the Hub through
+Gitea as `main`, so no mechanism is needed. The one remnant, the revision
+of the root app OpenTofu writes, is a variable per var-file in Ticket 17.
+`wontfix` is a human's to set.
