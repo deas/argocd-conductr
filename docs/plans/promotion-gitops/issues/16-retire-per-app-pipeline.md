@@ -12,31 +12,31 @@ overlay on both makes what the Hub verified the thing that is promoted.
 
 **What:**
 
-- [ ] `apps/apps/orders/envs/kind` carries the canary Rollout that
+- [x] `apps/apps/orders/envs/kind` carries the canary Rollout that
       `stages/test` has today, in namespace `orders`.
       `apps/apps/orders/stages/` is gone, with its `STAGE` variable and the
       2 prod replicas.
-- [ ] The Hub's Envs (`kind-helm`, `kind-olm`, `vind-helm`) run one `orders`
+- [x] The Hub's Envs (`kind-helm`, `kind-olm`, `vind-helm`) run one `orders`
       app from that overlay on `main`. `appset-rendered-apps.yaml` is gone
       from all three. No Argo CD resource moves under `apps/`.
-- [ ] `envs/workload` runs Argo Rollouts, at the chart version the Hub
+- [x] `envs/workload` runs Argo Rollouts, at the chart version the Hub
       pins, so the shared overlay syncs there. It lands before a promotion
       brings the Rollout.
-- [ ] Nothing names `orders-test` or `orders-prod`: the Kyverno policies
+- [x] Nothing names `orders-test` or `orders-prod`: the Kyverno policies
       (`apps/infra/kyverno-policies/base`), the Tetragon policies
       (`apps/infra/tetragon-policies`), `test/rehearsal_verdict_test.go`,
       and whatever else `git grep -nE 'orders-(test|prod)'` finds.
-- [ ] `assets/kargo/manifest-kargo.yaml` loses the `orders` Warehouse, the
+- [x] `assets/kargo/manifest-kargo.yaml` loses the `orders` Warehouse, the
       PromotionTask `promo-process`, the Stages `test` and `prod` and the
       auto-promotion entry for `test`.
-- [ ] `tools/kargo-promo-demo.sh` and `make kargo-demo` are gone; the note
+- [x] `tools/kargo-promo-demo.sh` and `make kargo-demo` are gone; the note
       on Promotion names that `tools/kargo-cluster-demo.sh` points at moves
       into that script. `tools/gitops-push` no longer seeds `rendered`.
-- [ ] Docs in the same commits: README (Features, Trials, Decisions),
+- [x] Docs in the same commits: README (Features, Trials, Decisions),
       AGENTS.md, `.github/copilot-instructions.md`, `docs/workflow.md`,
       `docs/kargo-promotion.md` (the per-app section goes), the Velero and
       Tetragon READMEs.
-- [ ] Static checks: the Sync Rehearsal of every Env, `make policy-check`,
+- [x] Static checks: the Sync Rehearsal of every Env, `make policy-check`,
       `make lint`, the unit tests.
 - [ ] Proven in the Main checkout: `make test` passes on the Hub with
       `orders` a canary Rollout in namespace `orders`, and no `orders-test`
@@ -49,3 +49,33 @@ GitHub's `rendered` branch is deleted in Ticket 18.
 ## Comments
 
 2026-12-23: Written from the grilling session that led to ADR 0002.
+
+2026-12-24 (agent): Built in `22a2134` on `main`, proven on the Hub; the
+Workload Cluster half is still open.
+
+- `orders` is one overlay: the Rollout and the zero-replica Deployment moved
+  from `stages/test` into `envs/kind`, which now sets namespace `orders`.
+  `stages/` is gone, with `STAGE` and the prod replicas. The unused patch
+  files in `envs/kind` (`deployment.yml`, `replicas.yml`, `settings.yml`,
+  `version.yml`) were already unreferenced and stay.
+- The Hub's Envs have `app-orders.yaml`, a plain Application on `main`, in
+  place of `appset-rendered-apps.yaml`; `tools/render-env.sh` lost its
+  Rendered Config step, since plain Applications render already.
+- `envs/workload/app-argo-rollouts.yaml`: chart 2.44.1, the Hub's values
+  files, tracking `main` like the rest of that control plane.
+- Kyverno matches namespace `orders`. Tetragon keeps one copy, `…-orders`,
+  with `orders-test`'s behaviour (a shell is killed); its alert matches
+  `.+-orders`, and the promtool test follows.
+- The Velero README named neither `orders` nor `rendered`: no change.
+- Static checks pass: unit tests, `lint`, `fmt`, `gator-verify`,
+  `policy-check`, `test-prom-rules`, the Sync Rehearsal of kind-helm,
+  kind-olm, vind-helm and workload (the workload render carries the Rollout
+  and Argo Rollouts' CRDs).
+- On the Hub: `make gitea-push`; the root pruned `rendered-apps`, with it
+  `orders-test`, `orders-prod` and their namespaces. `orders` is Synced and
+  Healthy, `simple-rollout` 4/4 in namespace `orders`, Kyverno made
+  `orders-quota` and `default-deny-ingress` there, the three Tetragon
+  policies are `…-orders`. `kargo-setup` applies but never deletes, so the
+  Stages `test` and `prod`, the Warehouse `orders` and the PromotionTask
+  `promo-process` were deleted by hand; a rebuilt Hub never has them.
+  `make test` passes, only `Watchdog` fires.
