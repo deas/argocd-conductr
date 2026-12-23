@@ -4,6 +4,12 @@ How stage propagation works today. Why it works this way, how it got here
 and where it is heading: [ADR 0001](./adr/0001-stage-propagation.md), and
 [ADR 0002](./adr/0002-one-branch-one-pipeline.md), which supersedes it.
 
+This page describes ADR 0001's pipelines, which still run. ADR 0002
+replaces them: one pipeline promotes whole clusters, the Hub is its first
+Stage, and a promotion moves a cluster's Gate (`stage/<stage>`) to an older
+commit of `main`. `rendered`, Rendered Configs and the `stages/` overlays
+retire (`promotion-gitops` Tickets 16 and 17).
+
 Two working promotion pipelines, both defined in
 `assets/kargo/manifest-kargo.yaml` (project `kargo-default`):
 

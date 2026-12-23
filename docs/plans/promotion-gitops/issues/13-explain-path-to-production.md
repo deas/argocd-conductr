@@ -1,7 +1,7 @@
 # 13 — Explain the path to production clusters
 
-Status: needs-triage
-Blocked by: none
+Status: ready-for-agent
+Blocked by: 17
 
 **Why:** the README's primary goal is a fast feedback cycle "from a change
 on localhost up to production via promotion", but nothing explains how a
@@ -26,9 +26,10 @@ linked from "How it works", that explains:
 
 - [ ] what "production" means here: the Workload Cluster stands in for it on
       kind;
-- [ ] how a change gets there: commit on `wip` → Hub (`cluster-test`) →
-      Kargo promotes to `stage/cluster-prod` → the production cluster's own
-      Argo CD pulls it; and where `main` fits in (the release);
+- [ ] how a change gets there: commit on `main` → `make gitea-push` → the
+      Hub (the first Stage) verifies it → the Release (`git push origin
+      main`) → Kargo moves the Gate `stage/cluster-prod` → the production
+      cluster's own Argo CD pulls it;
 - [ ] how a production cluster is brought up and joins: the `workload` env
       and root-app template, the Kargo shard connecting back to the Hub, the
       Git Server it reads (GitHub rather than the Hub's Gitea);
@@ -36,11 +37,14 @@ linked from "How it works", that explains:
       balancer and DNS, pinned rather than floating revisions, no
       throwaway credentials such as Gitea's chart defaults;
 - [ ] what isn't done yet, with links to the Tickets: Kargo is a Trial,
-      alerts don't leave the cluster, the `wip` → `main` flip (Ticket 04).
+      alerts don't leave the cluster, GitHub's machine-owned branches
+      (Ticket 18).
 
 Docs only. It must match what the code does; check each claim against the
-`workload` env, `tf/workload.tfvars`, `assets/kargo/manifest-kargo.yaml` and
-`tools/squash-to-main`.
+`workload` env, `tf/workload.tfvars` and `assets/kargo/manifest-kargo.yaml`.
+Its home is a short section in the README's "How it works", or its own doc
+linked from it. It links to `docs/kargo-promotion.md` for the mechanics,
+which Ticket 17 rewrites for the one pipeline, rather than repeating them.
 
 ## Comments
 
@@ -50,3 +54,10 @@ cluster reads only that branch; the Release is `git push origin main`.
 `tools/squash-to-main` goes with Ticket 14. Write this after Ticket 17, and
 say that a real production cluster needs a long-lived Hub that reads GitHub
 (ADR 0002, Direction).
+
+2026-12-23 (triage): `ready-for-agent`, blocked by 17. Docs only, so an
+agent can write it once the one pipeline exists. The What above now follows
+ADR 0002 (`main` only since Ticket 14; `squash-to-main` is gone). Until
+then the pieces are ADR 0002, `docs/workflow.md` (Change, Release,
+Promote), README "How it works" and "Choosing the Hub's git server", and
+`docs/kargo-promotion.md` for the pipelines that still run.

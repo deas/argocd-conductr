@@ -203,7 +203,9 @@ README, *Choosing the Hub's git server*.
 
 **Purpose:** move a change through Kargo's stages — `test` → `prod` for
 `orders`, `cluster-test` (the Hub) → `cluster-prod` (the Workload Cluster)
-for the whole `apps/` tree. Kargo is a Trial.
+for the whole `apps/` tree. Kargo is a Trial. These are ADR 0001's two
+pipelines; `promotion-gitops` Tickets 16 and 17 replace them with
+[ADR 0002](./adr/0002-one-branch-one-pipeline.md)'s single pipeline of Gates.
 **Acts on:** the Git server the Hub reads (Kargo writes the `rendered` and
 `stage/*` branches), the Hub and, for the cluster pipeline, the Workload
 Cluster. The demos also commit and push a version bump to the Tracked

@@ -136,7 +136,10 @@ The project started out using `kind` for fast iteration against OpenShift in pro
    it pushes to the Hub's in-cluster Gitea, and Argo CD syncs within seconds.
 3. **Check.** `make test` checks the **Baseline**: every Argo CD app Synced
    and Healthy, and no alert firing except `Watchdog`.
-4. **Promote** (a Trial). Kargo promotes `orders` from stage `test` to
+4. **Release.** `git push origin main`, once the Baseline passed. `main` is
+   the only long-lived branch: what the Hub ran is what GitHub gets, and what
+   a fresh clone boots from ([ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md)).
+5. **Promote** (a Trial). Kargo promotes `orders` from stage `test` to
    `prod`, and the whole Hub config to a second, Workload Cluster.
 
 CI runs the same static checks on GitHub: the Sync Rehearsal of every env,
