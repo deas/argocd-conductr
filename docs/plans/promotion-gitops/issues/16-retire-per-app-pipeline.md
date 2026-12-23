@@ -1,6 +1,6 @@
 # 16 — Retire the per-app pipeline: `orders` is one app on one overlay
 
-Status: claimed @claude
+Status: done
 Blocked by: 14
 
 Main checkout only to prove (the Hub and the Workload Cluster).
@@ -38,7 +38,7 @@ overlay on both makes what the Hub verified the thing that is promoted.
       Tetragon READMEs.
 - [x] Static checks: the Sync Rehearsal of every Env, `make policy-check`,
       `make lint`, the unit tests.
-- [ ] Proven in the Main checkout: `make test` passes on the Hub with
+- [x] Proven in the Main checkout: `make test` passes on the Hub with
       `orders` a canary Rollout in namespace `orders`, and no `orders-test`
       or `orders-prod` app or namespace. On the Workload Cluster, Argo
       Rollouts is Healthy and a promotion (`make kargo-cluster-demo`)
@@ -50,8 +50,8 @@ GitHub's `rendered` branch is deleted in Ticket 18.
 
 2026-12-23: Written from the grilling session that led to ADR 0002.
 
-2026-12-24 (agent): Built in `22a2134` on `main`, proven on the Hub; the
-Workload Cluster half is still open.
+2026-12-24 (agent): Done. Built in `22a2134` on `main`, proven on the Hub
+and the Workload Cluster.
 
 - `orders` is one overlay: the Rollout and the zero-replica Deployment moved
   from `stages/test` into `envs/kind`, which now sets namespace `orders`.
@@ -79,3 +79,11 @@ Workload Cluster half is still open.
   Stages `test` and `prod`, the Warehouse `orders` and the PromotionTask
   `promo-process` were deleted by hand; a rebuilt Hub never has them.
   `make test` passes, only `Watchdog` fires.
+- On the Workload Cluster: `make cluster-workload-up` (Gitea), then
+  `make kargo-connect`. `argo-rollouts` came up Synced and Healthy from
+  `main` before any promotion; `orders` synced the old `stage/cluster-prod`
+  (no Rollout yet). `make kargo-cluster-demo` pushed APP_VERSION 13
+  (`f44b188`), Freight verified in `cluster-test`, promoted to
+  `cluster-prod`; the promotion brought `simple-rollout`, Healthy with 4/4
+  pods in `orders`, and the demo saw APP_VERSION 13 there. `make test` on
+  the Hub passes afterwards.
