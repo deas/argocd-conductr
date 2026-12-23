@@ -1,6 +1,6 @@
 # 15 — Prove the Kargo steps the single pipeline needs
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: none
 
 Main checkout only: it needs the Hub with `make kargo-setup` applied. It
