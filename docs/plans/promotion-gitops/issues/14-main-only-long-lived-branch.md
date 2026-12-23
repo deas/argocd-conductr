@@ -1,6 +1,6 @@
 # 14 — `main` is the only long-lived branch
 
-Status: ready-for-human — it pushes `main` and deletes `wip` on GitHub
+Status: claimed @claude
 Blocked by: none
 
 Main checkout only: it moves the Hub from `wip` to `main`.
