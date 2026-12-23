@@ -113,21 +113,24 @@ machine-owned (4, now a ref and no longer a commit of its own).
   Adding a Stage: a Kargo `Stage` and its Gate. Two Stages that share one
   Env would need the Gate's name out of the Env files; that is not built.
 
-## To prove on the Hub (`promotion-gitops` 15)
+## Proven on the Hub (`promotion-gitops` 15)
 
-Read from Kargo's step reference, not yet run on the pinned chart
-(1.12.10):
+Run 2026-12-23 on the pinned chart (1.12.10); the evidence is in Ticket 15.
 
-- `git-push` pushes a commit checked out by `git-clone` to a
-  `targetBranch`, and takes `force`.
-- `argocd-update` with `desiredRevision` set to the Freight's commit, on an
-  app whose `targetRevision` is `main`: what it reports once `main` has
-  moved past that commit. Fallback: leave `desiredRevision` unset (no
-  particular revision is required since Kargo 1.1), or verify with the
-  Baseline check run in the cluster.
-
-If the first does not hold, decision 6 falls back to copying the whole tree
-onto the Gate, and this ADR is amended.
+- Decision 6 holds without copying: `git-clone` with the Freight's commit,
+  then `git-push` with `force: true`, moves a Gate to exactly that commit,
+  forward and back, with no commit of its own. Two settings are needed:
+  `force: true` for a rollback (without it the push fails as
+  non-fast-forward and the Gate stays put), and `targetBranch:
+  refs/heads/stage/<stage>` to create a missing Gate (the checkout is a
+  detached HEAD, so git cannot guess the ref for a new branch).
+- The Hub's Stage checks the revision: `argocd-update` with
+  `desiredRevision` set to the Freight's commit. Without it, Kargo marked
+  Freight verified that the app never ran (the head had moved on), which
+  would let a later Stage receive an unverified commit. The cost: the
+  Stage shows Unhealthy from a push until the new Freight is promoted, and
+  a Freight overtaken during its promotion ends Errored after the step's
+  5-minute timeout.
 
 ## Direction
 
@@ -136,7 +139,8 @@ Open, for a human to decide:
 - Whether Kargo graduates to Core Component once decision 9's test passed
   (`promotion-gitops` 01). Its pipeline would then be deployed by Argo CD.
 - Whether the Warehouse leaves out `docs/`, so that a docs-only commit is no
-  Freight. It depends on the `argocd-update` result above.
+  Freight. With the revision check above, a docs-only push would leave the
+  Hub's Stage Unhealthy until the next Freight.
 - Whether the Hub's Stage verifies with the Baseline check run in the
   cluster instead of "Synced and Healthy".
 - A long-lived Hub that reads GitHub, which is what a real production

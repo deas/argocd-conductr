@@ -61,3 +61,12 @@ GitHub's `stage/*` branches are handled in Ticket 18.
 ## Comments
 
 2026-12-23: Written from the grilling session that led to ADR 0002.
+
+2026-12-23: Ticket 15 proved the steps on Kargo 1.12.10. The push step
+needs `force: true` and `targetBranch: refs/heads/stage/${{ ctx.stage }}`
+(a plain `stage/<stage>` fails when the Gate is missing, because the
+checkout is a detached HEAD). The Hub's Stage checks with `argocd-update`
+and `desiredRevision` set to the Freight's commit; without it Kargo
+verifies Freight the Hub never ran. Expect the Hub's Stage to show
+Unhealthy between a push and the promotion of its Freight, and overtaken
+Freight to end Errored after 5 minutes.
