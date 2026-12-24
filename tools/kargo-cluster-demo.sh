@@ -161,15 +161,17 @@ promotion_succeeded() { # <promotion>
   [ "$(kubectl -n "$project" get promotion "$1" -o jsonpath='{.status.phase}' 2>/dev/null)" = Succeeded ]
 }
 
-promote() { # <stage> <freight> <task> <promotion name>
+# Prints the name of the Promotion created: Kargo's webhook may name it
+# anew, so wait on that one
+promote() { # <stage> <freight> <task>
   # Directly-created Promotions must carry their steps - the admission
   # webhook only inflates task refs, it does not copy the Stage's
   # promotionTemplate
-  kubectl create -f - <<EOF
+  kubectl create -o jsonpath='{.metadata.name}' -f - <<EOF
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Promotion
 metadata:
-  name: $4
+  name: $1.$(ulid).${2:0:7}
   namespace: $project
 spec:
   stage: $1
@@ -183,8 +185,8 @@ EOF
 
 promote_to_prod() { # <freight> <expected APP_VERSION>
   local name
-  name=cluster-prod.$(ulid).${1:0:7}
-  promote cluster-prod "$1" promote-gate "$name"
+  name=$(promote cluster-prod "$1" promote-gate)
+  log "Promotion $name created"
   wait_for "Promotion $name Succeeded" 60 10 promotion_succeeded "$name"
   wait_for "workload-cluster orders runs APP_VERSION=$2" 30 10 workload_runs_version "$2"
 }

@@ -158,7 +158,9 @@ Notes:
   `<stage>.<ulid>.<freight-prefix>`) and silently ignores any Promotion whose
   name sorts before `status.lastPromotion`. With `generateName`'s random
   suffix the Stage may never record the result (stale `CURRENT FREIGHT`,
-  health pinned to an old revision). The demo script mints ULID names.
+  health pinned to an old revision). The demo script mints ULID names, and
+  waits on the name the create returns: Kargo 1.12.10's webhook was seen
+  giving a kubectl-created Promotion a fresh name.
 - `make kargo-setup` applies the project but never deletes: an object
   removed from `assets/kargo/manifest-kargo.yaml` stays on a running Hub
   until deleted by hand. A rebuilt Hub never has it.
