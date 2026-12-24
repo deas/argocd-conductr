@@ -2,8 +2,11 @@
 # Push the current branch to another git server the Hub reads from, as the
 # branch the Hub tracks (named in envs/: main), with the repo URLs in
 # envs/* rewritten to REPO_URL (the URL Argo CD uses). The
-# rewrite is committed in a temporary clone and force pushed, so it exists
-# only on that server: the checkout and GitHub keep their URLs.
+# rewrite is committed in a temporary clone, so it exists only on that
+# server: the checkout and GitHub keep their URLs. Its parents are that
+# server's previous main and the current branch, so every commit the server
+# had stays in its main's history: a Gate (an older main) can always be
+# moved back to it (ADR 0002).
 #
 # Also creates the Gates the Envs read (`stage/*`) there when missing, at
 # the commit just pushed: a Gate starts at that server's own main (ADR 0002).
@@ -31,11 +34,33 @@ clone_head() {
   git clone -q --no-local --single-branch --branch "$branch" "$repo_root" "$workdir/repo"
 }
 
+repo_git() { git -C "$workdir/repo" -c user.name=gitops-push -c user.email=gitops-push@localhost "$@"; }
+
+# The server's main, if it has one
+server_main() {
+  git_quiet -C "$workdir/repo" fetch -q "$push_url" "refs/heads/$tracked" 2>/dev/null &&
+    repo_git rev-parse FETCH_HEAD
+}
+
+# The server's main already is this branch, rewritten
+server_has() { # <previous> <tree>
+  [ "$(repo_git rev-parse "$1^{tree}")" = "$2" ] && repo_git merge-base --is-ancestor HEAD "$1"
+}
+
 rewrite_repo_urls() {
+  local tree previous commit
   make -s -C "$workdir/repo" set-gitops-repo NEW_URL="$repo_url"
-  git -C "$workdir/repo" diff --quiet && return
-  git -C "$workdir/repo" -c user.name=gitops-push -c user.email=gitops-push@localhost \
-    commit -qam "gitops-push: read envs from $repo_url"
+  repo_git diff --quiet && return
+  repo_git add -u
+  tree=$(repo_git write-tree)
+  previous=$(server_main || true)
+  if [ -n "$previous" ] && server_has "$previous" "$tree"; then
+    repo_git reset -q --hard "$previous"
+    return
+  fi
+  commit=$(repo_git commit-tree "$tree" ${previous:+-p "$previous"} -p HEAD \
+    -m "gitops-push: $(repo_git rev-parse --short HEAD) reading envs from $repo_url")
+  repo_git reset -q --hard "$commit"
 }
 
 push_branch() {
