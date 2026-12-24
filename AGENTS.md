@@ -43,6 +43,19 @@ State is changed **declaratively**: edit manifests, commit, and let Argo CD
 sync. Do not `kubectl apply` to mutate cluster state except during initial
 bootstrap.
 
+## Guiding principles
+
+Speed and security come first; stability follows from them.
+
+- **Speed** (agility): short cycles from localhost to production. Prefer small,
+  reversible changes over long preparation.
+- **Security**: never traded for speed. If the two conflict, find a faster
+  secure way or ask a human maintainer.
+- **Stability**: comes from small changes and fast recovery, not from slowing
+  down. Accept a recoverable outage; never accept data loss.
+
+The other goals, in [`README.md`](./README.md#goals), are weighed after these.
+
 ## Repository layout
 
 - `envs/<env>/` — Argo CD bootstrap manifests only (root `Application` +
