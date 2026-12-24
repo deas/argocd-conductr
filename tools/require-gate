@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Refuse unless REPO_URL has the Workload Cluster's Gate (the gitops_revision
+# in tf/workload.tfvars), and print the push that creates it: on GitHub
+# nothing creates Gates for you (ADR 0002). The Hub's Gitea gets them with
+# make gitea-push.
+#
+# Usage: tools/require-gate REPO_URL
+
+set -euo pipefail
+
+repo_url=${1:?REPO_URL is required}
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+gate=$(sed -n 's/^gitops_revision *= *"\(.*\)"/\1/p' "$here/../tf/workload.tfvars")
+
+git ls-remote --exit-code --heads "$repo_url" "$gate" >/dev/null && exit 0
+cat >&2 <<MSG
+$repo_url has no Gate $gate. Start it at main, then rerun:
+  git push origin main:refs/heads/$gate
+MSG
+exit 1

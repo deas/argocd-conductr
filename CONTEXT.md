@@ -7,10 +7,9 @@ workloads from this repo, on local clusters first.
 
 The promotion terms below (Stage, Gate, Freight, Promotion, Tracked branch,
 Release) follow [ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md).
-`main` is already the only long-lived branch and `orders` one app on one
-overlay; until `promotion-gitops` Tickets 17 and 18 land, the tree still has
-[ADR 0001](./docs/adr/0001-stage-propagation.md)'s whole-env pipeline, with
-`stage/cluster-test`.
+They describe the tree as it is: one pipeline, the Hub without a Gate, the
+Workload Cluster on `stage/cluster-prod` (`promotion-gitops` 17). GitHub
+may still carry 0001's `stage/*` copies until Ticket 18.
 
 ### Clusters
 

@@ -22,7 +22,7 @@ then reconciles the rest.
 | Workspace | Var-file | Cluster |
 | --- | --- | --- |
 | `default` | `sample-helm.tfvars` | the hub, kind `argocd-conductr-helm` (`envs/kind-helm`) |
-| `workload` | `workload.tfvars` | kind `argocd-conductr-workload` (`envs/workload`) |
+| `workload` | `workload.tfvars` | kind `argocd-conductr-workload` (`envs/workload`, root app on its Gate `stage/cluster-prod`: `gitops_revision`) |
 | `vind` | `vind-helm.tfvars` | external vind cluster (`envs/vind-helm`, see `docs/vind.md`) |
 | `olm` | `terraform-batman.tfvars` | kind `argocd-conductr` (`envs/kind-olm`) |
 

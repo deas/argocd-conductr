@@ -8,6 +8,10 @@
 #   tools/gitea wait   wait until Gitea's API answers (after a bootstrap)
 #   tools/gitea active succeed when the hub's root app reads Gitea
 #   tools/gitea login  print the admin user and password, one per line
+#   tools/gitea git ARGS...
+#                      run git with the repo URL (tools/gitea url) reaching
+#                      Gitea through a port-forward, with the admin login:
+#                      tools/gitea git push "$(tools/gitea url)" <sha>:refs/heads/stage/cluster-prod
 #
 # Acts on the kind cluster HUB_CLUSTER (default: the Hub, argocd-conductr-helm;
 # kind-olm is argocd-conductr). Pushes go through a port-forward on a free
@@ -106,11 +110,18 @@ push() {
   "$tools_dir/gitops-push" "http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/$gitea_user/$repo.git" "$repo_url"
 }
 
+git_through_port_forward() {
+  start_port_forward
+  git -c credential.helper= \
+    -c "url.http://$gitea_user:${gitea_pass//!/%21}@localhost:$port/.insteadOf=http://$cluster-control-plane:30300/" "$@"
+}
+
 case "${1:-}" in
   push) push ;;
   url) echo "$repo_url" ;;
   wait) wait_for_gitea ;;
   active) hub_reads_gitea ;;
   login) printf '%s\n%s\n' "$gitea_user" "$gitea_pass" ;;
-  *) echo "Usage: $0 push|url|wait|active|login" >&2; exit 2 ;;
+  git) shift; git_through_port_forward "$@" ;;
+  *) echo "Usage: $0 push|url|wait|active|login|git ARGS..." >&2; exit 2 ;;
 esac

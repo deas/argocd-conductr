@@ -1,13 +1,10 @@
-# The Kargo pipeline (see docs/kargo-promotion.md): whole-env promotion
-# between two kind clusters, cluster (cluster-test -> cluster-prod). Stages
-# are clusters; each stage branch (stage/cluster-<stage>) carries a
-# machine-owned copy of the apps/ tree at the promoted Freight commit, and
-# Argo CD keeps rendering helm/kustomize from it as usual. cluster-test is
-# synced by the hub's own Argo CD (only reflector is gated on it);
-# cluster-prod is PULLED by the workload cluster's own Argo CD (envs/workload)
-# and reconciled by a Kargo controller shard running there. Drive it with
-# tools/kargo-cluster-demo.sh. ADR 0002 turns it into one pipeline of Gates
-# (promotion-gitops 17).
+# The Kargo pipeline (ADR 0002, docs/kargo-promotion.md): one Warehouse on
+# main, two Stages, which are clusters. cluster-test is the Hub: it has no
+# Gate, reads main and only checks that its root app synced the Freight's
+# commit. cluster-prod is the Workload Cluster: a promotion moves its Gate,
+# stage/cluster-prod, to the Freight's commit, and that cluster's own Argo CD
+# pulls it (envs/workload). The Gate is always an older commit of main.
+# Drive it with tools/kargo-cluster-demo.sh.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Project
 metadata:
@@ -37,25 +34,20 @@ spec:
         repoURL: https://github.com/deas/argocd-conductr.git
         branch: main
         commitSelectionStrategy: NewestFromBranch
-        # Everything the workload appsets read lives under apps/. The control
-        # plane (envs/, root, argo-cd, the appsets themselves) is deliberately
-        # NOT promoted - it tracks the branch directly.
-        includePaths:
-          - apps
+        # No path filter: every commit of main is Freight, so the Hub's
+        # Stage never waits on a commit it was not offered (Ticket 15)
 ---
-# The stage branches only ever differ from the tracked branch's apps/ tree by
-# promotion lag: clear the branch, copy the Freight's apps/ tree, commit, push,
-# then let the stage's Argo CD apps sync to the new commit. Promotion is a
-# plain copy.
-#
-# Two near-identical tasks because argocd-update needs the per-stage app
-# names: the hub gate checks the one hub app that reads its branch
-# (reflector; everything else on the hub tracks the branch), the workload-cluster
-# gate checks everything it runs.
+# Moves a Gate (stage/<stage>) to the Freight's commit: no copy, no new
+# commit. `force` lets a rollback move it back; the full ref name lets the
+# push create a missing Gate from the detached checkout (Ticket 15). Then
+# waits until that cluster's orders app synced exactly that commit. Not its
+# root app: OpenTofu creates that one (envs/app-root.tmpl.yaml) and it does
+# not manage itself, so a rollback can never prune it; it follows the Gate
+# on Argo CD's next poll.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: PromotionTask
 metadata:
-  name: promote-cluster-test
+  name: promote-gate
   namespace: kargo-default
 spec:
   vars:
@@ -68,78 +60,26 @@ spec:
         checkout:
           - commit: ${{ commitFrom(vars.gitopsRepo).ID }}
             path: ./src
-          - branch: stage/${{ ctx.stage }}
-            create: true
-            path: ./out
-    - uses: git-clear
-      config:
-        path: ./out
-    - uses: copy
-      config:
-        inPath: ./src/apps
-        outPath: ./out/apps
-    - uses: git-commit
-      as: commit
-      config:
-        path: ./out
-        message: "promote ${{ ctx.stage }} @ ${{ commitFrom(vars.gitopsRepo).ID }}"
     - uses: git-push
       config:
-        path: ./out
+        path: ./src
+        targetBranch: refs/heads/stage/${{ ctx.stage }}
+        force: true
     - uses: argocd-update
       config:
         apps:
-          # The one hub app gated on stage/cluster-test (envs/*/appset-infra-misc.yaml)
-          - name: reflector
-            sources:
-              - repoURL: ${{ vars.gitopsRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
----
-apiVersion: kargo.akuity.io/v1alpha1
-kind: PromotionTask
-metadata:
-  name: promote-cluster-prod
-  namespace: kargo-default
-spec:
-  vars:
-    - name: gitopsRepo
-      value: https://github.com/deas/argocd-conductr.git
-  steps:
-    - uses: git-clone
-      config:
-        repoURL: ${{ vars.gitopsRepo }}
-        checkout:
-          - commit: ${{ commitFrom(vars.gitopsRepo).ID }}
-            path: ./src
-          - branch: stage/${{ ctx.stage }}
-            create: true
-            path: ./out
-    - uses: git-clear
-      config:
-        path: ./out
-    - uses: copy
-      config:
-        inPath: ./src/apps
-        outPath: ./out/apps
-    - uses: git-commit
-      as: commit
-      config:
-        path: ./out
-        message: "promote ${{ ctx.stage }} @ ${{ commitFrom(vars.gitopsRepo).ID }}"
-    - uses: git-push
-      config:
-        path: ./out
-    - uses: argocd-update
-      config:
-        apps:
-          # cluster-prod is sharded (Stage.spec.shard: workload), so this
-          # step runs on the workload cluster's controller and resolves app
-          # names against THAT cluster's own Argo CD (envs/workload)
+          # A sharded Stage runs this on its cluster's controller, against
+          # that cluster's own Argo CD
           - name: orders
             sources:
               - repoURL: ${{ vars.gitopsRepo }}
-                desiredRevision: ${{ task.outputs.commit.commit }}
+                desiredRevision: ${{ commitFrom(vars.gitopsRepo).ID }}
 ---
+# The Hub: no Gate, it reads main. Promoting writes nothing to git; it
+# verifies the Freight only once the Hub's root app synced exactly its
+# commit (Ticket 15: without desiredRevision Kargo verifies Freight the Hub
+# never ran). Expect Unhealthy between a push and the promotion of its
+# Freight, and overtaken Freight to end Errored after the step's timeout.
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
 metadata:
@@ -154,10 +94,17 @@ spec:
         direct: true
   promotionTemplate:
     spec:
+      vars:
+        - name: gitopsRepo
+          value: https://github.com/deas/argocd-conductr.git
       steps:
-        - task:
-            name: promote-cluster-test
-          as: promote
+        - uses: argocd-update
+          config:
+            apps:
+              - name: root
+                sources:
+                  - repoURL: ${{ vars.gitopsRepo }}
+                    desiredRevision: ${{ commitFrom(vars.gitopsRepo).ID }}
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
@@ -181,5 +128,5 @@ spec:
     spec:
       steps:
         - task:
-            name: promote-cluster-prod
+            name: promote-gate
           as: promote

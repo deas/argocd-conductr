@@ -160,7 +160,8 @@ next poll rather than within seconds.
 branch (`main`, named in `envs/`) through a temporary clone that rewrites the
 repo URLs under `envs/` to Gitea; your checkout and GitHub keep the GitHub
 URL. On first use it creates the repo, a push hook that tells Argo CD about
-each push, and seeds Gitea's `stage/*` branches from GitHub.
+each push. It also creates the Gates the Envs read (`stage/cluster-prod`)
+when Gitea lacks them, at the commit it just pushed.
 Details: README, *Choosing the Hub's git server*. kind-olm has its own
 Gitea: add `HUB_CLUSTER=argocd-conductr`.
 
@@ -201,29 +202,33 @@ README, *Choosing the Hub's git server*.
 
 ## Promote
 
-**Purpose:** move a change through Kargo's stages, `cluster-test` (the
-Hub) → `cluster-prod` (the Workload Cluster), for the whole `apps/` tree.
-Kargo is a Trial. This is ADR 0001's whole-env pipeline; `promotion-gitops`
-Ticket 17 turns it into
-[ADR 0002](./adr/0002-one-branch-one-pipeline.md)'s single pipeline of Gates.
-**Acts on:** the Git server the Hub reads (Kargo writes the `stage/*`
-branches), the Hub and the Workload Cluster. The demo also commits and
-pushes a version bump to the Tracked branch.
+**Purpose:** move a commit of `main` through Kargo's stages, `cluster-test`
+(the Hub, no Gate) → `cluster-prod` (the Workload Cluster), whole clusters,
+control plane included
+([ADR 0002](./adr/0002-one-branch-one-pipeline.md)). Kargo is a Trial.
+**Acts on:** the Git server the Hub reads (Kargo moves the Gate
+`stage/cluster-prod`), the Hub and the Workload Cluster. The demo also
+commits and pushes a version bump to the Tracked branch.
 **Main checkout only:** yes.
 **Needs:** a Hub, the Workload Cluster and `make kargo-connect`. On a Hub that reads GitHub, `GITHUB_USERNAME` and
 `GITHUB_PAT` with push rights.
 
 ```sh
 make kargo-setup          # Kargo project, stages and git credentials
-make kargo-cluster-demo   # whole env: Hub -> Workload Cluster
+make kargo-cluster-demo   # Hub -> Workload Cluster, then a rollback
 ```
 
-**Done when:** the demo exits successfully: the new version runs in
-`orders` on the Workload Cluster.
+**Done when:** the demo exits successfully: the new version ran in
+`orders` on the Workload Cluster, and the rollback brought the one before
+back.
+
+To move the Gate by hand (Kargo down, or a promotion broke the shard):
+`git push <server> <sha>:refs/heads/stage/cluster-prod --force`, details in
+[`kargo-promotion.md`](./kargo-promotion.md).
 
 Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
 How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
-and [ADR 0001](./adr/0001-stage-propagation.md).
+and [ADR 0002](./adr/0002-one-branch-one-pipeline.md).
 
 ## Release
 
@@ -249,9 +254,9 @@ no pin to rename. A worktree's branch merges into `main` without a rebase.
 **Purpose:** remove a cluster and forget its OpenTofu state, so the next
 Bring up starts clean.
 **Acts on:** the chosen cluster. With the default Git server, the Hub's
-Gitea goes with it: Kargo's `stage/*` branches restart from
-GitHub's copies on the next Bring up (README, *Choosing the Hub's git
-server*).
+Gitea goes with it, and with it promotion state: the next `make
+gitea-push` starts the Gate at the new `main` (README, *Choosing the Hub's
+git server*).
 **Main checkout only:** yes.
 **Needs:** nothing beyond the Main checkout's tofu state.
 

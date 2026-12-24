@@ -5,8 +5,8 @@
 # resources with shard `workload` (the cluster-prod Stage). Its
 # argocd-update step and Stage health checks resolve against this cluster's
 # own Argo CD.
-# Control plane: tracks main (chart values inline), never promoted - unlike
-# the hub's gated kargo app, the shard must survive a broken promotion.
+# Arrives through the Gate like everything here (chart values inline). Should
+# a promotion break it, move the Gate back by hand (docs/kargo-promotion.md).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -47,8 +47,8 @@ spec:
           # throwaway login (as on the hub, apps/infra/kargo/envs/kind)
           allowCredentialsOverHTTP: true
           rollouts:
-            # No Argo Rollouts on this cluster - disable instead of relying
-            # on the startup sanity check, so fewer permissions are granted
+            # No Kargo verification with Argo Rollouts' analysis here, so
+            # fewer permissions are granted
             integrationEnabled: false
   destination:
     server: https://kubernetes.default.svc

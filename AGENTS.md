@@ -52,8 +52,8 @@ bootstrap.
   experimental `kind-helm` minus cilium for the vind substrate
   (docs/vind.md). Stages are NOT envs (see docs/kargo-promotion.md).
   `workload` is the one cluster env: the workload cluster's own slim Argo CD
-  control plane (pull model — plain Applications tracking the promoted stage
-  branch, plus a Kargo controller shard).
+  control plane (pull model — plain Applications reading its Gate
+  `stage/cluster-prod`, plus a Kargo controller shard).
 - `apps/infra/<component>/` — platform components. Two shapes:
   - **Remote Helm chart**: `values.yaml` (shared) + `envs/kind/values.yaml`
     (the shared **class** overlay both flavors reuse). The chart version is
@@ -107,21 +107,25 @@ The whole hub — control plane (`envs/**`, root, argo-cd) and the infra
 appsets — tracks `main`, the only long-lived branch
 (`docs/adr/0002-one-branch-one-pipeline.md`), by default on the hub's in-cluster Gitea: a push
 to GitHub does not reach it, `make gitea-push` does (README, "Choosing the
-Hub's git server"). Kargo is a Trial, so it gates one hub app
-only: `reflector` reads `stage/cluster-test` (kind-helm, kind-olm). Every branch, worktrees included,
-names `main` in its pins (a unit test checks), so merging one never
-re-points the Hub. Makefile variables: `ARGO_HELM_ENV`
+Hub's git server"). No Hub app reads a Gate. Every branch, worktrees included,
+names `main` in its pins, and `envs/workload` names only its Gate
+`stage/cluster-prod` (a unit test checks both), so merging one never
+re-points a cluster. Makefile variables: `ARGO_HELM_ENV`
 (default `kind-helm`) the helm flavor values; `ARGO_CLASS` (default `kind`)
 the shared class overlay.
 
 Stage propagation is essential: read `docs/adr/0002-one-branch-one-pipeline.md`
-(it supersedes 0001; until `promotion-gitops` 17 and 18 land, the pipeline
-is still 0001's whole-env one) before touching `envs/`, the `stage/*`
-branches or Kargo. Never add stage-named env folders.
+(it supersedes 0001) before touching `envs/`, the `stage/*` Gates or Kargo.
+Never add stage-named env folders.
 
-Promotion uses **Kargo** (docs/kargo-promotion.md): whole-env promotion
-between clusters via `stage/cluster-*` branches (`cluster-test` on the hub →
-`cluster-prod` on the workload kind cluster).
+Promotion uses **Kargo**, a Trial (docs/kargo-promotion.md): one pipeline
+of whole clusters. Every `main` commit is Freight; `cluster-test` is the
+Hub, which has no Gate and only checks that its root app synced the commit;
+`cluster-prod` is the workload kind cluster, and a promotion moves its Gate
+`stage/cluster-prod` to the Freight's commit (`force`, so a rollback is a
+promotion too). Everything on the workload cluster reads that Gate, its
+Argo CD and Kargo shard included; its root app comes from OpenTofu
+(`gitops_revision` in `tf/workload.tfvars`).
 
 ## Bootstrap: one entrypoint
 

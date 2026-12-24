@@ -55,8 +55,6 @@ spec:
         - resources-finalizer.argocd.argoproj.io
       annotations:
         notifications.argoproj.io/subscribe.on-sync-succeeded.slack: local-ops
-        # Lets the Kargo Trial's cluster-test stage update this app (unused while the gate is suspended, docs/kargo-promotion.md)
-        kargo.akuity.io/authorized-stage: "kargo-default:cluster-test"
       #  argocd.argoproj.io/sync-options: Prune=false
     spec:
       project: default

@@ -17,7 +17,7 @@ spec:
 
   source:
     repoURL: ${repo_url}
-    targetRevision: main
+    targetRevision: ${revision}
     path: envs/${env}
   destination:
     server: https://kubernetes.default.svc

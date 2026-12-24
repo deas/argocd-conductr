@@ -4,6 +4,13 @@ variable "env" {
   default     = "kind-olm"
 }
 
+variable "gitops_revision" {
+  type        = string
+  description = "The branch the root app reads: main, or a Gate (stage/<stage>) for a cluster Kargo promotes to (ADR 0002)."
+  default     = "main"
+  nullable    = false
+}
+
 variable "gitops_repo_url" {
   type        = string
   description = "The git repo the root app starts from; set by `make cluster-up GIT_SERVER=<url>`. Its envs/* must name the same URL (make gitops-push). The in-cluster Gitea is switched to after bootstrap instead (make gitea-hub)."

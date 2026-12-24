@@ -1,7 +1,7 @@
 # Argo Rollouts, so the shared orders overlay's canary Rollout syncs here.
 # The same chart and values as the Hub's argo-rollouts (envs/kind-helm,
 # appset-infra-helm.yaml): keep the version in step with it.
-# Control plane: tracks main, never promoted.
+# Reads its values from the Gate, like everything here (ADR 0002).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -21,7 +21,7 @@ spec:
           - $values/apps/infra/argo-rollouts/envs/kind/values.yaml
     - ref: values
       repoURL: https://github.com/deas/argocd-conductr.git
-      targetRevision: main
+      targetRevision: stage/cluster-prod
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

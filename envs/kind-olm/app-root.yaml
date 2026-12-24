@@ -7,6 +7,8 @@ metadata:
   finalizers:
     - resources-finalizer.argocd.argoproj.io
   annotations:
+    # Kargo's cluster-test Stage checks this app (assets/kargo/manifest-kargo.yaml)
+    kargo.akuity.io/authorized-stage: "kargo-default:cluster-test"
     notifications.argoproj.io/subscribe.on-sync-succeeded.slack: local-ops
   #  env: local-helm
   #  rev: main

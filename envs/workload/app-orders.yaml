@@ -1,6 +1,6 @@
-# Promoted workload: the one orders overlay, the Hub's too
-# (envs/kind-helm/app-orders.yaml), from the machine-owned stage/cluster-prod
-# branch - promotions move the branch, this app follows. Its canary Rollout
+# The one orders overlay, the Hub's too (envs/kind-helm/app-orders.yaml),
+# from the Gate stage/cluster-prod - promotions move the Gate, this app
+# follows. Its canary Rollout
 # needs Argo Rollouts (app-argo-rollouts.yaml).
 apiVersion: argoproj.io/v1alpha1
 kind: Application

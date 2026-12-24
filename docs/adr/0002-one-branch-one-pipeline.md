@@ -1,10 +1,10 @@
 # 0002 — One branch, one pipeline: clusters read `main` or an older `main`
 
 Status: accepted (2026-12-23). Supersedes
-[0001](./0001-stage-propagation.md). Partly built: `main` is the only
-long-lived branch (`promotion-gitops` 14), and the per-app pipeline is gone
-(16). Tickets 17 and 18 carry out the rest; until they land, the
-whole-env pipeline is what 0001 describes.
+[0001](./0001-stage-propagation.md). Built: `main` is the only long-lived
+branch (`promotion-gitops` 14), the per-app pipeline is gone (16), and the
+one pipeline of Gates runs (17). Ticket 18 removes 0001's `stage/*` copies
+from GitHub.
 
 ## Context: why 0001 was not simple enough
 

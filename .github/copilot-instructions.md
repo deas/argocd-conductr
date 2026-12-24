@@ -25,15 +25,17 @@ App-of-Apps chain: `root` (`envs/<env>/app-root.yaml`) → ApplicationSets
 (`infra-helm`, `infra-helm-local`, `infra-misc`) → components under
 `apps/infra`, plus the `orders` app → `apps/apps/orders/envs/kind`. The whole hub, control plane and infra appsets, tracks a branch
 (`main`, the only long-lived branch; docs/adr/0002-one-branch-one-pipeline.md). Kargo is a Trial
-and does not gate the hub (docs/kargo-promotion.md). Stages are never envs:
-Kargo promotes between them (docs/adr/0002-one-branch-one-pipeline.md).
+(docs/kargo-promotion.md): the Hub is its first stage and has no Gate; a
+promotion moves the second cluster's Gate `stage/cluster-prod` to a commit
+of `main`, and everything in `envs/workload` reads that Gate. Stages are
+never envs.
 
 ## Layout
 
 - `envs/<env>/` — Argo CD bootstrap manifests only (root app + ApplicationSets).
   Envs name cluster class + bootstrap flavor: `kind-olm`, `kind-helm` (the
   default hub), experimental `vind-helm`; `workload` is the second cluster's
-  own slim Argo CD.
+  own slim Argo CD, reading its Gate.
 - `apps/infra/<component>/` — platform components. Remote Helm charts use
   `values.yaml` + `envs/kind/values.yaml` (shared class overlay), with the
   version pinned in `envs/*/appset-*.yaml`. Local charts/Kustomize use

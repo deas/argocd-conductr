@@ -139,8 +139,10 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 4. **Release.** `git push origin main`, once the Baseline passed. `main` is
    the only long-lived branch: what the Hub ran is what GitHub gets, and what
    a fresh clone boots from ([ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md)).
-5. **Promote** (a Trial). Kargo promotes the whole `apps/` tree from the
-   Hub to a second, Workload Cluster.
+5. **Promote** (a Trial). Kargo promotes a commit of `main` the Hub ran
+   to a second, Workload Cluster, its control plane included: it moves that
+   cluster's Gate, `stage/cluster-prod`, to the commit. The Gate is always
+   an older `main`.
 
 CI runs the same static checks on GitHub: the Sync Rehearsal of every env,
 the policy checks and the alert rule tests ([`docs/workflow.md`](./docs/workflow.md)).
@@ -171,7 +173,7 @@ but no subscriptions.
 
 Stage propagation is hard. Folders, branches, repos, ... you name it. All those come with pros and cons and it ends up being a tradeoff. Apparently, it is so hard that a dedicated project [kargo](https://kargo.io) was born to solve it. Long story short:
 
-We started out mapping stages to folders (`envs/<env>`) on a single long lived branch. That no longer holds: an env now names a cluster class and bootstrap flavor, never a stage, and [kargo](https://kargo.io) moves changes between stages. We follow [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663): humans still edit a single long lived branch, no folder is named after a stage, and Kargo writes promotion output to machine-owned branches only: whole-env promotion to a second cluster on `stage/cluster-*`. It runs on the hub as a Trial. `main` is the only long-lived branch: there is no working branch to merge from, and a Release is `git push origin main` after the Baseline passed. History, decision and direction: [ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md), which supersedes [ADR 0001](./docs/adr/0001-stage-propagation.md); mechanics: [`docs/kargo-promotion.md`](./docs/kargo-promotion.md).
+We started out mapping stages to folders (`envs/<env>`) on a single long lived branch. That no longer holds: an env now names a cluster class and bootstrap flavor, never a stage, and [kargo](https://kargo.io) moves changes between stages. We follow [effective processes for monorepos](https://github.com/akuity/kargo/discussions/3203#discussioncomment-11718663): humans still edit a single long lived branch, no folder is named after a stage, and Kargo only moves machine-owned branches: each cluster after the Hub reads its Gate (`stage/<stage>`), an older commit of `main`, and a promotion moves the Gate. The Hub is the first stage and reads `main`. It runs on the hub as a Trial. `main` is the only long-lived branch: there is no working branch to merge from, and a Release is `git push origin main` after the Baseline passed. History, decision and direction: [ADR 0002](./docs/adr/0002-one-branch-one-pipeline.md), which supersedes [ADR 0001](./docs/adr/0001-stage-propagation.md); mechanics: [`docs/kargo-promotion.md`](./docs/kargo-promotion.md).
 
 We use single level environment staging with one cluster per environment. We do not use names and namespaces in this context, and we don't even dare to do multi-tenancy in a single cluster (OLMv1 drops it). This should help with isolation, loose coupling, support the cattle model and keep things simpler. We want cluster scoped staging. Using another nested level introduces issues ("Matrjoschka Architecture").
 
@@ -223,7 +225,7 @@ fresh `make cluster-up` brings up Synced and Healthy:
 
 **Trials** on the hub:
 
-- Kargo promotion: whole-env promotion to a second cluster (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
+- Kargo promotion: one pipeline of whole clusters, the Hub first, then a second cluster through its Gate (see [`docs/kargo-promotion.md`](./docs/kargo-promotion.md))
 - Velero file-system backups to an in-cluster SeaweedFS store (see
   [`apps/infra/velero/README.md`](./apps/infra/velero/README.md))
 - Tetragon runtime security in the `orders` namespace, kind-helm only (see
@@ -385,14 +387,15 @@ refuses to push when it fails (`REHEARSAL=skip` overrides). It then pushes the c
 (`main`, named in `envs/`), through a temporary clone in which every repo URL
 under `envs/` points at Gitea, so that rewrite only ever exists on Gitea: your
 checkout and GitHub keep the GitHub URL. On first use it creates the repo, a
-push hook that tells Argo CD about each push, and Gitea's `stage/*`
-branches (seeded from GitHub). Gitea's repos live on the cluster, so
-a rebuild starts it empty, and Kargo's branches start again from GitHub's
-copies: the Workload Cluster then runs what GitHub's `stage/cluster-prod`
-holds until the next promotion (promotion-gitops 07).
+push hook that tells Argo CD about each push, and the Gates the Envs read
+(`stage/cluster-prod`) when missing, at the commit it just pushed; nothing
+comes from GitHub. Gitea's repos live on the cluster, so **a rebuild resets
+promotion state**: Gitea starts empty, the Gate starts again at the new
+`main`, and the Workload Cluster then runs that commit.
 
-`make cluster-workload-up` takes the same `GIT_SERVER`: on Gitea, the
-workload cluster reads the Hub's Gitea at
+`make cluster-workload-up` takes the same `GIT_SERVER`, and reads only its
+Gate there. On GitHub it refuses while the Gate is missing and prints the
+push that creates it. On Gitea, the workload cluster reads the Hub's Gitea at
 `http://argocd-conductr-helm-control-plane:30300/…`, the Hub node's name,
 which every container and pod on the `kind` network resolves. Argo CD and
 Kargo on both clusters use that one URL.

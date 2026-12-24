@@ -155,7 +155,7 @@ module "argocd_olm" {
     crd_dep_hack = data.kubernetes_resource.subscription_crd[0].object.metadata.name
   }
   bootstrap_path   = local.bootstrap_manifests
-  cluster_manifest = var.env != null ? templatefile("${path.module}/../envs/app-root.tmpl.yaml", { env = var.env, repo_url = var.gitops_repo_url }) : null
+  cluster_manifest = var.env != null ? templatefile("${path.module}/../envs/app-root.tmpl.yaml", { env = var.env, repo_url = var.gitops_repo_url, revision = var.gitops_revision }) : null
   additional_keys  = var.additional_keys
   # Beware of module level deps! Breads dynamic module internal bits (e.g. for_each) 
   # depends_on       = [helm_release.olm[0]]
@@ -176,7 +176,7 @@ module "argocd_helm" {
     file("${path.module}/../apps/infra/argo-cd/bootstrap-override-values.yaml")
   ]
   bootstrap_path   = local.bootstrap_manifests
-  cluster_manifest = var.env != null ? templatefile("${path.module}/../envs/app-root.tmpl.yaml", { env = var.env, repo_url = var.gitops_repo_url }) : null
+  cluster_manifest = var.env != null ? templatefile("${path.module}/../envs/app-root.tmpl.yaml", { env = var.env, repo_url = var.gitops_repo_url, revision = var.gitops_revision }) : null
   additional_keys  = var.additional_keys
   # Keep the flux bits around for reference - for the moment
   # local.additional_keys

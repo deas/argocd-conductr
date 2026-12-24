@@ -2,7 +2,8 @@
 # it once (tf/workload.tfvars), then this app takes over - the same
 # chart/values as the hub's envs/kind-helm/app-argo-cd.yaml, minus components
 # a single-purpose control plane doesn't need (inline overlay below).
-# Control plane: tracks main, never promoted.
+# Reads its values from the Gate, like everything here: an Argo CD change
+# reaches this cluster only with a promotion, after the Hub ran it (ADR 0002).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -56,7 +57,7 @@ spec:
       targetRevision: 10.20.12
     - ref: values
       repoURL: https://github.com/deas/argocd-conductr.git
-      targetRevision: main
+      targetRevision: stage/cluster-prod
   syncPolicy:
     automated:
       prune: true

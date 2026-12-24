@@ -72,8 +72,9 @@ cluster-olm-up: ## Bring up the kind-olm flavor (cluster argocd-conductr), readi
 	if [ "$(GIT_SERVER)" = gitea ] ; then $(MAKE) gitea-hub HUB_CLUSTER=argocd-conductr ; fi
 
 .PHONY: cluster-workload-up
-cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer), reading GIT_SERVER like the hub
+cluster-workload-up: ## Bring up the second "workload" cluster (pull-model peer), reading its Gate on GIT_SERVER like the hub
 	case "$(GIT_SERVER)" in github) url="" ;; gitea) url=$$(tools/gitea url) ;; *) url="$(GIT_SERVER)" ;; esac ; \
+	if [ "$(GIT_SERVER)" = github ] ; then tools/require-gate "$$(yq '.spec.source.repoURL' envs/kind-helm/app-root.yaml)" ; fi ; \
 	tools/in-tofu-workspace workload $${url:+env TF_VAR_gitops_repo_url="$$url"} $(MAKE) -C tf apply TFVARS=workload.tfvars
 	$(MAKE) cloud-provider-kind CLUSTER=argocd-conductr-workload
 

@@ -8,14 +8,20 @@ import (
 	"strings"
 )
 
-// The one long-lived branch every cluster tracks (ADR 0002). Every branch,
+// The one long-lived branch the Hub tracks (ADR 0002). Every branch,
 // worktrees included, carries its pins, so a merge never re-points a Hub.
 const trackedBranch = "main"
 
-// A tracked-branch pin: a revision or branch line naming main or the retired
-// wip, commented out or not. Chart versions, `rendered` and `stage/*` never
+// The Workload Cluster's Gate: everything in its Env reads it, and only it.
+const workloadGate = "stage/cluster-prod"
+
+// The Env whose files name the Gate instead of the tracked branch.
+const workloadEnv = "envs/workload/"
+
+// A branch pin: a revision or branch line naming main, the retired wip or a
+// Gate (stage/*), commented out or not. Chart versions and `rendered` never
 // match.
-var branchPinLine = regexp.MustCompile(`(?m)^\s*(?:#\s*)?(?:-\s+)?(?:revision|targetRevision|branch):\s*"?(main|wip)"?\s*$`)
+var branchPinLine = regexp.MustCompile(`(?m)^\s*(?:#\s*)?(?:-\s+)?(?:revision|targetRevision|branch):\s*"?(main|wip|stage/[\w-]+)"?\s*$`)
 
 // branchPin is one pin: where it is and the branch it names.
 type branchPin struct {
@@ -51,6 +57,19 @@ func pinsNotNaming(branch string, files map[string]string) []string {
 	}
 	sort.Strings(stray)
 	return stray
+}
+
+// filesUnder splits files into those under dir and the rest.
+func filesUnder(dir string, files map[string]string) (under, rest map[string]string) {
+	under, rest = map[string]string{}, map[string]string{}
+	for file, content := range files {
+		if strings.HasPrefix(file, dir) {
+			under[file] = content
+		} else {
+			rest[file] = content
+		}
+	}
+	return under, rest
 }
 
 // trackedBranchFiles reads the files that hold the tracked-branch pins

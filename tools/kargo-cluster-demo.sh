@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# End-to-end demo of whole-env promotion between clusters (pipeline 2 in
-# assets/kargo/manifest-kargo.yaml, see docs/kargo-promotion.md):
+# End-to-end demo of the one pipeline (assets/kargo/manifest-kargo.yaml,
+# ADR 0002, see docs/kargo-promotion.md):
 #
-#   1. bump APP_VERSION in apps/apps/orders/base and push to the
-#      branch the Warehouse watches
-#   2. the `cluster` Warehouse turns that commit into Freight (any apps/**
-#      change qualifies - the whole env is the unit of promotion)
-#   3. auto-promotion copies the apps/ tree to stage/cluster-test and the
-#      hub's one gated app (reflector) syncs to it
-#   4. once the Freight is verified in cluster-test, we promote it to
-#      cluster-prod - the workload cluster - by creating a Promotion with
-#      kubectl. cluster-prod is sharded: the Promotion executes on the Kargo
-#      controller running ON the workload cluster, and that cluster's own
-#      Argo CD pulls the branch (pull model, envs/workload).
+#   1. bump APP_VERSION in apps/apps/orders/base and push it to main on the
+#      Hub's git server
+#   2. the `cluster` Warehouse turns that commit into Freight (every commit
+#      of main qualifies)
+#   3. auto-promotion into cluster-test (the Hub, no Gate) verifies it once
+#      the Hub's root app synced exactly that commit
+#   4. we promote it to cluster-prod - the workload cluster - by creating a
+#      Promotion with kubectl. cluster-prod is sharded: the Promotion runs on
+#      the Kargo controller ON the workload cluster, moves the Gate
+#      stage/cluster-prod to the commit, and that cluster's own Argo CD pulls
+#      it (pull model, envs/workload)
+#   5. we roll back: promote the Freight cluster-prod had before, which moves
+#      the Gate back
+#
+# Each step shows `git log stage/cluster-prod..main` on the Hub's git
+# server: what the workload cluster has not received yet.
 #
 # Assumes: hub cluster with kargo synced, workload cluster
 # provisioned with its own Argo CD (tf/workload.tfvars) and its shard
@@ -81,6 +86,26 @@ push_source() {
   fi
 }
 
+# git against the Hub's git server, reaching Gitea through a port-forward
+server_git() {
+  if "$repo_root/tools/gitea" active; then "$repo_root/tools/gitea" git "$@"; else git "$@"; fi
+}
+
+show_gate_lag() {
+  local server
+  server=$(kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}')
+  server_git -C "$server_mirror" fetch -q "$server" '+refs/heads/main:refs/heads/main' "+refs/heads/$gate:refs/heads/$gate"
+  log "git log $gate..main (what the workload cluster has not received):"
+  git -C "$server_mirror" log --oneline "$gate..main" | sed 's/^/    /'
+  git -C "$server_mirror" diff --quiet "$gate" main && echo "    (none: the Gate is main)" || true
+}
+
+# The Freight a Stage runs now, if any
+current_freight() { # <stage>
+  kubectl -n "$project" get stage "$1" -o json |
+    jq -r --arg origin "Warehouse/$warehouse" '.status.freightHistory[0].items[$origin].name // empty'
+}
+
 bump_version() {
   cd "$repo_root"
   local current next
@@ -112,10 +137,13 @@ freight_verified_in() { # <freight> <stage>
     -o jsonpath='{.status.verifiedIn}' 2>/dev/null | grep "\"$2\""
 }
 
-workload_orders_version() { # <expected>
+workload_orders_version() {
   workload_kubectl -n orders get deploy simple-deployment \
-    -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="APP_VERSION")].value}' 2>/dev/null |
-    grep -x "$1"
+    -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="APP_VERSION")].value}' 2>/dev/null
+}
+
+workload_runs_version() { # <expected>
+  [ "$(workload_orders_version)" = "$1" ]
 }
 
 # Time-sortable ULID (Crockford base32, lowercase) - the stage controller
@@ -129,7 +157,11 @@ ulid() {
   echo "$out"
 }
 
-promote() { # <stage> <freight> <task>
+promotion_succeeded() { # <promotion>
+  [ "$(kubectl -n "$project" get promotion "$1" -o jsonpath='{.status.phase}' 2>/dev/null)" = Succeeded ]
+}
+
+promote() { # <stage> <freight> <task> <promotion name>
   # Directly-created Promotions must carry their steps - the admission
   # webhook only inflates task refs, it does not copy the Stage's
   # promotionTemplate
@@ -137,7 +169,7 @@ promote() { # <stage> <freight> <task>
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Promotion
 metadata:
-  name: $1.$(ulid).${2:0:7}
+  name: $4
   namespace: $project
 spec:
   stage: $1
@@ -149,9 +181,24 @@ spec:
 EOF
 }
 
+promote_to_prod() { # <freight> <expected APP_VERSION>
+  local name
+  name=cluster-prod.$(ulid).${1:0:7}
+  promote cluster-prod "$1" promote-gate "$name"
+  wait_for "Promotion $name Succeeded" 60 10 promotion_succeeded "$name"
+  wait_for "workload-cluster orders runs APP_VERSION=$2" 30 10 workload_runs_version "$2"
+}
+
 require
 source_branch=$(watched_branch)
 require_on_source_branch
+gate=stage/cluster-prod
+server_mirror=$(mktemp -d)
+trap 'rm -rf "$server_mirror"' EXIT
+git init -q --bare "$server_mirror"
+previous_freight=$(current_freight cluster-prod)
+previous_version=$(workload_orders_version)
+show_gate_lag
 bump_version
 
 log "Refreshing Warehouse (default poll interval is several minutes)"
@@ -168,13 +215,22 @@ next=$(sed -n '/name: APP_VERSION/{n;s/.*value: "\(.*\)"/\1/p}' "$deployment_yml
 log "Waiting for auto-promotion into cluster-test (hub)"
 wait_for "Promotion cluster-test/$freight Succeeded" 60 10 promotion_phase cluster-test "$freight"
 
-log "Waiting for Freight verification in cluster-test (hub gate apps healthy)"
+log "Waiting for Freight verification in cluster-test (the Hub's root app synced it)"
 wait_for "Freight verified in cluster-test" 30 10 freight_verified_in "$freight" cluster-test
 
-log "Promoting to cluster-prod (the manual gate - a human creating a Promotion)"
-promote cluster-prod "$freight" promote-cluster-prod
-wait_for "Promotion cluster-prod/$freight Succeeded" 60 10 promotion_phase cluster-prod "$freight"
-wait_for "workload-cluster orders runs APP_VERSION=$next" 30 10 workload_orders_version "$next"
+show_gate_lag
 
-log "Done: APP_VERSION=$next promoted $source_branch -> cluster-test (hub) -> cluster-prod (workload cluster)"
-kubectl -n "$project" get freight,stages,promotions
+log "Promoting to cluster-prod (the manual decision - a human creating a Promotion)"
+promote_to_prod "$freight" "$next"
+show_gate_lag
+
+if [ -z "$previous_freight" ]; then
+  log "cluster-prod had no Freight before: nothing to roll back to"
+else
+  log "Rolling back cluster-prod to the Freight before ($previous_freight)"
+  promote_to_prod "$previous_freight" "$previous_version"
+  show_gate_lag
+fi
+
+log "Done: APP_VERSION=$next went $source_branch -> cluster-test (hub) -> cluster-prod (workload cluster)${previous_freight:+, and back to APP_VERSION=$previous_version}"
+kubectl -n "$project" get stages
