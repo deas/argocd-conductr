@@ -28,3 +28,8 @@ per-app pipeline retires, the Hub is the first Stage with no Gate (Tickets
 human). The graduation test: one promotion to the Workload Cluster, one
 rollback and one Hub rebuild, all without hand repair. Ticket 17 runs it
 and records the result here.
+
+2026-12-24 — Graduation test passed (Ticket 17, its comment has the
+evidence): one promotion to the Workload Cluster, one rollback and one Hub
+rebuild, all without hand repair, on Kargo 1.12.10 with the Hub on its
+Gitea. Whether Kargo leaves Trial is the human's call.
