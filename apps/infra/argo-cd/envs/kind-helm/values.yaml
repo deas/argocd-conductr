@@ -20,6 +20,8 @@ configs:
   # General Argo CD configuration
   ## Ref: https://github.com/argoproj/argo-cd/blob/master/docs/operator-manual/argocd-cm.yaml
   cm:
+    # Proof for promotion-gitops 17, removed right after
+    promotion-proof: "17"
     application.resourceTrackingMethod: "annotation+label"
     # Add the apiKey capability for the admin account
     accounts.admin: apiKey
