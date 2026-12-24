@@ -1,7 +1,6 @@
 # 13 — Explain the path to production clusters
 
-Status: claimed @claude
-Blocked by: 17
+Status: done
 
 **Why:** the README's primary goal is a fast feedback cycle "from a change
 on localhost up to production via promotion", but nothing explains how a
@@ -24,19 +23,19 @@ would use, or what changes beyond kind.
 **What:** a short user-facing section, in the README or as its own doc
 linked from "How it works", that explains:
 
-- [ ] what "production" means here: the Workload Cluster stands in for it on
+- [x] what "production" means here: the Workload Cluster stands in for it on
       kind;
-- [ ] how a change gets there: commit on `main` → `make gitea-push` → the
+- [x] how a change gets there: commit on `main` → `make gitea-push` → the
       Hub (the first Stage) verifies it → the Release (`git push origin
       main`) → Kargo moves the Gate `stage/cluster-prod` → the production
       cluster's own Argo CD pulls it;
-- [ ] how a production cluster is brought up and joins: the `workload` env
+- [x] how a production cluster is brought up and joins: the `workload` env
       and root-app template, the Kargo shard connecting back to the Hub, the
       Git Server it reads (GitHub rather than the Hub's Gitea);
-- [ ] what changes beyond kind: its own sealed-secrets key, real load
+- [x] what changes beyond kind: its own sealed-secrets key, real load
       balancer and DNS, pinned rather than floating revisions, no
       throwaway credentials such as Gitea's chart defaults;
-- [ ] what isn't done yet, with links to the Tickets: Kargo is a Trial,
+- [x] what isn't done yet, with links to the Tickets: Kargo is a Trial,
       alerts don't leave the cluster, GitHub's machine-owned branches
       (Ticket 18).
 
@@ -61,3 +60,14 @@ ADR 0002 (`main` only since Ticket 14; `squash-to-main` is gone). Until
 then the pieces are ADR 0002, `docs/workflow.md` (Change, Release,
 Promote), README "How it works" and "Choosing the Hub's git server", and
 `docs/kargo-promotion.md` for the pipelines that still run.
+
+2026-12-24: done, as its own doc, `docs/path-to-production.md`, linked from
+the README's "How it works" (step 5) and `docs/workflow.md`'s Promote loop.
+Checked against `envs/workload`, `tf/workload.tfvars` and
+`assets/kargo/manifest-kargo.yaml`. Two deviations from the What above: the
+Release is not a step before the Gate moves, because on kind the Warehouse
+watches the Hub's Gitea; the doc says where it would sit with a Hub that
+reads GitHub. Chart versions were already pinned, so "pinned rather than
+floating" became images pinned by digest. Added: the Workload Cluster runs
+no Sealed Secrets and no monitoring. The Why above is from before Tickets 14
+and 16 (`squash-to-main` and the per-app stages are gone).

@@ -142,7 +142,9 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 5. **Promote** (a Trial). Kargo promotes a commit of `main` the Hub ran
    to a second, Workload Cluster, its control plane included: it moves that
    cluster's Gate, `stage/cluster-prod`, to the commit. The Gate is always
-   an older `main`.
+   an older `main`. [The path to production](./docs/path-to-production.md)
+   explains what the Workload Cluster stands in for, and what isn't there
+   yet.
 
 CI runs the same static checks on GitHub: the Sync Rehearsal of every env,
 the policy checks and the alert rule tests ([`docs/workflow.md`](./docs/workflow.md)).

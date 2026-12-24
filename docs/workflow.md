@@ -228,7 +228,9 @@ To move the Gate by hand (Kargo down, or a promotion broke the shard):
 
 Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
 How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
-and [ADR 0002](./adr/0002-one-branch-one-pipeline.md).
+and [ADR 0002](./adr/0002-one-branch-one-pipeline.md). What the Workload
+Cluster stands in for, and what a real production cluster would change:
+[`path-to-production.md`](./path-to-production.md).
 
 ## Release
 
