@@ -3,10 +3,10 @@
 # is a Ticket there. `make shared-pins` checks every entry; one that no
 # longer exists on either side fails, so retire it here when a side drops it.
 #
-# Each side names a file (here: the working tree; flux-conductr: its wip on
-# GitHub) and either a yq expression or a regex whose first group is the pin.
+# Each side names a file (here: the working tree; flux-conductr: its main on
+# GitHub, its only long-lived branch) and either a yq expression or a regex whose first group is the pin.
 sibling: deas/flux-conductr
-siblingRef: wip
+siblingRef: main
 components:
   - name: cilium
     here:

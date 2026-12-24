@@ -54,7 +54,7 @@ helm flavors run Kyverno; kind-olm keeps Gatekeeper, which
 `make gator-verify` checks.
 
 `make shared-pins` reads each Shared Component's pin here and in
-flux-conductr's `wip` on GitHub, as `test/shared-components.yaml` locates
+flux-conductr's `main` on GitHub, as `test/shared-components.yaml` locates
 them, and fails on any that differ or are gone. This repo is the reference,
 so a mismatch is a Ticket in flux-conductr unless the bump belongs here.
 
