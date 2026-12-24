@@ -55,8 +55,6 @@ holds its own status and decisions.
 - promotion-gitops:
   [01 Kargo](./plans/promotion-gitops/issues/01-kargo.md) (claimed, a Trial),
   [02 argocd-diff-preview](./plans/promotion-gitops/issues/02-argocd-diff-preview.md),
-  [04 `main` as the tracked branch](./plans/promotion-gitops/issues/04-flip-wip-to-main.md) (closes with 14),
-  [10 Bootstrap picks the tracked branch](./plans/promotion-gitops/issues/10-templated-tracked-revision.md) (ADR 0002 leaves nothing to solve: `wontfix`?),
-  [14 `main` is the only long-lived branch](./plans/promotion-gitops/issues/14-main-only-long-lived-branch.md) (delete `wip` on GitHub)
+  [10 Bootstrap picks the tracked branch](./plans/promotion-gitops/issues/10-templated-tracked-revision.md) (ADR 0002 leaves nothing to solve: `wontfix`?)
 - tooling-dx:
   [07 Dependabot alert](./plans/tooling-dx/issues/07-dependabot-alert.md) (left open on purpose)

@@ -1,6 +1,6 @@
 # 04 — Make `main` the tracked branch again
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 
 The whole Hub tracks `wip`, which is ~40 commits ahead of `main` after the
@@ -28,3 +28,6 @@ round. Work continues on `wip`, so the Hub goes back to `wip`.
 and `wip` joins `main` through one merge commit, then goes. Ticket 14
 carries it out; set this one `done` with it. The "decide first" is decided
 by the human: the dead kubeconfig in `c6b5ce0` stays in history, no rewrite.
+
+2026-12-24: done with Ticket 14: `main` is the only long-lived branch, on
+GitHub too.

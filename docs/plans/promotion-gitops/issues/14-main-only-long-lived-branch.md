@@ -1,6 +1,6 @@
 # 14 — `main` is the only long-lived branch
 
-Status: ready-for-human — pushed and green; delete `wip`
+Status: done
 Blocked by: none
 
 Main checkout only: it moves the Hub from `wip` to `main`.
@@ -44,10 +44,10 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
       `docs/kargo-promotion.md`, `docs/vind.md`, `test/README.md`. They say
       what `GIT_SERVER=github` now means: GitHub's `main`, not the checkout.
 - [x] Static checks pass on `main`; CI is green on the pushed `main`.
-- [ ] After the push, and only when the human says so: `wip` deleted
+- [x] After the push, and only when the human says so: `wip` deleted
       locally and on `origin`. The local `backup/wip-before-reword` is the
       human's to keep or delete.
-- [ ] Ticket 04 set to `done`; Ticket 10 is the human's to set `wontfix`.
+- [x] Ticket 04 set to `done`; Ticket 10 is the human's to set `wontfix`.
 
 ## Comments
 
@@ -83,3 +83,6 @@ and Ticket 04 `done`.
 
 2026-12-24: the local `wip` is deleted (was `8957946`, merged in `main`).
 Left: `wip` on GitHub, the human's push.
+
+2026-12-24: the human deleted `wip` on GitHub; GitHub holds `main` and
+`stage/cluster-prod` only. Done, with Ticket 04.
