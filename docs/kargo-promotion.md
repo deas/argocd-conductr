@@ -57,6 +57,11 @@ which arrives through the Gate like everything else.
 A missing Gate starts at that git server's own `main`. `make gitea-push`
 (`tools/gitops-push`) creates the Gates the Envs read when the Hub's Gitea
 lacks them, at the commit it just pushed, and copies nothing from GitHub.
+Gitea's `main` is the pushed branch plus a commit that rewrites the repo
+URLs under `envs/`; that commit has Gitea's previous `main` as a parent, so
+every commit Gitea ever had as `main` stays in its history, and a Gate can
+always move back to one. The Freight is that rewrite commit, so
+`git log stage/cluster-prod..main` on Gitea shows it next to your commits.
 On GitHub nothing creates Gates for you: `make cluster-workload-up
 GIT_SERVER=github` refuses while the Gate is missing and prints the push
 that creates it.
