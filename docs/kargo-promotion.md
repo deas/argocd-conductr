@@ -45,9 +45,14 @@ or not:
 
 ```sh
 git push <server> <sha>:refs/heads/stage/cluster-prod --force
-# on the Hub's Gitea, through a port-forward:
+# on the Hub's Gitea, through a port-forward; fetch first, Gitea's commits
+# (its URL rewrites) are not in your checkout:
+tools/gitea git fetch "$(tools/gitea url)" main
 tools/gitea git push "$(tools/gitea url)" <sha>:refs/heads/stage/cluster-prod --force
 ```
+
+The Stage then shows Unhealthy (the Gate is no longer its Freight's commit)
+until the next promotion.
 
 That is also the way out when a promotion breaks the Kargo shard itself,
 which arrives through the Gate like everything else.
