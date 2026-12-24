@@ -1,6 +1,6 @@
 # 17 — One pipeline: the Hub has no Gate, the Workload Cluster reads only its Gate
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 15, 16
 
 Main checkout only to prove (the Hub and the Workload Cluster).
