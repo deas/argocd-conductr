@@ -1,6 +1,6 @@
 # 13 — Explain the path to production clusters
 
-Status: ready-for-agent
+Status: claimed @claude
 Blocked by: 17
 
 **Why:** the README's primary goal is a fast feedback cycle "from a change
