@@ -80,3 +80,6 @@ Left for the human: `git push origin main` and green CI on it, then delete
 2026-12-24: `main` pushed (`a7364a5`), CI green (run 51534569366). Left:
 delete `wip` locally and on GitHub when the human says so, then set this
 and Ticket 04 `done`.
+
+2026-12-24: the local `wip` is deleted (was `8957946`, merged in `main`).
+Left: `wip` on GitHub, the human's push.

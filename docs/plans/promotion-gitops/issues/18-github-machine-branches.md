@@ -1,6 +1,6 @@
 # 18 — Clean up GitHub's machine-owned branches
 
-Status: ready-for-human — GitHub done; the boot from GitHub is left
+Status: done
 
 **Why:** ADR 0002, decisions 3, 4 and 6. GitHub still holds three branches
 of the old pipelines: `rendered` (Rendered Configs), `stage/cluster-test`
@@ -15,7 +15,7 @@ reads its Gitea.
 - [x] `origin/stage/cluster-prod` is a commit of `main` (a force push,
       once): `git merge-base --is-ancestor origin/stage/cluster-prod
       origin/main` succeeds.
-- [ ] A Workload Cluster brought up with `GIT_SERVER=github` boots from it.
+- [x] A Workload Cluster brought up with `GIT_SERVER=github` boots from it.
 
 ## Comments
 
@@ -26,3 +26,10 @@ reads its Gitea.
 `a7364a5`; `git ls-remote` shows only `main`, `stage/cluster-prod` (both
 `a7364a5`) and `wip`. Left: boot a Workload Cluster with `GIT_SERVER=github`,
 which rebuilds the running one.
+
+2026-12-24: `make cluster-down CLUSTER=workload`, then `make
+cluster-workload-up GIT_SERVER=github` and `make kargo-connect`: root,
+argo-cd, argo-rollouts, orders and kargo-shard Synced/Healthy, every git
+source `https://github.com/deas/argocd-conductr.git` at `stage/cluster-prod`
+= `a7364a5`. The Hub still reads its Gitea, so `cluster-prod` promotions
+move Gitea's Gate, not this cluster's, until it is brought up on Gitea again.
