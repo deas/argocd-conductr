@@ -1,7 +1,6 @@
 # 18 — Clean up GitHub's machine-owned branches
 
-Status: ready-for-human — it deletes and force-pushes branches on GitHub
-Blocked by: 17
+Status: ready-for-human — GitHub done; the boot from GitHub is left
 
 **Why:** ADR 0002, decisions 3, 4 and 6. GitHub still holds three branches
 of the old pipelines: `rendered` (Rendered Configs), `stage/cluster-test`
@@ -11,9 +10,9 @@ reads its Gitea.
 
 **What:**
 
-- [ ] GitHub's `main` holds Ticket 17 (the Release was pushed).
-- [ ] `origin/rendered` and `origin/stage/cluster-test` are deleted.
-- [ ] `origin/stage/cluster-prod` is a commit of `main` (a force push,
+- [x] GitHub's `main` holds Ticket 17 (the Release was pushed).
+- [x] `origin/rendered` and `origin/stage/cluster-test` are deleted.
+- [x] `origin/stage/cluster-prod` is a commit of `main` (a force push,
       once): `git merge-base --is-ancestor origin/stage/cluster-prod
       origin/main` succeeds.
 - [ ] A Workload Cluster brought up with `GIT_SERVER=github` boots from it.
@@ -21,3 +20,9 @@ reads its Gitea.
 ## Comments
 
 2026-12-23: Written from the grilling session that led to ADR 0002.
+
+2026-12-24: the human pushed `main` (`a7364a5`), deleted `rendered` and
+`stage/cluster-test` on GitHub and force-pushed `stage/cluster-prod` to
+`a7364a5`; `git ls-remote` shows only `main`, `stage/cluster-prod` (both
+`a7364a5`) and `wip`. Left: boot a Workload Cluster with `GIT_SERVER=github`,
+which rebuilds the running one.

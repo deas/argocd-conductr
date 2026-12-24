@@ -1,6 +1,6 @@
 # 14 — `main` is the only long-lived branch
 
-Status: ready-for-human — local work done; push `main`, then delete `wip`
+Status: ready-for-human — pushed and green; delete `wip`
 Blocked by: none
 
 Main checkout only: it moves the Hub from `wip` to `main`.
@@ -43,7 +43,7 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
       `.github/copilot-instructions.md`, `docs/workflow.md`,
       `docs/kargo-promotion.md`, `docs/vind.md`, `test/README.md`. They say
       what `GIT_SERVER=github` now means: GitHub's `main`, not the checkout.
-- [ ] Static checks pass on `main`; CI is green on the pushed `main`.
+- [x] Static checks pass on `main`; CI is green on the pushed `main`.
 - [ ] After the push, and only when the human says so: `wip` deleted
       locally and on `origin`. The local `backup/wip-before-reword` is the
       human's to keep or delete.
@@ -76,3 +76,7 @@ to differ. `main`'s tree is today `wip`'s tree with the pins on `main`
 Left for the human: `git push origin main` and green CI on it, then delete
 `wip` locally and on `origin`, set Ticket 04 to `done` and this Ticket to
 `done`. The open worktrees merge into `main` without a rebase.
+
+2026-12-24: `main` pushed (`a7364a5`), CI green (run 51534569366). Left:
+delete `wip` locally and on GitHub when the human says so, then set this
+and Ticket 04 `done`.
