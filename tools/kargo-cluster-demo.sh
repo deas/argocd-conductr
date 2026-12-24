@@ -91,9 +91,13 @@ server_git() {
   if "$repo_root/tools/gitea" active; then "$repo_root/tools/gitea" git "$@"; else git "$@"; fi
 }
 
+# The commit main names on the Hub's git server: on Gitea it is the commit
+# pushed plus gitops-push's URL rewrite, and that is what becomes Freight
+server_main() {
+  server_git ls-remote "$server" refs/heads/main | cut -f1
+}
+
 show_gate_lag() {
-  local server
-  server=$(kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}')
   server_git -C "$server_mirror" fetch -q "$server" '+refs/heads/main:refs/heads/main' "+refs/heads/$gate:refs/heads/$gate"
   log "git log $gate..main (what the workload cluster has not received):"
   git -C "$server_mirror" log --oneline "$gate..main" | sed 's/^/    /'
@@ -115,8 +119,8 @@ bump_version() {
   git add "$deployment_yml"
   git commit --quiet -m "chore(orders): bump APP_VERSION to $next for kargo cluster demo"
   push_source
-  commit=$(git rev-parse HEAD)
-  log "Pushed APP_VERSION=$next as $commit"
+  commit=$(server_main)
+  log "Pushed APP_VERSION=$next, main on the Hub's git server is $commit"
 }
 
 # Freight of this script's Warehouse only, should the project hold others
@@ -195,6 +199,7 @@ require
 source_branch=$(watched_branch)
 require_on_source_branch
 gate=stage/cluster-prod
+server=$(kubectl -n argocd get application root -o jsonpath='{.spec.source.repoURL}')
 server_mirror=$(mktemp -d)
 trap 'rm -rf "$server_mirror"' EXIT
 git init -q --bare "$server_mirror"
