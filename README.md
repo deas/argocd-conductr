@@ -116,9 +116,12 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 
 ### Goals
 
+Speed and security come first; stability follows from them.
+
 - Fast feedback: a short cycle from localhost to production 🚀 (the primary goal)
-- Security
-- Observability, serving both: fail early and loud (notifications), and see what security needs to see
+- Security: never traded for speed
+- Stability: small changes and fast recovery, not slowing down
+- Observability, serving all three: fail early and loud (notifications), and see what security needs to see
 - Scalability
 - Simplicity (yes, really)
 - Composability
