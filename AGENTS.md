@@ -162,7 +162,7 @@ is done); `make` lists every target.
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-cluster-demo` (it pushes to the tracked branch) | yes |
-| Release | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
+| Release (operator only) | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 When you add, rename or remove a target a loop uses, update
@@ -245,12 +245,20 @@ This repo's specifics:
 - **Base `main`.** Worktree branches are cut from `main`, the only
   long-lived branch (ADR 0002), and count as merged once in `main`. They
   merge without a rebase.
+- **Hand-back.** An agent's work ends as a pushed `feature-*` branch; the
+  operator opens the pull request against `main` and merges it. An agent never
+  pushes `main`, a Gate (`stage/*`) or a tag to GitHub, never force-pushes a
+  branch it did not create, and never merges. A GitHub ruleset keeps everyone
+  but the owner off `main`. The Release, `git push origin main`, is the
+  operator's.
 - **Single-runtime.** The clusters belong to the Main checkout. Their
   OpenTofu state (`tf/terraform.tfstate`, its workspaces) and the local
   `tf/terraform.tfvars` are gitignored and stay there, and the kind cluster
   names are fixed (`argocd-conductr-helm` for the hub,
   `argocd-conductr-workload`). A worktree has no state, so its
   `make cluster-up` would build a second cluster under the same name.
+- **Docker.** The clusters need a rootful Docker daemon. With a rootless one,
+  only the Static checks loop runs.
 - **Per machine.** Other copies run on the same machine, in other accounts
   too, so no host port or `/tmp` path is fixed. `make cluster-up` publishes
   the Argo CD server on a host port picked once per checkout and workspace

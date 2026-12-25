@@ -62,7 +62,7 @@ worktree has no cluster state).
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
 | Promote | `make kargo-setup` → `make kargo-cluster-demo` (it pushes to the tracked branch) | yes |
-| Release | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
+| Release (operator only) | `make test` → `git push origin main` (`main` is the only long-lived branch, ADR 0002) | yes |
 | Tear down | `make cluster-down [CLUSTER=hub\|olm\|workload]`, `make vind-down` | yes |
 
 Tools are pinned in `.tool-versions` and installed via `mise`.
