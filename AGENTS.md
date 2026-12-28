@@ -85,7 +85,7 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `render-env.sh`, `render-recordings`, `rehearse-commit`, `policy-check`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+  `render-env.sh`, `record-session`, `record-change-loop`, `render-recordings`, `rehearse-commit`, `policy-check`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
 - `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
   stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -294,7 +294,7 @@ This repo's specifics:
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a worktree, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
-  `kargo-connect`, `kargo-setup`, `kargo-cluster-demo` (the
+  `kargo-connect`, `kargo-setup`, `record-bring-up`, `record-change-loop`, `kargo-cluster-demo` (the
   demo also pushes to the tracked branch), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu

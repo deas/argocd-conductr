@@ -142,6 +142,18 @@ Speed and security come first; stability follows from them.
    **Sync Rehearsal**: it renders what the Hub's apps deploy and applies it
    to a throwaway API server, and refuses a commit that would not sync. Then
    it pushes to the Hub's in-cluster Gitea, and Argo CD syncs within seconds.
+
+   <details>
+   <summary>Recording: a change on the Hub 9 seconds after the push</summary>
+
+   A fifth `orders` replica: edit, commit, `make gitea-push`, `make test`.
+   Played at 2×: 77 seconds in real time, about 25 of them the Sync
+   Rehearsal. The output of `make gitea-push` is cut to its progress lines.
+
+   ![The Change loop: edit, commit, push, the Hub follows, the Baseline holds](./assets/change-loop.gif)
+
+   </details>
+
 3. **Check.** `make test` checks the **Baseline**: every Argo CD app Synced
    and Healthy, and no alert firing except `Watchdog`.
 4. **Release.** `git push origin main`, once the Baseline passed. `main` is

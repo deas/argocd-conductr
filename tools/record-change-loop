@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Record the Change loop (assets/change-loop.sh) on the running Hub, from a
+# temporary clone, so its demo commit never reaches this checkout. The Hub
+# starts from this checkout's HEAD and is pushed back to it, also on failure.
+set -euo pipefail
+
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+clone=$(mktemp -d)
+
+push_head() { make -C "$repo_root" gitea-push; }
+
+restore() {
+  rm -rf "$clone"
+  echo "==> Pushing the checkout's HEAD back to the Hub"
+  push_head
+}
+
+push_head
+make -C "$repo_root" test
+trap restore EXIT
+git clone -q "$repo_root" "$clone"
+CHANGE_LOOP_CLONE=$clone "$repo_root/tools/record-session" change-loop

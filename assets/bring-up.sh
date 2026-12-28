@@ -4,38 +4,20 @@
 # slowly on purpose: the GIF plays several times faster than real time.
 set -euo pipefail
 
-hub() { kubectl --context "$HUB_CONTEXT" -n argocd "$@"; }
+# shellcheck source=assets/recording-lib.sh
+. "$(dirname "$0")/recording-lib.sh"
 
-type_command() { # <command> - type it at a prompt
-  local i
-  printf '\e[1;32m$\e[0m '
-  for ((i = 0; i < ${#1}; i++)); do
-    printf '%s' "${1:i:1}"
-    sleep 0.3
-  done
-  sleep 3
-  echo
-}
-
-# Only these lines of `make cluster-up` are recorded: its full output prints
-# the cluster's kubeconfig, private key included, and paths on this machine.
-progress_lines() {
-  sed -u 's/\x1b\[[0-9;]*m//g' |
-    grep --line-buffered -E \
-      -e '^(kind_cluster|helm_release|module\.argocd_helm\[0\]\.helm_release)[^ ]*: (Creating\.\.\.|Still creating|Creation complete)' \
-      -e '^(Apply complete!|Argo CD: http://localhost:|cloud-provider-kind: |==> |SUCCESS! )' |
-    cut -c1-98
-}
+# The full output of `make cluster-up` prints the cluster's private key
+cluster_up_progress='^(kind_cluster|helm_release|module\.argocd_helm\[0\]\.helm_release)[^ ]*: (Creating\.\.\.|Still creating|Creation complete)'
+cluster_up_progress+='|^(Apply complete!|Argo CD: http://localhost:|cloud-provider-kind: |==> |SUCCESS! )'
 
 # One line per app: name, sync status, health
 apps() {
-  hub get applications -o json |
+  hub -n argocd get applications -o json |
     jq -r '.items[] | [.metadata.name, .status.sync.status // "Unknown", .status.health.status // "Missing"] | @tsv'
 }
 
 settled_count() { grep -c $'\tSynced\tHealthy$' <<<"$1" || true; }
-
-elapsed() { printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)); }
 
 show_apps() { # <apps> - redraw the screen: the clock and count, then the apps
   local green=$'\e[32m' yellow=$'\e[33m' reset=$'\e[0m'
@@ -58,11 +40,8 @@ watch_apps_settle() {
   return 1
 }
 
-# Called from make, a nested make would print this checkout's path
-unset MAKELEVEL MAKEFLAGS MFLAGS
-
 type_command "make cluster-up"
-make cluster-up 2>&1 | progress_lines
+make cluster-up 2>&1 | only_lines "$cluster_up_progress"
 sleep 5
 watch_apps_settle
 sleep 10

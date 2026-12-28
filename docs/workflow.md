@@ -190,6 +190,14 @@ push with its report. `REHEARSAL=skip make gitea-push` pushes anyway and
 says so. `make cluster-up` and the Kargo demos push through `gitea-push`,
 so they are gated too.
 
+`make record-change-loop` records this loop on the running Hub
+(`assets/change-loop.sh`) into `assets/change-loop.cast`; `make
+render-recordings` then renders the README's GIF, as in Bring up. It first
+pushes the checkout's HEAD and checks the Baseline, makes its demo commit in
+a temporary clone, and pushes HEAD again at the end, also on failure: your
+branch never sees the commit, the Hub's Gitea keeps it in its history. With
+Kargo set up, that commit becomes Freight like any other.
+
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
 Every branch names `main` as the Tracked branch, so a worktree's branch or a
 merge never re-points the Hub.
