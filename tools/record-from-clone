@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Record the Change loop (assets/change-loop.sh) on the running Hub, from a
-# temporary clone, so its demo commit never reaches this checkout. The Hub
+# Record the session assets/NAME.sh on the running Hub from a temporary clone,
+# SESSION_CLONE, so its demo commit never reaches this checkout. The Hub
 # starts from this checkout's HEAD and is pushed back to it, also on failure.
+#
+# Usage: tools/record-from-clone NAME
 set -euo pipefail
 
+name=${1:?NAME (of assets/NAME.sh) is required}
 repo_root=$(cd "$(dirname "$0")/.." && pwd)
 clone=$(mktemp -d)
 
@@ -19,4 +22,6 @@ push_head
 make -C "$repo_root" test
 trap restore EXIT
 git clone -q "$repo_root" "$clone"
-CHANGE_LOOP_CLONE=$clone "$repo_root/tools/record-session" change-loop
+git -C "$clone" config user.name demo
+git -C "$clone" config user.email demo@localhost
+SESSION_CLONE=$clone "$repo_root/tools/record-session" "$name"

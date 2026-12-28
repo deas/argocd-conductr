@@ -17,10 +17,20 @@ type_command() { # <command> [seconds per key] - type it at a prompt
   echo
 }
 
+run() { # <command> [seconds per key] - type it, then run it
+  type_command "$@"
+  eval "$1"
+  echo
+  sleep 2
+}
+
 # Record only the lines that match, without color: the full output of some
 # targets holds private keys and paths on this machine.
 only_lines() { # <extended regex>
-  sed -u 's/\x1b\[[0-9;]*m//g' | grep --line-buffered -E "$1" | cut -c1-98
+  sed -u 's/\x1b\[[0-9;]*m//g' | grep --line-buffered -E "$1" | fold -s -w 98
 }
+
+# The commit the Hub reads
+gitea_main() { tools/gitea git ls-remote "$(tools/gitea url)" refs/heads/main | cut -f1; }
 
 elapsed() { printf '%02d:%02d' $((SECONDS / 60)) $((SECONDS % 60)); }

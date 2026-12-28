@@ -191,12 +191,13 @@ says so. `make cluster-up` and the Kargo demos push through `gitea-push`,
 so they are gated too.
 
 `make record-change-loop` records this loop on the running Hub
-(`assets/change-loop.sh`) into `assets/change-loop.cast`; `make
-render-recordings` then renders the README's GIF, as in Bring up. It first
-pushes the checkout's HEAD and checks the Baseline, makes its demo commit in
+(`assets/change-loop.sh`), and `make record-refused-push` a commit the Sync
+Rehearsal stops (`assets/refused-push.sh`), each into the `.cast` of the same
+name; `make render-recordings` then renders the README's GIFs, as in Bring
+up. Each first pushes the checkout's HEAD and checks the Baseline, makes its demo commit in
 a temporary clone, and pushes HEAD again at the end, also on failure: your
-branch never sees the commit, the Hub's Gitea keeps it in its history. With
-Kargo set up, that commit becomes Freight like any other.
+branch never sees the commit. The Change loop's stays in the history of the
+Hub's Gitea and, with Kargo set up, becomes Freight like any other.
 
 State changes go through this loop, not `kubectl apply` (`AGENTS.md`).
 Every branch names `main` as the Tracked branch, so a worktree's branch or a

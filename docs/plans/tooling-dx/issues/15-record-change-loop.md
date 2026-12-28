@@ -26,4 +26,4 @@ played at 2x, about 120 KB. The session fails unless `orders` is synced at the
 commit on Gitea's `main`. The clock starts when `make gitea-push` returns; the
 Sync Rehearsal before it took about 25 s. Afterwards the Hub was back on
 HEAD with 4 replicas, the Baseline met. What the sessions share is in
-`assets/recording-lib.sh` and `tools/record-session`, for 16 and 17.
+`assets/recording-lib.sh`, `tools/record-session` and `tools/record-from-clone`, for 16 and 17.

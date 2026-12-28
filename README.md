@@ -154,6 +154,18 @@ Speed and security come first; stability follows from them.
 
    </details>
 
+   <details>
+   <summary>Recording: a commit that would not sync never leaves the checkout</summary>
+
+   `replicas: "5"`, a quoted number: kustomize accepts it, the Sync Rehearsal
+   does not, and names the app, the object and the field. Played at 2×: 61
+   seconds in real time. The output of `make gitea-push` is cut to its
+   progress lines and the report.
+
+   ![A refused push: the Sync Rehearsal names the bad field, the Hub is untouched](./assets/refused-push.gif)
+
+   </details>
+
 3. **Check.** `make test` checks the **Baseline**: every Argo CD app Synced
    and Healthy, and no alert firing except `Watchdog`.
 4. **Release.** `git push origin main`, once the Baseline passed. `main` is

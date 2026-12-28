@@ -221,7 +221,11 @@ record-bring-up: ## Record a cold Hub bring-up into assets/bring-up.cast; refuse
 
 .PHONY: record-change-loop
 record-change-loop: ## Record the Change loop on the running Hub into assets/change-loop.cast; pushes a demo commit to its Gitea, then HEAD again
-	tools/record-change-loop
+	tools/record-from-clone change-loop
+
+.PHONY: record-refused-push
+record-refused-push: ## Record a push the Sync Rehearsal refuses into assets/refused-push.cast (needs a running Hub, pushes HEAD to its Gitea)
+	tools/record-from-clone refused-push
 
 .PHONY: render-recordings
 render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster)
