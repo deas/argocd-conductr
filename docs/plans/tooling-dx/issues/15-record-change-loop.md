@@ -1,6 +1,6 @@
 # 15 — Record the Change loop
 
-Status: ready-for-agent — recording it is Main checkout only
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** a short recording of the primary goal, fast feedback: edit, commit,
