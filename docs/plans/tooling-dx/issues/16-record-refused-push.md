@@ -1,6 +1,6 @@
 # 16 — Record a push the Sync Rehearsal refuses
 
-Status: ready-for-agent — recording it is Main checkout only
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** a short recording of failing early: `make gitea-push` refuses a
