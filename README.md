@@ -143,7 +143,7 @@ Speed and security come first; stability follows from them.
    to a throwaway API server, and refuses a commit that would not sync. Then
    it pushes to the Hub's in-cluster Gitea, and Argo CD syncs within seconds.
 
-   <details>
+   <details open>
    <summary>Recording: a change on the Hub 9 seconds after the push</summary>
 
    A fifth `orders` replica: edit, commit, `make gitea-push`, `make test`.

@@ -36,6 +36,11 @@ make kargo-setup          # the Kargo project, once per Hub
 make kargo-cluster-demo   # a push, its promotion, and a rollback
 ```
 
+The demo, played at 2× (84 seconds in real time, on two clusters that were
+already up; the output is cut to the demo's own log):
+
+![A promotion from the Hub to the Workload Cluster, and its rollback](../assets/promotion.gif)
+
 ## How a production cluster comes up and joins
 
 ```sh
