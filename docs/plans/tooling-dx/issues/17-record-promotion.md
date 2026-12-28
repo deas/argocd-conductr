@@ -1,6 +1,6 @@
 # 17 — Record a promotion and its rollback
 
-Status: ready-for-agent — recording it is Main checkout only
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** a recording of the way to production: `make kargo-cluster-demo`
