@@ -1,6 +1,6 @@
 # 11 — Refresh the asciinema demo
 
-Status: ready-for-agent — recording it is Main checkout only (a cold Hub rebuild)
+Status: claimed @claude
 Blocked by: none
 
 **What to build:** the README demo (`assets/demo.gif`, in the collapsed
