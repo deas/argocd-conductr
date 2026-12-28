@@ -85,7 +85,7 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `render-env.sh`, `rehearse-commit`, `policy-check`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+  `render-env.sh`, `render-recordings`, `rehearse-commit`, `policy-check`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
 - `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
   stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf

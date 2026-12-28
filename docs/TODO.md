@@ -13,10 +13,6 @@ Cold starts and images (moved from the README):
       installed but keep the kind node, so the next sync pulls nothing.
 - [ ] Try kind's [local registry](https://kind.sigs.k8s.io/docs/user/local-registry/)
       and `kind load` for images we build ourselves.
-- [ ] Verify the registry-cache example in `tf/sample.tfvars` on the
-      containerd 2.x of current kind node images: it uses the legacy
-      `registry.mirrors` syntax. A `registry:2` proxies only one registry
-      per instance ([pull-through caches on kind](https://maelvls.dev/docker-proxy-registry-kind/)).
 
 kind-olm:
 
@@ -57,4 +53,5 @@ holds its own status and decisions.
   [02 argocd-diff-preview](./plans/promotion-gitops/issues/02-argocd-diff-preview.md),
   [10 Bootstrap picks the tracked branch](./plans/promotion-gitops/issues/10-templated-tracked-revision.md) (ADR 0002 leaves nothing to solve: `wontfix`?)
 - tooling-dx:
-  [07 Dependabot alert](./plans/tooling-dx/issues/07-dependabot-alert.md) (left open on purpose)
+  [07 Dependabot alert](./plans/tooling-dx/issues/07-dependabot-alert.md) (left open on purpose),
+  [18 `make cluster-up` prints the kubeconfig](./plans/tooling-dx/issues/18-cluster-up-prints-kubeconfig.md) (needs triage)

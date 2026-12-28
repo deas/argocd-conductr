@@ -107,10 +107,15 @@ The project started out using `kind` for fast iteration against OpenShift in pro
 
 <!-- https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/organizing-information-with-collapsed-sections -->
 <details>
-<summary>Demo using opentofu bootstrapping a single node kind cluster showing deployments,statefulsets and daemonsets as they enter their desired state 🪄🎩🐰
+<summary>Recording: from nothing to a Hub that meets its Baseline 🪄🎩🐰
 </summary>
 
-![Demo](./assets/demo.gif)
+`make cluster-up`, the Argo CD apps becoming Synced and Healthy, then
+`make test`. Played at 6×: 5½ minutes in real time, with warm
+[registry caches](#secrets); a first run without them takes about 10. The
+output of `make cluster-up` is cut to its progress lines.
+
+![A cold Hub bring-up, ending with the Baseline check passing](./assets/bring-up.gif)
 
 </details>
 
@@ -329,7 +334,7 @@ The Hub needs no key and no secret from outside git: the CA behind cert-manager'
 
 We want lifecycle of things (Create/Destroy) to be as fast as possible, and pulling images is a big part of a cold start: a fresh hub pulls about 40 images from the internet (roughly 2.5 minutes of pulls, Grafana, Cilium and Argo CD being the largest). No cluster uses an image cache by default, because a cache is a property of your machine, not of this repo.
 
-If your machine runs pull-through registry caches (one `registry:2` per upstream registry, attached to the `kind` Docker network), point the kind nodes at them in your local, gitignored `tf/terraform.tfvars` with `containerd_config_patches`. [`tf/sample.tfvars`](./tf/sample.tfvars) has a commented example for `docker.io`, `quay.io`, `registry.k8s.io` and `ghcr.io`; no checked-in var-file sets any. Two caveats: the example uses containerd's legacy `registry.mirrors` syntax, which is not yet verified on the containerd 2.x of current kind node images, and changing the patches recreates the cluster on its next apply. Further ideas
+If your machine runs pull-through registry caches (one `registry:2` per upstream registry, attached to the `kind` Docker network), point the kind nodes at them in your local, gitignored `tf/terraform.tfvars` with `containerd_config_patches`. [`tf/sample.tfvars`](./tf/sample.tfvars) has a commented example for `docker.io`, `quay.io`, `registry.k8s.io` and `ghcr.io`; no checked-in var-file sets any. The example uses containerd's legacy `registry.mirrors` syntax, which the containerd 2.3 of the current kind node image still accepts. Changing the patches recreates the cluster on its next apply, and images from other registries (Kyverno's `reg.kyverno.io`, for one) are still pulled directly. Further ideas
 for faster cold starts are in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
 
 ### Quick sync experiments with the in-cluster Gitea

@@ -210,6 +210,22 @@ gator-verify: target ## Gator verify kind-olm's Gatekeeper templates and constra
 	kustomize build apps/infra/gatekeeper-library/envs/$(ARGO_CLASS) | yq 'select(.kind == "ConstraintTemplate")' > target/template.yaml
 	gator verify apps/infra/gatekeeper-library/...
 
+##@ Recordings (assets/*.cast, the README's GIFs)
+
+.PHONY: record-bring-up
+record-bring-up: ## Record a cold Hub bring-up into assets/bring-up.cast; refuses while the Hub exists, even stopped
+	@nodes=$$(docker ps -aq --filter "label=io.x-k8s.kind.cluster=$(kind_cluster_hub)") || exit 1 ; \
+	if [ -n "$$nodes" ] ; then \
+		echo "The Hub $(kind_cluster_hub) exists; recording needs a cold start. Run 'make cluster-down' first (it discards the Hub's Gitea and promotion state)."; exit 1; fi
+	mkdir -p target
+	asciinema rec --quiet --headless --return --overwrite --window-size 100x32 \
+		--command assets/bring-up.sh target/bring-up.cast
+	mv target/bring-up.cast assets/bring-up.cast
+
+.PHONY: render-recordings
+render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster)
+	tools/render-recordings
+
 ##@ GitOps repo settings
 
 .PHONY: set-gitops-repo

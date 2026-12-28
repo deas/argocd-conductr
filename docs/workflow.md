@@ -125,6 +125,23 @@ Beware: `make -n` still runs every recipe line that calls `$(MAKE)`, so the
 `cluster-*` targets still create their tofu workspace if it is missing (and
 select it back afterwards); the nested `make -C tf apply` only prints.
 
+### Record it
+
+The README's GIF of this loop is rendered from a recording,
+`assets/bring-up.cast`. To record it again (Main checkout only):
+
+```sh
+make cluster-down        # recording refuses while a Hub exists, even a stopped one
+make record-bring-up     # runs assets/bring-up.sh: cluster-up, the apps settling, make test
+make render-recordings   # every assets/*.cast to its GIF; needs no cluster
+```
+
+A failed run leaves the old `.cast` in place; a good one leaves the new Hub
+running. `render-recordings` prints each GIF's speed and real duration: put
+them in the README's caption. The session records only the progress lines of
+`make cluster-up`, whose full output holds the cluster's private key; read
+the `.cast` before you commit it.
+
 ### Variants
 
 | Cluster | Bring up | Notes |
