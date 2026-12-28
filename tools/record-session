@@ -10,8 +10,14 @@ repo_root=$(cd "$(dirname "$0")/.." && pwd)
 recording=$(mktemp --suffix=.cast)
 trap 'rm -f "$recording"' EXIT
 
-asciinema rec --quiet --headless --return --overwrite --window-size 100x32 \
-  --command "$repo_root/assets/$name.sh" "$recording"
+record() {
+  asciinema rec --quiet --headless --return --overwrite --window-size 100x32 \
+    --command "$repo_root/assets/$name.sh" "$recording"
+}
+
+show_session() { jq -rj 'select(type == "array" and .[1] == "o") | .[2]' "$recording"; }
+
+record || { show_session; echo "the session failed, so assets/$name.cast is unchanged" >&2; exit 1; }
 # Its header names the command by its path on this machine
 jq -c --arg command "assets/$name.sh" 'if type == "object" then .command = $command else . end' \
   "$recording" >"$repo_root/assets/$name.cast"

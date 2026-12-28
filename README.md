@@ -178,6 +178,19 @@ Speed and security come first; stability follows from them.
    explains what the Workload Cluster stands in for, and what isn't there
    yet.
 
+   <details>
+   <summary>Recording: a commit promoted to the Workload Cluster, and rolled back (a Trial)</summary>
+
+   `make kargo-cluster-demo` bumps the `orders` version. The Hub syncs and
+   verifies the commit, a promotion moves the Gate, the Workload Cluster
+   follows, and a second promotion moves it back. Played at 2×: 84 seconds in
+   real time, on two clusters that were already up. The output is cut to the
+   demo's own log.
+
+   ![A promotion from the Hub to the Workload Cluster, and its rollback](./assets/promotion.gif)
+
+   </details>
+
 CI runs the same static checks on GitHub: the Sync Rehearsal of every env,
 the policy checks and the alert rule tests ([`docs/workflow.md`](./docs/workflow.md)).
 

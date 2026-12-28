@@ -294,7 +294,7 @@ This repo's specifics:
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a worktree, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,
-  `kargo-connect`, `kargo-setup`, `record-bring-up`, `record-change-loop`, `record-refused-push`, `kargo-cluster-demo` (the
+  `kargo-connect`, `kargo-setup`, `record-bring-up`, `record-change-loop`, `record-refused-push`, `record-promotion`, `kargo-cluster-demo` (the
   demo also pushes to the tracked branch), `gitea-hub`, `gitea-push`, `gitops-push`, `gitops-switch`, anything under `make -C tf`, the `argocd-*` targets
   and `make test`, which acts on the Main checkout's running cluster.
 - **Files.** Nothing is copied from the Main checkout: `keys/`, the tofu

@@ -252,6 +252,13 @@ To move the Gate by hand (Kargo down, or a promotion broke the shard):
 `git push <server> <sha>:refs/heads/stage/cluster-prod --force`, details in
 [`kargo-promotion.md`](./kargo-promotion.md).
 
+`make record-promotion` records the demo (`assets/promotion.sh`) into
+`assets/promotion.cast`, from a temporary clone like the recordings in
+Change: your `main` never sees the version bump. It refuses until
+`cluster-prod` has had a Freight to roll back to; after a Hub rebuild,
+promote one first, or run `make kargo-cluster-demo` once, which does commit a
+bump to your `main`.
+
 Run `make kargo-setup` again after a Hub rebuild or `make gitops-switch`.
 How promotion works and why: [`kargo-promotion.md`](./kargo-promotion.md)
 and [ADR 0002](./adr/0002-one-branch-one-pipeline.md). What the Workload

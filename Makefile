@@ -227,6 +227,10 @@ record-change-loop: ## Record the Change loop on the running Hub into assets/cha
 record-refused-push: ## Record a push the Sync Rehearsal refuses into assets/refused-push.cast (needs a running Hub, pushes HEAD to its Gitea)
 	tools/record-from-clone refused-push
 
+.PHONY: record-promotion
+record-promotion: ## Record kargo-cluster-demo into assets/promotion.cast from a clone; needs the Workload Cluster connected and a first Freight on cluster-prod
+	tools/record-from-clone promotion
+
 .PHONY: render-recordings
 render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster)
 	tools/render-recordings
