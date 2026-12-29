@@ -232,8 +232,9 @@ record-promotion: ## Record kargo-cluster-demo into assets/promotion.cast from a
 	tools/record-from-clone promotion
 
 .PHONY: render-recordings
-render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster)
-	tools/render-recordings
+render-recordings: ## Render every assets/*.cast to its GIF and print the speed for its caption (needs no cluster, but render-recordings from the maintainer's dotfiles)
+	@command -v render-recordings >/dev/null || { echo "render-recordings is not installed; it comes from https://github.com/deas/dotfiles"; exit 1; }
+	render-recordings
 
 ##@ GitOps repo settings
 

@@ -140,7 +140,9 @@ A failed run leaves the old `.cast` in place; a good one leaves the new Hub
 running. `render-recordings` prints each GIF's speed and real duration: put
 them in the README's caption. The session records only the progress lines of
 `make cluster-up`, whose full output holds the cluster's private key; read
-the `.cast` before you commit it.
+the `.cast` before you commit it. The `render-recordings` command, with its
+colours, font and `agg`, is not in this repo: it comes from the maintainer's
+[dotfiles](https://github.com/deas/dotfiles).
 
 ### Variants
 
