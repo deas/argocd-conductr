@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
-# Render every assets/*.cast (an asciinema recording) to the GIF beside it.
+# Render asciinema recordings, each to the GIF beside it.
+#
+# Usage: render-recordings [<cast>...]   (default: this repo's assets/*.cast)
+#
+# To use it in another repo, copy this file and pin agg, jq and JetBrains Mono
+# there as .tool-versions does here.
 #
 # Each plays at one constant speed, the lowest whole number that fits it into
 # RECORDING_SECONDS (default 60), and no pause is cut: so a clock on screen
@@ -11,7 +16,7 @@
 set -euo pipefail
 
 target_seconds=${RECORDING_SECONDS:-60}
-assets_dir=$(cd "$(dirname "$0")/../assets" && pwd)
+assets_dir=$(dirname "$0")/../assets
 font_dir=$(mise where github:JetBrains/JetBrainsMono)/fonts/ttf
 
 paper=eef1f2 ink=1d2327 grey=4a5258
@@ -37,6 +42,7 @@ render() { # <cast>
   echo "$(basename "$gif"): ${seconds}s played at ${speed}x, $(du -h "$gif" | cut -f1)"
 }
 
-for cast in "$assets_dir"/*.cast; do
+[ $# -gt 0 ] || set -- "$assets_dir"/*.cast
+for cast in "$@"; do
   render "$cast"
 done
