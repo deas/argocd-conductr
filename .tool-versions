@@ -12,3 +12,4 @@ argocd      3.6.6
 github:kubernetes-sigs/controller-tools envtest-v1.36.2
 github:asciinema/asciinema 3.2.1
 github:asciinema/agg 1.9.0
+github:JetBrains/JetBrainsMono 2.304
