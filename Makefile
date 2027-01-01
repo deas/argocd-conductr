@@ -201,6 +201,10 @@ lint: ## Lint go/opentofu
 	go vet ./...
 	tflint --recursive
 
+.PHONY: check-tickets
+check-tickets: ## Refuse a Ticket that could run a shell command, or one in the old place
+	tools/check-tickets
+
 .PHONY: policy-check
 policy-check: ## Kyverno Deny policies against everything the helm flavor's apps render (Kyverno CLI)
 	tools/policy-check $(ARGO_HELM_ENV)

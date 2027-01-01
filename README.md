@@ -282,7 +282,7 @@ fresh `make cluster-up` brings up Synced and Healthy:
 
 Charts and overlays for more components (Loki, crossplane,
 kro, OCM/Submariner, Vault, …) live in [`apps/infra`](./apps/infra);
-they come back to the hub with a claimed Ticket in [`docs/plans`](./docs/plans).
+they come back to the hub with a claimed Ticket in [`docs/backlog`](./docs/backlog).
 
 Beyond deployments, we feature:
 
@@ -372,7 +372,7 @@ The Hub needs no key and no secret from outside git: the CA behind cert-manager'
 We want lifecycle of things (Create/Destroy) to be as fast as possible, and pulling images is a big part of a cold start: a fresh hub pulls about 40 images from the internet (roughly 2.5 minutes of pulls, Grafana, Cilium and Argo CD being the largest). No cluster uses an image cache by default, because a cache is a property of your machine, not of this repo.
 
 If your machine runs pull-through registry caches (one `registry:2` per upstream registry, attached to the `kind` Docker network), point the kind nodes at them in your local, gitignored `tf/terraform.tfvars` with `containerd_config_patches`. [`tf/sample.tfvars`](./tf/sample.tfvars) has a commented example for `docker.io`, `quay.io`, `registry.k8s.io` and `ghcr.io`; no checked-in var-file sets any. The example uses containerd's legacy `registry.mirrors` syntax, which the containerd 2.3 of the current kind node image still accepts. Changing the patches recreates the cluster on its next apply, and images from other registries (Kyverno's `reg.kyverno.io`, for one) are still pulled directly. Further ideas
-for faster cold starts are in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
+for faster cold starts are in [`docs/TODO.md`](./docs/TODO.md).
 
 ### Quick sync experiments with the in-cluster Gitea
 
@@ -456,9 +456,10 @@ for a running Hub.
 
 ## Plans
 
-Tracked work items live in [`docs/plans/`](./docs/plans/), one folder per area.
-Loose ends that are not Tickets yet, and the Tickets waiting on a human, are
-in the Backlog, [`docs/TODO.md`](./docs/TODO.md).
+Tracked work items, the Tickets, live in [`docs/backlog/`](./docs/backlog/) as
+plain files. `backlog board` ([Backlog.md](https://github.com/MrLesk/Backlog.md))
+shows them. The Plans they belong to are in [`docs/plans/`](./docs/plans/), one
+folder per area. A few older loose ends are in [`docs/TODO.md`](./docs/TODO.md).
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 

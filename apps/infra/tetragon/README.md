@@ -1,7 +1,7 @@
 # Tetragon
 
 A Trial on the Hub, `kind-helm` only
-([trials 07](../../../docs/plans/trials/issues/07-tetragon-runtime-security.md)):
+(Ticket ARGO-99, trials 07):
 runtime security in the `orders` namespace. This app is the agent; its
 policies, alert and dashboard are the
 [`tetragon-policies`](../tetragon-policies) app.

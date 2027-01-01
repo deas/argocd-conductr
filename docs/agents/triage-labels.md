@@ -1,15 +1,14 @@
 # Triage labels
 
-The labels are values of a Ticket's `Status:` line, not tracker objects.
-"Apply label X" means set `Status: X`.
+The labels are Ticket statuses, set with `backlog task edit <ID> -s <status>`.
 
-| Role in the skills | Status value |
+| Role in the skills | What to do here |
 | --- | --- |
-| `needs-triage` | `needs-triage` |
-| `needs-info` | `needs-info` |
+| `needs-triage` | make it a draft: `backlog task create "…" --draft` |
+| `needs-info` | `needs-human`, and ask with `backlog task ask` |
 | `ready-for-agent` | `ready-for-agent` |
-| `ready-for-human` | `ready-for-human` |
-| `wontfix` | `wontfix` |
+| `ready-for-human` | `needs-human`, and ask for the one act with `backlog task ask` |
+| `wontfix` | the operator's call: the reason in a comment, then `backlog task archive` |
 
-The other values (`claimed @<name>`, `done`) are in
+The other statuses (`claimed`, `in-review`, `done`) are in
 [`issue-tracker.md`](./issue-tracker.md).
