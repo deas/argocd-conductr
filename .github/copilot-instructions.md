@@ -41,8 +41,8 @@ never envs.
   version pinned in `envs/*/appset-*.yaml`. Local charts/Kustomize use
   `Chart.yaml`+`templates/` or `base/`+`envs/kind/`.
 - `apps/apps/<app>/` — workload apps as Kustomize `base/` + `envs/kind/`. **Keep Argo CD resources out of `apps/`.**
-- `docs/` — `kargo-promotion.md`, `vind.md`, `finding-*.md`; Plans and
-  Tickets in `docs/plans/<slug>/` (`docs/agents/issue-tracker.md`).
+- `docs/` — `kargo-promotion.md`, `vind.md`, `finding-*.md`; Plans in
+  `docs/plans/<slug>/`, Tickets in `docs/backlog/` (`docs/agents/issue-tracker.md`).
 - `tools/` — Bash helpers. `tf/` — OpenTofu module that brings up everything
   from scratch (`kind` cluster → cilium → Argo CD → root app). The root
   `Makefile` is the front door and drives it: `make cluster-up` wraps
@@ -57,7 +57,7 @@ worktree has no cluster state).
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make policy-check`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make policy-check`, `make check-tickets`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |

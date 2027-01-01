@@ -31,6 +31,8 @@ edit-push-sync loop), or another server. Settled with the human on
 
 ## Tickets
 
+In `docs/backlog/`, under the milestone `git-server`:
+
 - 01 — the Hub reads its config from Gitea or another server
 - 02 — Kargo promotes into the chosen server (blocked by 01)
 - 03 — the workload cluster reads its Gate from the Hub's Gitea (blocked

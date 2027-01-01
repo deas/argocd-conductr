@@ -37,6 +37,7 @@ make fmt                                    # tofu fmt --check
 make lint                                   # go vet + tflint
 make gator-verify                           # Gatekeeper constraint tests (kind-olm)
 make policy-check                           # Kyverno Deny policies against the Hub's render
+make check-tickets                          # no Ticket can run a shell command
 make test-prom-rules                        # promtool tests of the Prometheus rules
 go test ./test -ginkgo.label-filter=unit    # unit tests, incl. the docs' make targets
 make shared-pins                            # Shared Component pins match flux-conductr's

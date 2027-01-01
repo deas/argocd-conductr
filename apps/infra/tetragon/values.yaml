@@ -1,4 +1,4 @@
-# Trial: runtime security on the Hub (docs/plans/trials/issues/07-tetragon-runtime-security.md).
+# Trial: runtime security on the Hub (Ticket ARGO-99, trials 07).
 # Policies live in the tetragon-policies app. Raw events:
 #   kubectl -n kube-system logs ds/tetragon -c export-stdout
 tetragon:

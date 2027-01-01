@@ -1,0 +1,54 @@
+#!/bin/sh
+# Refuse a Ticket or a config that could run a shell command: Backlog.md runs
+# the text of `onStatusChange` when a Ticket's status changes, as whoever
+# moved it.
+#
+#   check-tickets [<repo>...]     default: the repo this file is in
+#
+# The key can be spelled in ways a search for the word misses, so anything but
+# a plain top-level `key: value` is refused as well.
+#
+# In a repo converted to Backlog.md it also reports Tickets written to the old
+# place, docs/plans/<slug>/issues/, where nobody would see them.
+#
+# Exit: 0 fine, 1 a Ticket could run a command, 2 only Tickets in the old place.
+# The quoted programs and messages below are meant literally.
+# shellcheck disable=SC2016
+set -eu
+[ $# -gt 0 ] || set -- "$(dirname "$0")/.."
+status=0
+old=0
+for repo in "$@"; do
+  find "$repo/backlog.config.yml" "$repo/backlog" "$repo/.backlog" "$repo/docs/backlog" \
+    -type f \( -name '*.md' -o -name '*.yml' -o -name '*.yaml' \) -print0 2>/dev/null |
+    LC_ALL=C xargs -0r awk '
+      function refuse(why) { printf "%s:%d: %s\n", FILENAME, FNR, why; bad = 1 }
+      FNR == 1 {
+        config = FILENAME ~ /\.ya?ml$/; inside = config; key = 0
+        if (!config) {
+          sub(/\r$/, "")
+          if ($0 == "---") inside = 1
+          else if (/---/) refuse("front matter does not start with a plain ---")
+          next
+        }
+      }
+      !inside { next }
+      { sub(/\r$/, "") }
+      !config && $0 == "---" { inside = 0; next }
+      /^[ \t]*$/ || /^#/ { next }
+      tolower($0) ~ /^[ \t]*["\047]?on_?status_?change["\047]?[ \t]*:/ { refuse("onStatusChange is banned"); next }
+      /^[A-Za-z_]+:/ { key = 1; next }
+      /^[ \t]/ && !key { refuse("indented before the first key"); next }
+      /^[^ \t-]/ { refuse("not a plain key: value") }
+      END { exit bad }' || status=1
+  if [ -f "$repo/backlog.config.yml" ] && [ -d "$repo/docs/plans" ]; then
+    found=$(find "$repo/docs/plans" -path '*/issues/*.md' -type f)
+    if [ -n "$found" ]; then
+      printf '%s\n' "$found" | sed 's/$/: old place, use `backlog task create`/'
+      old=2
+    fi
+  fi
+done
+[ $status -ne 0 ] || status=$old
+[ $status -eq 0 ] || echo "check-tickets: not accepted, see above" >&2
+exit $status

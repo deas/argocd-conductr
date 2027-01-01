@@ -85,7 +85,7 @@ The other goals, in [`README.md`](./README.md#goals), are weighed after these.
   **Keep Argo CD resources out of `apps/`** by design —
   this preserves separation and fast local testing.
 - `tools/` — helper Bash scripts (`argocd.sh`, `gen-keys.sh`,
-  `render-env.sh`, `record-session`, `record-from-clone`, `rehearse-commit`, `policy-check`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
+  `render-env.sh`, `record-session`, `record-from-clone`, `rehearse-commit`, `policy-check`, `check-tickets`, `host-port`, `cloud-provider-kind`, `vind.sh`, the `kargo-*` demo/wiring scripts, …).
 - `assets/kargo/manifest-kargo.yaml` — the Kargo project, warehouses and
   stages (applied by `make kargo-setup`, not by Argo CD).
 - `tf/` — the OpenTofu module (the cluster-lifecycle **engine**): `make -C tf
@@ -175,7 +175,7 @@ is done); `make` lists every target.
 
 | Loop | Core commands | Main checkout only |
 | --- | --- | --- |
-| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make policy-check`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
+| Static checks | `make fmt`, `make lint`, `make gator-verify`, `make policy-check`, `make check-tickets`, `make test-prom-rules`, unit tests, `make shared-pins`, `make rehearsal` for every Env (what CI runs) | no |
 | Bring up | `make cluster-up` → `make test` (also `cluster-olm-up`, `cluster-workload-up` + `kargo-connect`, `vind-up`) | yes |
 | Change | commit → `make gitea-push` (Sync Rehearsal, then push; `REHEARSAL=skip` overrides) → `make test` | yes |
 | Switch git server | `make gitops-switch TO=github\|gitea\|<repo URL>` | yes |
@@ -242,13 +242,14 @@ When writing code, you MUST follow these principles:
 
 ### Issue tracker
 
-Plans and their Tickets live in `docs/plans/<slug>/` (spec + `issues/NN-*.md`);
-the Backlog is `docs/TODO.md`. See `docs/agents/issue-tracker.md`.
+Tickets are in `docs/backlog/`, worked on with the `backlog` command. Plans
+are `docs/plans/<slug>/spec.md`. See `docs/agents/issue-tracker.md`. Our rules
+win over the tool's own guide (`backlog agent-instructions`). Above all, an
+agent stops at `in-review` and never sets `done`.
 
 ### Triage labels
 
-The five default roles, written as the ticket's `Status:` line. See
-`docs/agents/triage-labels.md`.
+See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
@@ -290,7 +291,7 @@ This repo's specifics:
   only" (the index above, `docs/workflow.md`) is off-limits; Static checks
   is the worktree's loop.
 - **What a worktree runs:** the static checks, `make fmt`, `make lint`,
-  `make gator-verify`, `make policy-check`, `make test-prom-rules`, `make shared-pins`, `make rehearsal` and the
+  `make gator-verify`, `make policy-check`, `make check-tickets`, `make test-prom-rules`, `make shared-pins`, `make rehearsal` and the
   cluster-free unit tests (`go test ./test -ginkgo.label-filter=unit`). Never
   from a worktree, unless a human says so: `make cluster-up`,
   `cluster-olm-up`, `cluster-workload-up`, `cloud-provider-kind`, `cluster-down`, `vind-up`, `vind-down`,

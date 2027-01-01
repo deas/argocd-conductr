@@ -55,7 +55,7 @@ spec:
                   namespace: kargo
                   targetRevision: "1.12.10"
                 # Trial: runtime security, kind-helm only
-                # (docs/plans/trials/issues/07-tetragon-runtime-security.md)
+                # (Ticket ARGO-99, trials 07)
                 - appName: tetragon
                   repoURL: https://helm.cilium.io
                   namespace: kube-system

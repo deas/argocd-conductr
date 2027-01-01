@@ -2,8 +2,9 @@
 
 No Backlog item yet. This Plan collects the open ideas for one area, as Tickets
 a human has not triaged. They came from the "Promotion & GitOps workflow"
-section of the old `docs/TODO.md`, which commit `62ac5f1` removed. Each Ticket
-is a file in `issues/`, and this spec adds nothing beyond them.
+section of the old `docs/TODO.md`, which commit `62ac5f1` removed.
+Its Tickets are in `docs/backlog/`, under the milestone
+`promotion-gitops`, and this spec adds nothing beyond them.
 
 2026-12-23: [ADR 0002](../../adr/0002-one-branch-one-pipeline.md) decides the
 shape this Plan builds: one branch, one pipeline. Tickets 14 to 18 carry it

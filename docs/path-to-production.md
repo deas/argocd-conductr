@@ -87,11 +87,11 @@ A real production cluster would differ in these ways:
 ## What isn't done yet
 
 - Kargo is a Trial; whether it becomes a Core Component is open
-  ([`promotion-gitops` 01](./plans/promotion-gitops/issues/01-kargo.md)).
+  (`promotion-gitops` 01, Ticket ARGO-53).
 - Alerts do not leave the cluster: Alertmanager routes to a `null`
   receiver
-  ([`observability` 03](./plans/observability/issues/03-notifications-slack-matrix.md)).
+  (`observability` 03, Ticket ARGO-32).
 - GitHub still has branches the old pipelines wrote, `stage/cluster-prod`
   among them, without `envs/`, so a Workload Cluster on GitHub would not
   find its Env until they are replaced
-  ([`promotion-gitops` 18](./plans/promotion-gitops/issues/18-github-machine-branches.md)).
+  (`promotion-gitops` 18, Ticket ARGO-70).
