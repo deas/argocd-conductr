@@ -44,7 +44,7 @@ apply-raw: ## Plain single-pass apply (assumes cluster/kubeconfig already exists
 
 .PHONY: quick-destroy
 quick-destroy: ## Quick destruction: remove this workspace's kind nodes, then forget its state
-	{ $(KIND_NODES); } | xargs -r docker rm -f
+	{ $(KIND_NODES); } | xargs -r docker rm -f -v
 	tofu state list | cut -f 1 -d '[' | sort | uniq | xargs -r tofu state rm
 
 .PHONY: docker-update-restart
